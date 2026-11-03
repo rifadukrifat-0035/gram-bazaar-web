@@ -1,0 +1,434 @@
+import {env} from "cloudflare:workers";
+import { getCatalog } from "@/lib/catalog";
+import { NextResponse } from "next/server";
+import { randomUUID, randomBytes } from "node:crypto";
+import { z } from "zod/v4";
+import {query,transaction,ensureDemo} from "@/lib/db";
+import {
+  hash,
+  passwordHash,
+  passwordMatches,
+  rateLimit,
+  userFor,
+  requireRole,
+} from "@/lib/auth";
+import { createOrder, updateOrder, audit } from "@/lib/orders";
+import { productSchema } from "@/lib/domain";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const staff = ["owner", "admin", "orders", "inventory"];
+const json = (data: any, status = 200) =>
+  NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
+async function handler(req: Request, { params }: any) {
+  try {
+    await ensureDemo();
+    const { path } = await params;
+    const route = path.join("/");
+    const url = new URL(req.url);
+    const mut = req.method !== "GET";
+    const maxBody = route === "admin/media" ? 3000000 : 100000;
+    if (mut) {
+      if (req.headers.get("origin") !== url.origin)
+        throw new Error("Forbidden");
+      if (!req.headers.get("content-type")?.includes("application/json"))
+        throw new Error("Invalid content type");
+      if (Number(req.headers.get("content-length") || 0) > maxBody)
+        throw new Error("Request too large");
+    }
+    let b: any = {};
+    if (mut) {
+      const raw = await req.text();
+      if (raw.length > maxBody) throw new Error("Request too large");
+      b = JSON.parse(raw);
+    }
+    if (route.startsWith("media/") && !mut) {
+      const m = (
+        await query("SELECT mime,data FROM media WHERE id=$1", [path[1]])
+      ).rows[0];
+      if (!m) return json({ error: "Not found" }, 404);
+      return new Response(Buffer.from(m.data, "base64"), {
+        headers: {
+          "Content-Type": m.mime,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=86400",
+          "Content-Security-Policy": "default-src 'none'",
+        },
+      });
+    }
+    if (route === "catalog" && !mut) return json(await getCatalog());
+    if(route==="preview/owner"&&mut){
+      const email=req.headers.get("oai-authenticated-user-email")?.trim().toLowerCase();
+      const subject=req.headers.get("oai-authenticated-user-id");
+      if(!email || !subject || email!==(env as any).DEMO_OWNER_EMAIL?.trim().toLowerCase())throw new Error("Forbidden");
+      const id="preview-owner-"+hash(subject);const token=randomBytes(32).toString("hex");
+      await query("INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING",[id,id+"@preview.invalid","Demo owner","!", "owner"]);
+      await query("INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",[hash(token),id]);
+      const reply=json({user:{id,name:"Demo owner",role:"owner"}});
+      reply.cookies.set("gram_session",token,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:604800});
+      return reply;
+    }
+    if (route === "auth/me" && !mut) return json({ user: await userFor(req) });
+    if (route === "auth/logout" && mut) {
+      const t = req.headers
+        .get("cookie")
+        ?.match(/(?:^|; )gram_session=([^;]+)/)?.[1];
+      if (t) await query("DELETE FROM sessions WHERE token=$1", [hash(t)]);
+      const r = json({ ok: true });
+      r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
+      return r;
+    }
+    if (["auth/login", "auth/register"].includes(route) && mut) {
+      const v = z
+        .object({
+          email: z
+            .email()
+            .max(200)
+            .transform((s) => s.toLowerCase()),
+          password: z.string().min(10).max(128),
+          name: z.string().min(2).max(100).optional(),
+        })
+        .parse(b);
+      await rateLimit("login:" + v.email, 15);
+      await rateLimit("login-global", 300, 60);
+      let u = (await query("SELECT * FROM users WHERE email=$1", [v.email]))
+        .rows[0];
+      if (route === "auth/register") {
+        if (u || !v.name)
+          throw new Error("Unable to register with these details");
+        await query(
+          "INSERT INTO users(id,email,name,password) VALUES($1,$2,$3,$4)",
+          [randomUUID(), v.email, v.name, await passwordHash(v.password)],
+        );
+        u = (await query("SELECT * FROM users WHERE email=$1", [v.email]))
+          .rows[0];
+      } else if (!u || !(await passwordMatches(v.password, u.password)))
+        throw new Error("Invalid email or password");
+      const token = randomBytes(32).toString("hex");
+      await query(
+        "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
+        [hash(token), u.id],
+      );
+      const r = json({
+        user: { id: u.id, name: u.name, email: u.email, role: u.role },
+      });
+      r.cookies.set("gram_session", token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 604800,
+      });
+      return r;
+    }
+    if (route === "orders" && mut) {
+      await rateLimit("orders-global", 100, 60);
+      const u = await userFor(req);
+      return json(await createOrder(b, u?.id || null), 201);
+    }
+    if (route === "track" && mut) {
+      await rateLimit("track-global", 150, 60);
+      const v = z
+        .object({ id: z.string().max(30), token: z.string().max(100) })
+        .parse(b);
+      const o = (
+        await query(
+          "SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,created_at FROM orders WHERE id=$1 AND token_hash=$2",
+          [v.id, hash(v.token)],
+        )
+      ).rows[0];
+      if (!o)
+        return json({ error: "Order not found / অর্ডার পাওয়া যায়নি" }, 404);
+      return json(o);
+    }
+    if (route === "account" && !mut) {
+      const u = await requireRole(req, ["customer", ...staff]);
+      return json({
+        user: u,
+        orders: (
+          await query(
+            "SELECT id,items,total,status,payment,history,created_at FROM orders WHERE user_id=$1 ORDER BY created_at DESC",
+            [u.id],
+          )
+        ).rows,
+      });
+    }
+    if (route === "account" && mut) {
+      const u = await requireRole(req, ["customer", ...staff]);
+      const v = z
+        .object({ addresses: z.array(z.string().max(500)).max(5) })
+        .parse(b);
+      await query("UPDATE users SET addresses=$1 WHERE id=$2", [
+        JSON.stringify(v.addresses),
+        u.id,
+      ]);
+      return json({ ok: true });
+    }
+    if (route === "events" && mut) {
+      const v = z
+        .object({
+          session: z.string().uuid(),
+          kind: z.enum(["pageview", "cart", "checkout"]),
+          path: z.string().max(200),
+          source: z.string().max(100),
+        })
+        .parse(b);
+      await rateLimit("event:" + v.session, 120, 60);
+      await query(
+        "INSERT INTO events(id,session,kind,path,source) VALUES($1,$2,$3,$4,$5)",
+        [randomUUID(), v.session, v.kind, v.path.split("?")[0], v.source],
+      );
+      return json({ ok: true });
+    }
+    if (route.startsWith("admin/")) {
+      const u = await requireRole(req, staff);
+      if (route === "admin/overview" && !mut) {
+        await requireRole(req, ["owner", "admin"]);
+        const o = (
+          await query(
+            "SELECT id,total,subtotal,shipping,cost,status,payment,created_at FROM orders ORDER BY created_at DESC",
+          )
+        ).rows;
+        const events = (
+          await query(
+            "SELECT (created_at AT TIME ZONE 'Asia/Dhaka')::date::text AS day,count(*) FILTER(WHERE kind='pageview')::int AS views,count(DISTINCT session)::int AS sessions,count(*) FILTER(WHERE kind='cart')::int AS carts,count(*) FILTER(WHERE kind='checkout')::int AS checkouts FROM events WHERE created_at>now()-interval '30 days' GROUP BY day ORDER BY day",
+          )
+        ).rows;
+        return json({
+          orders: o,
+          events,
+          top: (
+            await query(
+              "SELECT path,count(*)::int AS views FROM events WHERE kind='pageview' GROUP BY path ORDER BY views DESC LIMIT 8",
+            )
+          ).rows,
+          audit: (
+            await query(
+              "SELECT action,detail,created_at FROM audit ORDER BY created_at DESC LIMIT 30",
+            )
+          ).rows,
+        });
+      }
+      if (route === "admin/orders" && !mut) {
+        await requireRole(req, ["owner", "admin", "orders"]);
+        return json(
+          (
+            await query(
+              "SELECT id,user_id,customer,items,total,subtotal,shipping,cost,status,payment,method,shipment,history,created_at FROM orders ORDER BY created_at DESC LIMIT 500",
+            )
+          ).rows,
+        );
+      }
+      if (route === "admin/order" && mut) {
+        await requireRole(req, ["owner", "admin", "orders"]);
+        const v = z
+          .object({
+            id: z.string(),
+            status: z.string().optional(),
+            shipment: z
+              .object({
+                courier: z.string().max(100),
+                reference: z.string().max(150),
+                cost: z.number().int().min(0),
+              })
+              .optional(),
+            payment: z
+              .enum(["pending", "collected", "settled", "refunded"])
+              .optional(),
+          })
+          .parse(b);
+        if (v.status) return json(await updateOrder(v.id, v.status, u.id));
+        await transaction(async (db) => {
+          const o = (
+            await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [
+              v.id,
+            ])
+          ).rows[0];
+          if (!o) throw new Error("Order not found");
+          if (v.payment) {
+            if (!["owner", "admin"].includes(u.role))
+              throw new Error("Forbidden");
+            const allowed: Record<string, string[]> = {
+              pending: ["collected"],
+              collected: ["settled", "refunded"],
+              settled: ["refunded"],
+              refunded: [],
+            };
+            if (
+              !allowed[o.payment]?.includes(v.payment) ||
+              !["delivered", "returned", "refunded"].includes(o.status)
+            )
+              throw new Error("Invalid payment transition");
+            await db.query("UPDATE orders SET payment=$1 WHERE id=$2", [
+              v.payment,
+              v.id,
+            ]);
+          }
+          if (v.shipment)
+            await db.query("UPDATE orders SET shipment=$1 WHERE id=$2", [
+              JSON.stringify(v.shipment),
+              v.id,
+            ]);
+          await audit(db, u.id, "order.details", v);
+        });
+        return json({ ok: true });
+      }
+      if (route === "admin/media" && mut) {
+        await requireRole(req, ["owner", "admin"]);
+        const v = z.object({ data: z.string().max(2800000) }).parse(b);
+        const bytes = Buffer.from(v.data, "base64");
+        if (bytes.length > 2000000)
+          throw new Error("Maximum upload size is 2 MB");
+        let mime = "";
+        if (
+          bytes
+            .subarray(0, 8)
+            .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+        )
+          mime = "image/png";
+        else if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)
+          mime = "image/jpeg";
+        else if (
+          bytes.subarray(0, 4).toString() === "RIFF" &&
+          bytes.subarray(8, 12).toString() === "WEBP"
+        )
+          mime = "image/webp";
+        if (!mime) throw new Error("Upload PNG, JPEG or WebP only");
+        const id = randomUUID();
+        await transaction(async (db) => {
+          await db.query("INSERT INTO media(id,mime,data) VALUES($1,$2,$3)", [
+            id,
+            mime,
+            v.data,
+          ]);
+          await audit(db, u.id, "media.uploaded", { id, bytes: bytes.length });
+        });
+        return json({ url: "/api/media/" + id });
+      }
+      if (route === "admin/products" && !mut)
+        return json(
+          (await query("SELECT * FROM products ORDER BY created_at,id")).rows,
+        );
+      if (route === "admin/product" && mut) {
+        await requireRole(req, ["owner", "admin", "inventory"]);
+        const v = productSchema.parse(b);
+        await transaction(async (db) => {
+          const old = (
+            await db.query("SELECT * FROM products WHERE id=$1 FOR UPDATE", [
+              v.id,
+            ])
+          ).rows[0];
+          if (old && v.stock < old.reserved)
+            throw new Error("Stock cannot be below reserved quantity");
+          if (
+            u.role === "inventory" &&
+            (!old || v.price !== old.price || v.cost !== old.cost)
+          )
+            throw new Error("Forbidden");
+          await db.query(
+            "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15",
+            [
+              v.id,
+              v.sku,
+              v.en,
+              v.bn,
+              v.description_en,
+              v.description_bn,
+              v.category,
+              v.price,
+              v.cost,
+              v.stock,
+              v.threshold,
+              v.status,
+              JSON.stringify(v.weights),
+              v.image,
+              v.featured,
+            ],
+          );
+          await db.query(
+            "INSERT INTO inventory(id,product_id,delta,kind,actor) VALUES($1,$2,$3,$4,$5)",
+            [
+              randomUUID(),
+              v.id,
+              v.stock - (old?.stock || 0),
+              "adjustment",
+              u.id,
+            ],
+          );
+          await audit(db, u.id, "product.saved", { id: v.id });
+        });
+        return json({ ok: true });
+      }
+      if (route === "admin/category" && mut) {
+        await requireRole(req, ["owner", "admin"]);
+        const v = z
+          .object({
+            id: z.string().regex(/^[a-z0-9-]+$/),
+            en: z.string().min(2).max(100),
+            bn: z.string().min(2).max(100),
+          })
+          .parse(b);
+        await query(
+          "INSERT INTO categories(id,en,bn) VALUES($1,$2,$3) ON CONFLICT(id) DO UPDATE SET en=$2,bn=$3",
+          [v.id, v.en, v.bn],
+        );
+        return json({ ok: true });
+      }
+      if (route === "admin/settings" && mut) {
+        await requireRole(req, ["owner", "admin"]);
+        const key = z.enum(["shipping", "content"]).parse(b.key);
+        const value =
+          key === "shipping"
+            ? z
+                .object({
+                  home: z.object({
+                    enabled: z.boolean(),
+                    base: z.number().int().min(0),
+                    outsideBase: z.number().int().min(0).optional(),
+                    extra: z.number().int().min(0),
+                  }),
+                  hub: z.object({
+                    enabled: z.boolean(),
+                    base: z.number().int().min(0),
+                    outsideBase: z.number().int().min(0).optional(),
+                    extra: z.number().int().min(0),
+                  }),
+                  hubs: z.array(z.string().max(100)).max(100),
+                })
+                .parse(b.value)
+            : z.record(z.string().max(50), z.string().max(5000)).parse(b.value);
+        await transaction(async (db) => {
+          await db.query("UPDATE settings SET value=$1 WHERE key=$2", [
+            JSON.stringify(value),
+            key,
+          ]);
+          await audit(db, u.id, "settings.saved", { key });
+        });
+        return json({ ok: true });
+      }
+    }
+    return json({ error: "Not found" }, 404);
+  } catch (e: any) {
+    const msg = e?.message || "Request failed";
+    const status =
+      msg === "Forbidden"
+        ? 403
+        : msg === "Too many requests"
+          ? 429
+          : e instanceof z.ZodError
+            ? 400
+            : 400;
+    return json(
+      {
+        error:
+          e instanceof z.ZodError
+            ? "Invalid fields / তথ্য সঠিকভাবে পূরণ করুন"
+            : /duplicate key|relation |connect |ENOENT|syntax error/i.test(msg)
+              ? "Server configuration or data conflict"
+              : msg,
+      },
+      status,
+    );
+  }
+}
+export const GET = handler;
+export const POST = handler;

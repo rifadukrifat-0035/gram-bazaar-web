@@ -1,0 +1,48 @@
+# Architecture
+
+## Boundaries
+
+Next.js App Router + React + TypeScript. CSS uses a compact custom component system instead of Tailwind/shadcn; Lucide supplies icons. No proprietary UI or AI API dependency. The PostgreSQL-compatible SQL layer is deliberately small and parameterized instead of adding an ORM.
+
+- `app/[[...path]]/page.tsx`: validates localized routes; loads public catalogue on the server; emits localized metadata with indexing disabled.
+- `components/Storefront.tsx`: storefront, cart, checkout, account and tracking UI.
+- `components/Admin.tsx`: authenticated business workspace.
+- `app/api/[...path]/route.ts`: request validation, authentication, authorization and response boundary.
+- `lib/catalog.ts`: public-field-only catalogue projection.
+- `lib/domain.ts`: Zod schemas, exact pricing, shipping and state transitions.
+- `lib/orders.ts`: transactional orders, stock reservation/release/dispatch, order history and audit.
+- `lib/auth.ts`: salted scrypt hashes, opaque session tokens, role checks and database-backed rate limits.
+- `lib/db.ts`: one database interface; PGlite locally, `pg.Pool` with `DATABASE_URL`.
+- `lib/integrations.ts`: courier/payment/notification interfaces and explicitly unavailable adapters.
+- `migrations/001_initial.sql`: initial tables and indexes.
+- `scripts/setup.ts`: repeatable schema creation and demonstration data.
+
+## Data model
+
+Users have roles and JSON address lists. Sessions store SHA-256 hashes of random cookie tokens and expirations. Products belong to categories, store separate Bengali/English fields, prices/costs in poisha, stock/reservations in grams and allowed package weights as JSON. Orders store contact details, immutable item/price/cost snapshots, shipping charge, a private-token hash, a request hash/key, history and optional customer account ID. Stock movements and audit records are append-only through the current application. Settings store shipping configuration and content. Media stores constrained raster uploads. Events store consented anonymous tab-session activity.
+
+## Order invariants
+
+1. Browser prices are ignored; the server reloads all product prices.
+2. Every package draws from the same product bulk stock. A stock reservation is measured in grams, not package count.
+3. All requested quantities for a product are aggregated before checking availability; duplicate lines cannot evade the stock check.
+4. The transaction takes an advisory lock, then row locks in sorted product order. The current global advisory lock serializes checkout for simplicity at small-business scale.
+5. The idempotency key is unique. An exact retry returns the existing reference. A changed payload using the same key is rejected.
+6. Cancellation releases the reservation once. Dispatch consumes both reserved and on-hand stock once. Redelivery from `failed` does not consume stock again.
+7. Returns are quarantined by policy; no automatic sellable restock occurs. Staff explicitly adjust inspected stock with an audit entry.
+8. COD payment remains `pending` at shipment. Collection and settlement are recorded separately, and only owner/admin roles may update payment state.
+9. No unconfigured adapter claims to have sent a notification, booked a parcel or processed a payment.
+
+All orders are currently COD. There are no unpaid online-payment reservations to expire. COD awaiting-confirmation reservations remain until staff confirm or cancel them; automatic stale-COD expiration remains future work.
+
+## Security and limits
+
+All mutations require a same-origin JSON request; session cookies are HttpOnly, SameSite=Lax and Secure in production. Queries use bound parameters. Zod validates inputs; roles protect administrative data. Guest tracking requires a random private token and omits customer PII. Raster upload MIME is checked by signature and served with `nosniff`; SVG/HTML uploads are rejected. Public APIs omit product costs and customer details. CSV formula prefixes are escaped.
+
+This is a basic custom authentication implementation, not a replacement for a reviewed maintained identity system. Before production: replace/integrate maintained authentication, MFA, account verification, secure recovery and session revocation UI; add edge abuse controls, image decoding/re-encoding, CSP nonce strategy, request tracing and production penetration testing. Rate limits currently include conservative global buckets, so a malicious actor could deny service; use verified trusted-proxy client IPs and per-identity quotas in production.
+
+## Reporting
+
+Amounts are integer poisha. Revenue counts product subtotals of delivered orders. Pending COD excludes cancelled/returned/refunded orders. Settled COD is the total of orders with settlement recorded. Product margin is delivered product revenue minus snapshotted cost; it excludes delivery cost, overhead and taxes. It is explicitly not audited profit. Reporting timestamps use Asia/Dhaka; storage uses timezone-aware PostgreSQL timestamps.
+
+Analytics counts events after opt-in. Sessions are per browser tab, not verified people; daily distinct sessions summed are not a deduplicated 30-day visitor total. No active-user claim is made. Full source/device/cohort reporting remains future work.

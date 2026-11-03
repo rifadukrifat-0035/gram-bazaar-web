@@ -1,0 +1,30 @@
+
+> gram-bazaar@1.0.0 test
+> node --import tsx --test tests/*.test.ts
+
+✔ exact half kilogram pricing and integer money (1758.265295ms)
+✔ weight-based delivery and disabled methods (0.435263ms)
+✔ Bangladesh phone normalization and validation (0.725809ms)
+✔ password hashing and comparison (125.497698ms)
+✔ cannot skip order states (0.154381ms)
+✔ authoritative price; duplicate submission reserves only once (20.53341ms)
+✔ concurrent buyers cannot oversell (9.248522ms)
+✔ duplicate product lines share inventory (2.686582ms)
+✔ dispatch consumes stock; returns do not auto-restock; COD remains pending (17.019831ms)
+✔ invalid variants and seasonal stock are blocked (5.421167ms)
+✔ API denies unauthenticated admin access and cross-origin mutations (5.13682ms)
+✔ guest tracking requires private token and omits personal data (12.845091ms)
+✔ registration, cookie authentication, customer role cannot access admin (63.793582ms)
+✔ media upload requires admin and rejects HTML/SVG; verified image round-trip (39.811976ms)
+✔ Rajshahi district and outside delivery use independent per-method rates (0.188894ms)
+✔ checkout refuses a changed quote without reserving inventory (2.902376ms)
+✔ owner login sees guest order and can confirm it; COD remains pending (45.946885ms)
+✔ saved cart is private and only fulfilled purchases may be reviewed (42.770587ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2759.086745

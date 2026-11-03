@@ -1,0 +1,144 @@
+import { randomUUID } from "node:crypto";
+import { transaction, DB } from "./db";
+import {
+  checkoutSchema,
+  lineTotal,
+  shippingFee,
+  canTransition,
+} from "./domain";
+import { hash } from "./auth";
+export async function audit(
+  db: DB,
+  actor: string,
+  action: string,
+  detail: any,
+) {
+  await db.query(
+    "INSERT INTO audit(id,actor,action,detail) VALUES($1,$2,$3,$4)",
+    [randomUUID(), actor, action, JSON.stringify(detail)],
+  );
+}
+export async function createOrder(
+  input: unknown,
+  userId: string | null = null,
+) {
+  const v = checkoutSchema.parse(input);
+  const fingerprint = hash(JSON.stringify(v));
+  return transaction(async (db) => {
+    await db.query("SELECT pg_advisory_xact_lock(42175)");
+    const prior = (
+      await db.query(
+        "SELECT id,request_hash,total FROM orders WHERE request_key=$1",
+        [v.key],
+      )
+    ).rows[0];
+    if (prior) {
+      if (prior.request_hash !== fingerprint)
+        throw new Error("Submission key already used");
+      return { id: prior.id, total: prior.total };
+    }
+    const settings = (
+      await db.query("SELECT value FROM settings WHERE key='shipping'")
+    ).rows[0].value;
+    if (v.method === "hub" && !settings.hubs.includes(v.customer.hub))
+      throw new Error("Unsupported pickup hub");
+    const needed = new Map<string, number>();
+    for (const i of v.items)
+      needed.set(i.id, (needed.get(i.id) || 0) + i.weight * i.quantity);
+    const products = new Map<string, any>();
+    for (const id of [...needed.keys()].sort()) {
+      const p = (
+        await db.query("SELECT * FROM products WHERE id=$1 FOR UPDATE", [id])
+      ).rows[0];
+      if (!p || p.status !== "active" || p.stock - p.reserved < needed.get(id)!)
+        throw new Error("Insufficient stock or product unavailable");
+      products.set(id, p);
+    }
+    let subtotal = 0,
+      cost = 0,
+      grams = 0;
+    const items = v.items.map((i) => {
+      const p = products.get(i.id);
+      if (!p.weights.includes(i.weight)) throw new Error("Invalid weight");
+      const total = lineTotal(p.price, i.weight, i.quantity);
+      subtotal += total;
+      cost += lineTotal(p.cost, i.weight, i.quantity);
+      grams += i.weight * i.quantity;
+      return { ...i, en: p.en, bn: p.bn, price: p.price, total };
+    });
+    const shipping = shippingFee(settings, v.method, grams, v.customer.district),
+      id = "GB-" + randomUUID().slice(0, 8).toUpperCase();
+    await db.query(
+      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+      [
+        id,
+        hash(v.token),
+        v.key,
+        fingerprint,
+        userId,
+        JSON.stringify(v.customer),
+        JSON.stringify(items),
+        subtotal,
+        shipping,
+        subtotal + shipping,
+        cost,
+        v.method,
+        JSON.stringify([{ status: "awaiting", at: new Date().toISOString() }]),
+      ],
+    );
+    for (const [pid, n] of needed) {
+      await db.query("UPDATE products SET reserved=reserved+$1 WHERE id=$2", [
+        n,
+        pid,
+      ]);
+      await db.query(
+        "INSERT INTO inventory(id,product_id,order_id,delta,kind) VALUES($1,$2,$3,$4,$5)",
+        [randomUUID(), pid, id, -n, "reservation"],
+      );
+    }
+    await audit(db, userId || "guest", "order.created", { id });
+    return { id, total: subtotal + shipping };
+  });
+}
+export async function updateOrder(id: string, status: string, actor: string) {
+  return transaction(async (db) => {
+    const o = (
+      await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [id])
+    ).rows[0];
+    if (!o || !canTransition(o.status, status))
+      throw new Error("Invalid order transition");
+    if (
+      status === "cancelled" ||
+      (status === "shipped" && o.status !== "failed")
+    ) {
+      for (const i of o.items) {
+        const n = i.weight * i.quantity;
+        await db.query(
+          status === "cancelled"
+            ? "UPDATE products SET reserved=reserved-$1 WHERE id=$2"
+            : "UPDATE products SET reserved=reserved-$1,stock=stock-$1 WHERE id=$2",
+          [n, i.id],
+        );
+        await db.query(
+          "INSERT INTO inventory(id,product_id,order_id,delta,kind,actor) VALUES($1,$2,$3,$4,$5,$6)",
+          [
+            randomUUID(),
+            i.id,
+            id,
+            status === "cancelled" ? n : -n,
+            status === "cancelled" ? "release" : "dispatch",
+            actor,
+          ],
+        );
+      }
+    }
+    const history = [...o.history, { status, at: new Date().toISOString() }];
+    await db.query("UPDATE orders SET status=$1,history=$2 WHERE id=$3", [
+      status,
+      JSON.stringify(history),
+      id,
+    ]);
+    await audit(db, actor, "order.status", { id, status });
+    return { ok: true };
+  });
+}

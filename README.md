@@ -1,1 +1,85 @@
-# gram-bazaar-web
+# Gram Bazaar — গ্রাম বাজার
+
+A runnable bilingual seasonal-commerce development edition for a Rajshahi business. **This is not yet a production-ready release.** Core commerce and administrative APIs are implemented and tested; full browser acceptance remains unverified. See [docs/PROGRESS.md](docs/PROGRESS.md) for the explicit acceptance checklist.
+
+## Quick start
+
+Requires Node.js 22+ (developed and tested on Node 24.22.1), npm and approximately 1 GB free disk space. No paid service is needed for local development.
+
+```sh
+npm ci
+npm run setup
+npm run dev
+```
+
+Open the URL printed by Next.js, normally `http://localhost:3000/bn`. English: `/en`; administration: `/admin`. `setup` applies the SQL schema and seeds six clearly marked demonstration products. It does not create an admin account unless credentials are explicitly provided.
+
+**Stop the app before running setup against local PGlite.** PGlite is a single-process development database stored in `.data/`. Do not start two application processes against that directory. Use PostgreSQL for production and multi-process deployments.
+
+## Create the owner securely
+
+In a Bash terminal, from the project directory:
+
+```sh
+read -r -p 'Owner email: ' ADMIN_EMAIL
+read -r -s -p 'Owner password (14+ characters): ' ADMIN_PASSWORD
+export ADMIN_EMAIL ADMIN_PASSWORD
+npm run setup
+unset ADMIN_EMAIL ADMIN_PASSWORD
+```
+
+No password is included in the archive or seeded by default. Password input is hidden and not put in command history. Run this while the local app is stopped. Re-running with the same email explicitly updates that account's password and owner role. Production onboarding should use a maintained identity provider and MFA before launch.
+
+## Commands
+
+| Command             | Purpose                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `npm run setup`     | Apply idempotent initial migration, seed demo catalogue, optionally configure owner |
+| `npm run dev`       | Start normal Next.js local development server                                       |
+| `npm test`          | Run isolated database and domain/API tests                                          |
+| `npm run typecheck` | Check TypeScript                                                                    |
+| `npm run lint`      | Run Next.js ESLint rules                                                            |
+| `npm run build`     | Build the application                                                               |
+| `npm start`         | Run built server; requires PostgreSQL or explicit local DB override                 |
+| `npm run test:e2e`  | Run supplied, unverified Playwright scenarios against a running disposable instance |
+
+For local production-build testing only, set `ALLOW_LOCAL_DB=true` in the process environment before `npm start`. Never use that override for a multi-instance production deployment. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
+
+## What works in the implementation
+
+- Server-rendered Bengali/English storefront, editable hero text and announcement, category pages, searchable/filterable products, details, package selection, cart, wishlist and policy pages.
+- Guest COD order creation, shared bulk-weight stock reservation, duplicate-request protection and token-protected tracking.
+- Customer registration/login, secure session cookies, saved address records and account order history.
+- Staff authentication and role checks; product/category editing, PNG/JPEG/WebP photo upload, availability and stock editing, orders, manual courier reference, separate COD collection/settlement states, CSV export and print invoice view.
+- Consent-based first-party page/cart/checkout event recording and administrative summaries; genuine local data rather than fabricated sales.
+- PostgreSQL-compatible relational schema and local PGlite fallback; production connection selected through `DATABASE_URL`.
+- Explicitly disabled courier, email/SMS and online-payment adapter contracts. No external notifications or bookings are simulated.
+
+## Important limits
+
+The private hosted demo is available at https://gram-bazaar-rajshahi-demo.foxymole1.chatgpt.site and requires the owner's ChatGPT sign-in. Hosted API checks verified guest COD creation, idempotent retry, token-protected tracking and unauthenticated admin rejection. Full browser acceptance remains incomplete: Playwright could not launch Chromium in the execution environment (socket permission error). The PostgreSQL driver path has not been integration-tested.
+
+Product images include AI-generated demonstration images and original SVG placeholders. Prices, stocks, hubs, policies and unconfirmed product names are demo content. Verify them before real sales. Courier, SMS/email and online payments remain disabled.
+
+## Repository layout and handoff
+
+This repository preserves two independently installable source trees:
+
+- Repository root: the latest Next.js application, with PGlite/PostgreSQL support, customer carts, review moderation and analytics additions.
+- `hosting-preview/`: a snapshot of the separately deployed Vinext/Cloudflare D1 preview. This snapshot predates some root application additions. It is not automatically synchronized with the root application.
+
+The hosted preview uses a different database and authentication adapter, including an owner-only ChatGPT dashboard entry. Its hosting project configuration is included, but secrets are not. GitHub commits do not automatically deploy either application. See `docs/HANDOFF.md` for the precise checkpoint and exclusions.
+
+## Local PostgreSQL option
+
+Use an existing PostgreSQL database, or the supplied Compose file after securely setting `POSTGRES_PASSWORD`. Set `DATABASE_URL` to that database for both setup and the running server. The Compose port is bound only to localhost. PostgreSQL itself was not available in this environment; the PostgreSQL driver path is prepared but not integration-tested here.
+
+## Documentation
+
+- [Architecture and invariants](docs/ARCHITECTURE.md)
+- [Owner operations](docs/OPERATIONS.md)
+- [Deployment and recovery](docs/DEPLOYMENT.md)
+- [Implementation report and remaining work](docs/PROGRESS.md)
+- [Verified research references](docs/REFERENCES.md)
+
+বাংলা: আগে `npm ci`, তারপর `npm run setup`, তারপর `npm run dev` চালান। এই সংস্করণে নমুনা অর্ডার পরীক্ষা করুন। বাস্তব ব্যবসা চালুর আগে `docs/PROGRESS.md`-এর বাকি কাজ ও browser tests সম্পন্ন করতে হবে।

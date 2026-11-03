@@ -1,0 +1,14 @@
+CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY, email text UNIQUE NOT NULL, name text NOT NULL, password text NOT NULL, role text NOT NULL DEFAULT 'customer', addresses jsonb NOT NULL DEFAULT '[]', created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY, user_id text REFERENCES users(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS categories(id text PRIMARY KEY, en text NOT NULL, bn text NOT NULL);
+CREATE TABLE IF NOT EXISTS products(id text PRIMARY KEY, sku text UNIQUE NOT NULL, en text NOT NULL, bn text NOT NULL, description_en text NOT NULL, description_bn text NOT NULL, category text REFERENCES categories(id), price integer NOT NULL CHECK(price>=0), cost integer NOT NULL DEFAULT 0 CHECK(cost>=0), stock integer NOT NULL CHECK(stock>=0), reserved integer NOT NULL DEFAULT 0 CHECK(reserved>=0 AND reserved<=stock), threshold integer NOT NULL DEFAULT 5000, status text NOT NULL DEFAULT 'active', weights jsonb NOT NULL DEFAULT '[500,1000,2000]', image text NOT NULL DEFAULT '/jaggery.svg', featured boolean DEFAULT false, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS settings(key text PRIMARY KEY, value jsonb NOT NULL);
+CREATE TABLE IF NOT EXISTS orders(id text PRIMARY KEY, token_hash text NOT NULL, request_key text UNIQUE NOT NULL, request_hash text NOT NULL, user_id text REFERENCES users(id), customer jsonb NOT NULL, items jsonb NOT NULL, subtotal integer NOT NULL, shipping integer NOT NULL, total integer NOT NULL, cost integer NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'awaiting', payment text NOT NULL DEFAULT 'pending', method text NOT NULL, shipment jsonb NOT NULL DEFAULT '{}', history jsonb NOT NULL DEFAULT '[]', created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS inventory(id text PRIMARY KEY, product_id text REFERENCES products(id), order_id text, delta integer NOT NULL, kind text NOT NULL, actor text, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS audit(id text PRIMARY KEY, actor text, action text NOT NULL, detail jsonb NOT NULL, created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS events(id text PRIMARY KEY, session text NOT NULL, kind text NOT NULL, path text NOT NULL, source text NOT NULL DEFAULT 'direct', created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS rate_limits(key text PRIMARY KEY, count integer NOT NULL, expires_at timestamptz NOT NULL);
+CREATE INDEX IF NOT EXISTS orders_date ON orders(created_at);
+CREATE INDEX IF NOT EXISTS orders_user ON orders(user_id);
+CREATE INDEX IF NOT EXISTS events_date ON events(created_at);
+CREATE TABLE IF NOT EXISTS media(id text PRIMARY KEY, mime text NOT NULL, data text NOT NULL, created_at timestamptz DEFAULT now());
