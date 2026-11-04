@@ -1,0 +1,11 @@
+const $=(s,c=document)=>c.querySelector(s), $$=(s,c=document)=>[...c.querySelectorAll(s)];let count=0, items=[];
+function textLang(){const bn=document.documentElement.lang==="bn";$$("[data-bn]").forEach(e=>e.textContent=bn?e.dataset.bn:e.dataset.en);$(".lang").textContent=bn?"EN":"বাংলা"}
+$(".lang").onclick=()=>{document.documentElement.lang=document.documentElement.lang==="bn"?"en":"bn";textLang()};
+$(".menu-toggle").onclick=()=>{const n=$(".nav"),open=n.classList.toggle("open");$(".menu-toggle").setAttribute("aria-expanded",open)};
+function drawer(open){$(".cart-drawer").classList.toggle("open",open);$(".scrim").style.display=open?"block":"none";$(".cart-drawer").setAttribute("aria-hidden",!open);if(open) $(".drawer-close").focus()}
+$$(".cart-open").forEach(b=>b.onclick=()=>drawer(true));$(".drawer-close").onclick=()=>drawer(false);$(".scrim").onclick=()=>drawer(false);
+function render(){const box=$(".cart-lines");box.innerHTML=items.length?items.map(i=>`<div class="cart-line"><span>${i.name}<small><br>${i.weight}</small></span><strong>৳${i.price}</strong></div>`).join(""):'<p class="cart-empty">Your bag is waiting.</p>';$(".cart-total strong").textContent=`৳${items.reduce((a,i)=>a+i.price,0)}`;$(".cart-count").textContent=count}
+$$(".add").forEach(b=>b.onclick=()=>{const name=b.dataset.product||"Selected product";items.push({name,weight:"500 g",price:name.includes("Liquid")?225:250});count++;render();$(".toast").textContent=`${name} added to your bag`;$(".toast").classList.add("show");setTimeout(()=>$(".toast").classList.remove("show"),2200)});
+$$(".product-card").forEach(c=>c.onclick=e=>{if(e.target.closest("button,.add,select"))return;$(".product-dialog").showModal()});$(".dialog-close").onclick=()=>$(".product-dialog").close();
+$$(".weight-pills button").forEach(b=>b.onclick=()=>{$$(".weight-pills button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");$(".dialog-price").textContent=b.textContent==="1 kg"?"৳500":b.textContent==="2 kg"?"৳1000":"৳250"});
+$(".state-button").onclick=()=>{$(".product-grid").hidden=true;$(".empty-state").hidden=false};$(".reset-state").onclick=()=>{$(".product-grid").hidden=false;$(".empty-state").hidden=true};
