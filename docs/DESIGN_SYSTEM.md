@@ -21,10 +21,11 @@ Tokens are defined in [`app/globals.css`](../app/globals.css).
 
 | Group | Tokens |
 | --- | --- |
-| Color | `--color-canvas`, `--color-surface`, `--color-surface-raised`, `--color-ink`, `--color-ink-muted`, `--color-brand`, `--color-brand-strong`, `--color-accent`, `--color-accent-soft`, `--color-border`, `--color-success`, `--color-warning`, `--color-error` |
+| Color | `--color-canvas`, `--color-surface`, `--color-surface-raised`, `--color-ink`, `--color-ink-muted`, `--color-brand`, `--color-brand-strong`, `--color-accent`, `--color-accent-soft`, `--color-border`, `--color-success`, `--color-warning`, `--color-error`, `--color-product-ground`, `--color-product-badge` |
 | Spacing | `--space-1` through `--space-24` |
 | Type | `--text-xs` through `--text-display`, `--leading-tight`, `--leading-body`, `--leading-bengali` |
 | Shape/elevation | `--radius-sm` through `--radius-lg`, `--shadow-sm`, `--shadow-md` |
+| Product presentation | `--product-media-ratio`, `--product-media-radius`, `--product-content-gap` |
 | Layout | `--content-wide`, `--content-default`, `--content-narrow` |
 | Motion | `--motion-fast`, `--motion-standard`, `--motion-panel`, `--ease-standard`, `--ease-emphasis` |
 
@@ -58,6 +59,28 @@ baseline.
 Mobile layouts must be tested at 320px, 360px, and 390px, then at tablet and
 desktop widths. Bengali strings must be tested as real content, not only with
 English placeholders.
+
+## Product presentation
+
+Concept A's natural-food mood is preserved through a neutral product ground,
+stable image framing, restrained editorial badges, and a small image emphasis
+on hover. Product media uses `--product-media-ratio` so future photography can
+be introduced without changing card structure or causing layout shift.
+
+Product cards should keep this hierarchy:
+
+1. Product image and accurate alt text.
+2. Availability state, expressed with text and not color alone.
+3. Bengali or English product name.
+4. Price per configured unit with tabular numeric alignment.
+5. Package-weight selector with a minimum 44px touch height.
+6. Add-to-bag action with a clear disabled/unavailable label.
+
+Use real product photography with natural light, visible texture, and useful
+scale when it becomes available. Do not apply a generic filter, crop away
+important packaging, or represent demo imagery as merchandise photography.
+Keep editorial spacing generous enough to preserve appetite appeal while
+retaining the price and purchase action in the card's first view.
 
 ## Motion and accessibility
 
@@ -93,3 +116,6 @@ boundaries.
 6. Prefer CSS motion and browser primitives over new dependencies.
 7. Preserve the current legacy aliases until all consuming selectors have been
    intentionally migrated.
+8. Treat product imagery as a primary content surface: preserve aspect ratio,
+   provide meaningful alt text, and keep availability and package information
+   adjacent to the purchase action.
