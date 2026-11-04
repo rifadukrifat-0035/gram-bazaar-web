@@ -5,31 +5,38 @@ import os from "node:os";
 import path from "node:path";
 
 const port = "4173";
-const dataDir = process.env.E2E_DATA_DIR
-  ? path.resolve(process.env.E2E_DATA_DIR)
-  : await fs.mkdtemp(path.join(os.tmpdir(), "gram-bazaar-e2e-"));
-const relative = path.relative(path.resolve(os.tmpdir()), dataDir);
-if (
-  !relative ||
-  relative.startsWith("..") ||
-  path.isAbsolute(relative) ||
-  !path.basename(dataDir).startsWith("gram-bazaar-e2e-")
-)
-  throw new Error("E2E data directory is not safely isolated");
+const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "gram-bazaar-e2e-"));
+const ownerMarker = path.join(dataDir, ".owned-by-e2e-server");
+await fs.writeFile(ownerMarker, "gram-bazaar-e2e\n", { flag: "wx" });
+const inherited = process.env;
 const env = {
-  ...process.env,
+  PATH: inherited.PATH,
+  HOME: inherited.HOME,
+  TMPDIR: inherited.TMPDIR,
+  TEMP: inherited.TEMP,
+  TMP: inherited.TMP,
+  LANG: inherited.LANG,
+  LC_ALL: inherited.LC_ALL,
+  CI: inherited.CI,
+  FORCE_COLOR: inherited.FORCE_COLOR,
   E2E_ISOLATED: "true",
   DATABASE_URL: "e2e-isolation-disabled",
   DATA_DIR: dataDir,
   ALLOWED_ORIGINS: `http://127.0.0.1:${port}`,
   NEXT_TELEMETRY_DISABLED: "1",
 };
+const setupEnv = {
+  ...env,
+  ADMIN_EMAIL: "e2e-owner@example.test",
+  ADMIN_PASSWORD: "E2E-owner-password-2026!",
+};
 
 function cleanup() {
   return fs.rm(dataDir, { recursive: true, force: true });
 }
 function cleanupSync() {
-  fsSync.rmSync(dataDir, { recursive: true, force: true });
+  if (fsSync.existsSync(ownerMarker))
+    fsSync.rmSync(dataDir, { recursive: true, force: true });
 }
 process.on("exit", () => {
   cleanupSync();
@@ -38,7 +45,7 @@ process.on("exit", () => {
 const setup = spawnSync(
   process.execPath,
   ["--import", "tsx", "scripts/setup.ts"],
-  { env, stdio: "inherit" },
+    { env: setupEnv, stdio: "inherit" },
 );
 if (setup.error || setup.status !== 0) {
   await cleanup();
@@ -51,11 +58,16 @@ const server = spawn(
   { env, stdio: "inherit" },
 );
 let stopping = false;
+let exited = false;
+let resolveExit;
+const exitComplete = new Promise((resolve) => {
+  resolveExit = resolve;
+});
 async function stop(signal) {
   if (stopping) return;
   stopping = true;
-  cleanupSync();
   if (server.exitCode === null) server.kill(signal);
+  if (!exited) await exitComplete;
   await cleanup();
 }
 for (const signal of ["SIGINT", "SIGTERM"]) {
@@ -64,6 +76,8 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
   });
 }
 server.on("exit", async (code, signal) => {
+  exited = true;
+  resolveExit();
   await cleanup();
   if (!stopping) process.exitCode = code ?? (signal ? 1 : 0);
 });

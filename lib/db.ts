@@ -15,13 +15,18 @@ export async function database(): Promise<any> {
         const dir = configured ? path.resolve(configured) : "";
         const tempRoot = path.resolve(os.tmpdir());
         const relative = dir ? path.relative(tempRoot, dir) : "..";
+        const ownerMarker = dir
+          ? path.join(dir, ".owned-by-e2e-server")
+          : "";
         if (
           process.env.DATABASE_URL !== "e2e-isolation-disabled" ||
           !dir ||
           !relative ||
           relative.startsWith("..") ||
           path.isAbsolute(relative) ||
-          !path.basename(dir).startsWith("gram-bazaar-e2e-")
+          !path.basename(dir).startsWith("gram-bazaar-e2e-") ||
+          (await fs.readFile(ownerMarker, "utf8").catch(() => "")) !==
+            "gram-bazaar-e2e\n"
         )
           throw new Error("E2E isolation is not configured safely");
         await fs.mkdir(dir, { recursive: true });
