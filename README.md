@@ -80,7 +80,7 @@ DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.poole
 
 With the placeholder URL already present in `.env.local`, run `npm run configure:supabase` to enter the password without putting it in shell history. The helper URL-encodes special characters and never prints the password.
 
-`npm run setup` loads `.env.local` automatically, applies all idempotent migrations, and seeds the marked demonstration catalogue. The same variable is loaded automatically by Next.js when running the app. Never commit `.env.local` or put its password in shell history. The Compose port is bound only to localhost.
+`npm run setup` loads `.env.local` automatically, applies all idempotent migrations, and seeds the marked demonstration catalogue. Migration `003_security.sql` enables deny-by-default RLS and removes `anon`/`authenticated` access; the Next.js backend continues using its direct database connection. Disable Supabase Data API in the project dashboard when the database is provisioned. The same variable is loaded automatically by Next.js when running the app. Never commit `.env.local` or put its password in shell history. The Compose port is bound only to localhost.
 
 ## Documentation
 
