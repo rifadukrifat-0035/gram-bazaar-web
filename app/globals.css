@@ -1,34 +1,91 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Libre+Caslon+Display&display=swap");
 :root {
-  --green: #214c37;
-  --deep: #183f2d;
-  --cream: #faf8f1;
-  --paper: #fffefa;
-  --ink: #273b2e;
-  --muted: #74796c;
-  --line: #e2e5d9;
-  --amber: #986831;
+  --color-canvas: #f7f3ea;
+  --color-surface: #fffdf8;
+  --color-surface-raised: #ffffff;
+  --color-ink: #202d28;
+  --color-ink-muted: #5f6b61;
+  --color-brand: #28513c;
+  --color-brand-strong: #173729;
+  --color-accent: #8b5a24;
+  --color-accent-soft: #c59a58;
+  --color-border: #d9ded4;
+  --color-success: #2d6a4f;
+  --color-warning: #8b5a24;
+  --color-error: #a43d32;
+  --color-on-brand: #ffffff;
+  --color-product-ground: #eee7d8;
+  --color-product-badge: rgb(255 253 248 / 92%);
+  --product-media-ratio: 1.05;
+  --product-media-radius: var(--radius-md);
+  --product-content-gap: var(--space-4);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.875rem, 4vw, 2.75rem);
+  --text-display: clamp(2.5rem, 5.6vw, 4.75rem);
+  --leading-tight: 1.15;
+  --leading-body: 1.65;
+  --leading-bengali: 1.8;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 2px 8px rgb(23 55 41 / 8%);
+  --shadow-md: 0 12px 30px rgb(23 55 41 / 12%);
+  --content-wide: 1440px;
+  --content-default: 1260px;
+  --content-narrow: 720px;
+  --motion-fast: 140ms;
+  --motion-standard: 200ms;
+  --motion-panel: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasis: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Legacy aliases retained for existing storefront and admin selectors. */
+  --green: var(--color-brand);
+  --deep: var(--color-brand-strong);
+  --cream: var(--color-canvas);
+  --paper: var(--color-surface);
+  --ink: var(--color-ink);
+  --muted: var(--color-ink-muted);
+  --line: var(--color-border);
+  --amber: var(--color-accent);
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--color-canvas);
+  color: var(--color-ink);
   font-family: "DM Sans", "Hind Siliguri", sans-serif;
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }
 html[lang="bn"] body {
   font-family: "Hind Siliguri", "DM Sans", sans-serif;
+  line-height: var(--leading-bengali);
 }
 button,
 input,
 select,
 textarea {
   font: inherit;
-  color: inherit;
+  color: var(--color-ink);
 }
 a {
   color: inherit;
@@ -41,7 +98,7 @@ button {
 }
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.55;
 }
 img {
   max-width: 100%;
@@ -50,16 +107,19 @@ img {
 button,
 a {
   transition:
-    background 0.2s,
-    transform 0.2s,
-    color 0.2s;
+    background-color var(--motion-standard) var(--ease-standard),
+    border-color var(--motion-standard) var(--ease-standard),
+    box-shadow var(--motion-standard) var(--ease-standard),
+    color var(--motion-standard) var(--ease-standard),
+    opacity var(--motion-standard) var(--ease-standard),
+    transform var(--motion-standard) var(--ease-emphasis);
 }
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #c18f4d;
+  outline: 3px solid var(--color-accent-soft);
   outline-offset: 3px;
 }
 h1,
@@ -73,33 +133,33 @@ h1,
 h2 {
   font-family: "Libre Caslon Display", "Hind Siliguri", serif;
   font-weight: 400;
-  line-height: 1.14;
+  line-height: var(--leading-tight);
   letter-spacing: -0.025em;
 }
 html[lang="bn"] h1,
 html[lang="bn"] h2 {
   font-family: "Hind Siliguri", sans-serif;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: var(--leading-bengali);
   letter-spacing: -0.03em;
 }
 h1 {
-  font-size: 58px;
+  font-size: var(--text-display);
   margin-bottom: 22px;
 }
 h2 {
-  font-size: 39px;
+  font-size: var(--text-2xl);
   margin-bottom: 20px;
 }
 h3 {
-  font-size: 18px;
+  font-size: var(--text-lg);
   font-weight: 500;
   line-height: 1.4;
   margin-bottom: 12px;
 }
 small {
-  font-size: 12px;
-  color: var(--muted);
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
 }
 .announcement {
   background: var(--green);
@@ -439,39 +499,41 @@ header nav a:hover {
 }
 .product-visual {
   position: relative;
-  background: #eee7d8;
-  border-radius: 5px;
+  background: var(--color-product-ground);
+  border-radius: var(--product-media-radius);
   overflow: hidden;
 }
 .product-visual img {
   width: 100%;
-  aspect-ratio: 1.05;
+  aspect-ratio: var(--product-media-ratio);
   object-fit: cover;
-  transition: transform 0.5s;
+  object-position: center;
+  transition: transform var(--motion-panel) var(--ease-emphasis);
 }
 .product-visual:hover img {
-  transform: scale(1.05);
+  transform: scale(1.035);
 }
 .badge {
   position: absolute;
   left: 12px;
   top: 12px;
-  background: #f8f8efdf;
+  background: var(--color-product-badge);
   color: var(--green);
-  padding: 4px 8px;
+  padding: 5px 8px;
   font-size: 9px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
+  line-height: 1.3;
 }
 .badge.muted {
-  color: #7c785e;
+  color: var(--color-ink-muted);
 }
 .heart {
   position: absolute;
   right: 12px;
   top: 13px;
   background: #faf9f0b0;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -512,13 +574,14 @@ header nav a:hover {
 .price-row strong {
   font-size: 17px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .price-row select {
   width: 80px;
   padding: 6px;
   background: transparent;
   font-size: 10px;
-  min-height: 30px;
+  min-height: 44px;
 }
 .price-row small {
   font-weight: 400;
@@ -789,13 +852,14 @@ label.check input {
   background: #e9dcc4;
 }
 .zoom-image img {
-  transition: transform 0.4s;
+  transition: transform var(--motion-panel) var(--ease-emphasis);
   width: 100%;
 }
 .big-price {
   display: block;
   font-size: 30px;
   margin: 30px 0;
+  font-variant-numeric: tabular-nums;
 }
 .big-price small {
   font-size: 15px;
@@ -810,6 +874,7 @@ label.check input {
   border: 1px solid #cdd6c3;
   padding: 9px 20px;
   border-radius: 3px;
+  min-height: 44px;
 }
 .pills button.active {
   background: var(--green);
@@ -829,8 +894,8 @@ label.check input {
 }
 .quantity > button:not(.text-button) {
   border: 1px solid #d7decd;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 3px;
@@ -863,7 +928,7 @@ label.check input {
   overflow: auto;
   background: var(--cream);
   padding: 65px 30px 35px;
-  animation: arrive 0.3s ease;
+  animation: arrive var(--motion-panel) var(--ease-emphasis);
 }
 .drawer h2 {
   font-size: 31px;
@@ -900,8 +965,9 @@ label.check input {
   font-size: 12px;
 }
 .text-button {
+  min-height: 44px;
   padding: 5px 0;
-  color: #526e3d;
+  color: var(--color-brand);
   text-decoration: underline;
   font-size: 12px;
 }
@@ -915,6 +981,7 @@ label.check input {
 }
 .total strong {
   font-size: 21px;
+  font-variant-numeric: tabular-nums;
 }
 .total small {
   display: block;
@@ -1233,6 +1300,7 @@ label.check input {
   letter-spacing: -0.05em;
   font-weight: 500;
   margin: 12px 0;
+  font-variant-numeric: tabular-nums;
 }
 .metric > small {
   font-size: 9px;
@@ -1744,8 +1812,8 @@ td small {
   .heart {
     right: 7px;
     top: 8px;
-    width: 24px;
-    height: 24px;
+    width: 44px;
+    height: 44px;
   }
   .heart svg {
     width: 14px;
@@ -1761,7 +1829,7 @@ td small {
   }
   .price-row select {
     width: 65px;
-    padding: 4px;
+    padding: 4px 6px;
     font-size: 9px;
   }
   .price-row small {
