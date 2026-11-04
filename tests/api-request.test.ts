@@ -18,7 +18,14 @@ function request(
   });
 }
 
+function setNodeEnv(value: string | undefined) {
+  if (value === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+  else Reflect.set(process.env, "NODE_ENV", value);
+}
+
 test("allows localhost origins without trusting proxy headers", async () => {
+  const previous = process.env.NODE_ENV;
+  setNodeEnv("development");
   await assert.doesNotReject(() =>
     parseApiRequest(request("http://localhost"), Promise.resolve({ path: ["orders"] })),
   );
@@ -31,6 +38,7 @@ test("allows localhost origins without trusting proxy headers", async () => {
       Promise.resolve({ path: ["orders"] }),
     ),
   );
+  setNodeEnv(previous);
 });
 
 test("requires an origin and rejects cross-origin requests", async () => {
@@ -49,7 +57,9 @@ test("requires an origin and rejects cross-origin requests", async () => {
 
 test("forged Host and forwarded headers cannot authorize production origins", async () => {
   const previous = process.env.SITE_URL;
+  const previousNodeEnv = process.env.NODE_ENV;
   process.env.SITE_URL = "https://shop.example";
+  setNodeEnv("production");
   try {
     assert.equal(
       isAllowedMutationOrigin("https://attacker.example", "https://internal:3000"),
@@ -72,6 +82,35 @@ test("forged Host and forwarded headers cannot authorize production origins", as
   } finally {
     if (previous === undefined) delete process.env.SITE_URL;
     else process.env.SITE_URL = previous;
+    setNodeEnv(previousNodeEnv);
+  }
+});
+
+test("production requires exact configured origins, including localhost ports", async () => {
+  const previousAllowed = process.env.ALLOWED_ORIGINS;
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.ALLOWED_ORIGINS = "http://localhost:3000";
+  setNodeEnv("production");
+  try {
+    assert.equal(
+      isAllowedMutationOrigin("http://localhost:3000", "http://localhost:3000"),
+      true,
+    );
+    assert.equal(
+      isAllowedMutationOrigin("http://localhost:3001", "http://localhost:3000"),
+      false,
+    );
+    await assert.rejects(() =>
+      parseApiRequest(
+        request("http://localhost:3001", {}, "http://localhost:3000/api/orders"),
+        Promise.resolve({ path: ["orders"] }),
+      ),
+      /Forbidden/,
+    );
+  } finally {
+    if (previousAllowed === undefined) delete process.env.ALLOWED_ORIGINS;
+    else process.env.ALLOWED_ORIGINS = previousAllowed;
+    setNodeEnv(previousNodeEnv);
   }
 });
 

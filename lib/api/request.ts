@@ -38,7 +38,9 @@ export function isAllowedMutationOrigin(origin: string, requestOrigin: string) {
   const allowed = configuredOrigins();
   return (
     allowed.has(origin) ||
-    (isLocalOrigin(origin) && isLocalOrigin(requestOrigin))
+    (process.env.NODE_ENV !== "production" &&
+      isLocalOrigin(origin) &&
+      isLocalOrigin(requestOrigin))
   );
 }
 
