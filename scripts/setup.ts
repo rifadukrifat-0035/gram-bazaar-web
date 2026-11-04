@@ -9,7 +9,7 @@ async function main() {
     if (process.env.ADMIN_PASSWORD.length < 14)
       throw new Error("Admin password must have 14+ characters");
     await query(
-      "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO UPDATE SET role=$5,password=$4",
+      "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO UPDATE SET name=EXCLUDED.name,password=EXCLUDED.password,role=EXCLUDED.role",
       [
         randomUUID(),
         process.env.ADMIN_EMAIL.toLowerCase(),
