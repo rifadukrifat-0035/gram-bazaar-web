@@ -3,35 +3,48 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Leaf,
-  LayoutDashboard,
-  Package,
-  ShoppingBag,
-  Settings,
-  BarChart3,
   LogOut,
   ArrowUpRight,
   Plus,
-  Search,
   Download,
-  Truck,
-  FileText,
 } from "lucide-react";
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
+import { OverviewSection } from "./admin/OverviewSection";
 import { transitions } from "@/lib/domain";
+import {
+  type AdminTab,
+  type AdminUser,
+  type Catalog,
+  type CustomerNote,
+  type EditingProduct,
+  type Order,
+  type Overview,
+  type Product,
+  type Review,
+  csvForOrders,
+  createProductDraft,
+  errorMessage,
+  filterOrders,
+  productField,
+  tabIcons,
+  tabsForRole,
+  sumOrders,
+} from "./admin-data";
 export default function Admin() {
-  const [notes,setNotes]=useState<any[]>([]),[reviews,setReviews]=useState<any[]>([]);
+  const [notes, setNotes] = useState<CustomerNote[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [now] = useState(() => Date.now());
-  const [user, setUser] = useState<any>(undefined),
-    [tab, setTab] = useState("Overview"),
+  const [user, setUser] = useState<AdminUser | null | undefined>(undefined),
+    [tab, setTab] = useState<AdminTab>("Overview"),
     [error, setError] = useState(""),
     [success, setSuccess] = useState(""),
-    [products, setProducts] = useState<any[]>([]),
-    [orders, setOrders] = useState<any[]>([]),
-    [overview, setOverview] = useState<any>(null),
-    [catalog, setCatalog] = useState<any>(null),
-    [editing, setEditing] = useState<any>(null),
-    [selected, setSelected] = useState<any>(null),
+    [products, setProducts] = useState<Product[]>([]),
+    [orders, setOrders] = useState<Order[]>([]),
+    [overview, setOverview] = useState<Overview | null>(null),
+    [catalog, setCatalog] = useState<Catalog | null>(null),
+    [editing, setEditing] = useState<EditingProduct | null>(null),
+    [selected, setSelected] = useState<Order | null>(null),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("all"),
     [period, setPeriod] = useState("30");
@@ -44,10 +57,13 @@ export default function Admin() {
       setCatalog(c);
       setProducts(await api("admin/products"));
       if (user?.role !== "inventory") setOrders(await api("admin/orders"));
-      if (["owner", "admin"].includes(user?.role))
-        {setOverview(await api("admin/overview"));setNotes(await api("admin/customers"));setReviews(await api("admin/reviews"));}
-    } catch (e: any) {
-      setError(e.message);
+      if (user && ["owner", "admin"].includes(user.role)) {
+        setOverview(await api("admin/overview"));
+        setNotes(await api("admin/customers"));
+        setReviews(await api("admin/reviews"));
+      }
+    } catch (e: unknown) {
+      setError(errorMessage(e));
     }
   }
   useEffect(() => {
@@ -60,8 +76,8 @@ export default function Admin() {
       setSuccess("Saved successfully");
       await load();
       return true;
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(errorMessage(e));
       return false;
     }
   }
@@ -89,8 +105,8 @@ export default function Admin() {
                 throw new Error("Staff access required");
               setUser(d.user);
               setError("");
-            } catch (e: any) {
-              setError(e.message);
+            } catch (e: unknown) {
+              setError(errorMessage(e));
             }
           }}
         >
@@ -123,32 +139,21 @@ export default function Admin() {
       </div>
     );
   const owner = ["owner", "admin"].includes(user.role);
-  const tabs = owner
-    ? ["Overview", "Orders", "Products","Customers", "Analytics", "Settings"]
-    : user.role === "inventory"
-      ? ["Products"]
-      : ["Orders", "Products"];
+  const tabs = tabsForRole(user.role);
   const view = tabs.includes(tab) ? tab : tabs[0];
-  const filtered = orders.filter(
-    (o) =>
-      (filter === "all" || o.status === filter) &&
-      (o.id + " " + o.customer.name + " " + o.customer.phone)
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-  );
-  const all = overview?.orders || [];
+  const filtered = filterOrders(orders, filter, search);
+  const all = overview?.orders ?? [];
   const recent = all.filter(
     (o: any) => now - new Date(o.created_at).getTime() < +period * 86400000,
   );
   const delivered = recent.filter((o: any) => o.status === "delivered");
-  const sum = (arr: any[], key: string) => arr.reduce((s, o) => s + o[key], 0);
   const metrics = [
     ["Orders", recent.length],
-    ["Delivered sales", money(sum(delivered, "subtotal"))],
+    ["Delivered sales", money(sumOrders(delivered, "subtotal"))],
     [
       "Pending COD",
       money(
-        sum(
+        sumOrders(
           recent.filter(
             (o: any) =>
               !["cancelled", "returned", "refunded"].includes(o.status) &&
@@ -161,7 +166,7 @@ export default function Admin() {
     [
       "Settled COD",
       money(
-        sum(
+        sumOrders(
           recent.filter((o: any) => o.payment === "settled"),
           "total",
         ),
@@ -169,40 +174,7 @@ export default function Admin() {
     ],
   ];
   function exportCSV() {
-    const rows = [
-      [
-        "Order",
-        "Customer",
-        "Phone",
-        "Status",
-        "Payment",
-        "Total BDT",
-        "Created",
-      ],
-      ...filtered.map((o) => [
-        o.id,
-        o.customer.name,
-        o.customer.phone,
-        o.status,
-        o.payment,
-        o.total / 100,
-        o.created_at,
-      ]),
-    ];
-    const csv = rows
-      .map((r) =>
-        r
-          .map(
-            (v) =>
-              '"' +
-              String(v)
-                .replace(/^[=+@-]/, "'$&")
-                .replace(/"/g, '""') +
-              '"',
-          )
-          .join(","),
-      )
-      .join("\n");
+    const csv = csvForOrders(filtered);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
       new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
@@ -222,17 +194,8 @@ export default function Admin() {
         </Link>
         <p className="eyebrow">MANAGE YOUR BUSINESS</p>
         <nav>
-          {tabs.map((name, i) => {
-            const Icon = (
-              {
-                Overview: LayoutDashboard,
-                Orders: ShoppingBag,
-                Products: Package,
-                Customers:ShoppingBag,
-                Analytics: BarChart3,
-                Settings: Settings,
-              } as any
-            )[name];
+          {tabs.map((name) => {
+            const Icon = tabIcons[name];
             return (
               <button
                 key={name}
@@ -304,23 +267,9 @@ export default function Admin() {
               <button
                 className="button"
                 onClick={() =>
-                  setEditing({
-                    id: "",
-                    sku: "",
-                    en: "",
-                    bn: "",
-                    description_en: "",
-                    description_bn: "",
-                    category: catalog?.categories[0]?.id || "jaggery",
-                    price: 0,
-                    cost: 0,
-                    stock: 0,
-                    threshold: 5000,
-                    status: "draft",
-                    weights: [500, 1000],
-                    image: "/jaggery.svg",
-                    featured: false,
-                  })
+                  setEditing(
+                    createProductDraft(catalog?.categories[0]?.id || "jaggery"),
+                  )
                 }
               >
                 <Plus size={18} /> Add product
@@ -338,122 +287,17 @@ export default function Admin() {
             </div>
           )}
           {view === "Overview" && (
-            <>
-              <div className="metric-grid">
-                {metrics.map(([label, value]) => (
-                  <div className="metric" key={label}>
-                    <span>{label}</span>
-                    <strong>{value}</strong>
-                    <small>Selected reporting period</small>
-                  </div>
-                ))}
-              </div>
-              <div className="dashboard-grid">
-                <div className="panel"><h2>Fulfilment and inventory</h2>{Object.entries({...Object.fromEntries(["awaiting","confirmed","packing","ready","shipped","delivered","cancelled"].map(status=>[status,recent.filter((o:any)=>o.status===status).length])),"Available products":products.filter(p=>p.status==="active"&&p.stock>p.reserved).length,"Unavailable products":products.filter(p=>p.status!=="active"||p.stock<=p.reserved).length,"Today’s visitor sessions":overview?.traffic?.today||0,"Today’s page views":overview?.traffic?.todayViews||0,"Today’s orders":all.filter((o:any)=>new Date(o.created_at).toLocaleDateString("en-CA",{timeZone:"Asia/Dhaka"})===new Date(now).toLocaleDateString("en-CA",{timeZone:"Asia/Dhaka"})).length}).map(([k,v])=><div className="total" key={k}><span>{k}</span><b>{String(v)}</b></div>)}</div>
-                <div className="panel">
-                  <div className="section-title">
-                    <h2>Recent orders</h2>
-                    <button
-                      className="text-button"
-                      onClick={() => setTab("Orders")}
-                    >
-                      View all ↗
-                    </button>
-                  </div>
-                  {orders.length ? (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Order</th>
-                          <th>Customer</th>
-                          <th>Amount</th>
-                          <th>Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {orders.slice(0, 6).map((o) => (
-                          <tr key={o.id}>
-                            <td>{o.id}</td>
-                            <td>{o.customer.name}</td>
-                            <td>{money(o.total)}</td>
-                            <td>
-                              <span className="status">{o.status}</span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <div className="empty">
-                      <ShoppingBag />
-                      <h3>Your first order starts here</h3>
-                      <p>
-                        Place a test order on the storefront to verify the
-                        complete flow.
-                      </p>
-                    </div>
-                  )}
-                </div>
-                <div className="panel">
-                  <h2>Stock attention</h2>
-                  {products
-                    .filter(
-                      (p) =>
-                        p.stock - p.reserved <= p.threshold ||
-                        p.status !== "active",
-                    )
-                    .map((p) => (
-                      <div className="stock-row" key={p.id}>
-                        <img src={p.image} alt="" />
-                        <span>
-                          {p.en}
-                          <small>
-                            {(p.stock - p.reserved) / 1000} kg available ·{" "}
-                            {p.status}
-                          </small>
-                        </span>
-                      </div>
-                    ))}
-                </div>
-              </div>
-              <div className="panel">
-                <h2>Financial definitions</h2>
-                <div className="metric-grid">
-                  <div>
-                    <small>Delivered product revenue</small>
-                    <h3>{money(sum(delivered, "subtotal"))}</h3>
-                  </div>
-                  <div>
-                    <small>Shipping charged on delivered orders</small>
-                    <h3>{money(sum(delivered, "shipping"))}</h3>
-                  </div>
-                  <div>
-                    <small>Product margin estimate before shipping costs</small>
-                    <h3>
-                      {money(
-                        sum(delivered, "subtotal") - sum(delivered, "cost"),
-                      )}
-                    </h3>
-                  </div>
-                  <div>
-                    <small>Returned / refunded orders</small>
-                    <h3>
-                      {
-                        recent.filter((o: any) =>
-                          ["returned", "refunded"].includes(o.status),
-                        ).length
-                      }
-                    </h3>
-                  </div>
-                </div>
-                <p className="subtle">
-                  Revenue is counted only for delivered orders. COD collected
-                  and settled are separate payment states. Product margin
-                  excludes courier costs, overhead and taxes; it is not audited
-                  profit.
-                </p>
-              </div>
-            </>
+            <OverviewSection
+              metrics={metrics}
+              recent={recent}
+              all={all}
+              delivered={delivered}
+              products={products}
+              overview={overview}
+              orders={orders}
+              now={now}
+              onViewOrders={() => setTab("Orders")}
+            />
           )}
           {view === "Orders" && (
             <>
@@ -755,7 +599,7 @@ export default function Admin() {
                         {label}
                         <input
                           name={k}
-                          defaultValue={editing[k]}
+                          defaultValue={String(productField(editing, k) ?? "")}
                           required
                           readOnly={k === "id" && !!editing.created_at}
                         />
@@ -798,7 +642,9 @@ export default function Admin() {
                           type="number"
                           min="0"
                           step=".01"
-                          defaultValue={editing[k] / d}
+                          defaultValue={
+                            Number(productField(editing, k)) / Number(d)
+                          }
                           required
                         />
                       </label>
@@ -906,9 +752,92 @@ export default function Admin() {
               )}
             </>
           )}
-          {view==="Customers" && <div className="panel"><h2>Customers and order history</h2><p className="subtle">Grouped by the normalized contact number in the latest 500 orders.</p>{Array.from(new Set(orders.map(o=>o.customer.phone))).map(phone=>{const history=orders.filter(o=>o.customer.phone===phone);return <details key={phone} className="panel"><summary>{history[0].customer.name} · {phone} · {history.length} orders</summary>{history.map(o=><div key={o.id} className="total"><span>{o.id} · {o.status}</span><b>{money(o.total)}</b></div>)}<form onSubmit={async e=>{e.preventDefault();await save("admin/customers",{phone,note:new FormData(e.currentTarget).get("note")})}}><label>Private staff note<textarea name="note" defaultValue={notes.find(n=>n.phone===phone)?.note||""} maxLength={1500}/></label><button className="button">Save note</button></form></details>})}{!orders.length&&<p>No customers with orders yet.</p>}</div>}
+          {view === "Customers" && (
+            <div className="panel">
+              <h2>Customers and order history</h2>
+              <p className="subtle">
+                Grouped by the normalized contact number in the latest 500
+                orders.
+              </p>
+              {Array.from(new Set(orders.map((o) => o.customer.phone))).map(
+                (phone) => {
+                  const history = orders.filter(
+                    (o) => o.customer.phone === phone,
+                  );
+                  return (
+                    <details key={phone} className="panel">
+                      <summary>
+                        {history[0].customer.name} · {phone} · {history.length}{" "}
+                        orders
+                      </summary>
+                      {history.map((o) => (
+                        <div key={o.id} className="total">
+                          <span>
+                            {o.id} · {o.status}
+                          </span>
+                          <b>{money(o.total)}</b>
+                        </div>
+                      ))}
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          await save("admin/customers", {
+                            phone,
+                            note: new FormData(e.currentTarget).get("note"),
+                          });
+                        }}
+                      >
+                        <label>
+                          Private staff note
+                          <textarea
+                            name="note"
+                            defaultValue={
+                              notes.find((n) => n.phone === phone)?.note || ""
+                            }
+                            maxLength={1500}
+                          />
+                        </label>
+                        <button className="button">Save note</button>
+                      </form>
+                    </details>
+                  );
+                },
+              )}
+              {!orders.length && <p>No customers with orders yet.</p>}
+            </div>
+          )}
           {view === "Analytics" && (
-            <><div className="metric-grid">{Object.entries({"Today’s visitor sessions":overview?.traffic?.today,"7-day visitor sessions":overview?.traffic?.week,"30-day visitor sessions":overview?.traffic?.month,"Today’s page views":overview?.traffic?.todayViews,"Consented completed orders":overview?.traffic?.completed,"Session conversion":(overview?.traffic?.conversion||0).toFixed(1)+"%"}).map(([name,value])=><div className="metric" key={name}><span>{name}</span><strong>{String(value??0)}</strong></div>)}</div><div className="panel"><h2>Traffic sources</h2>{overview?.traffic?.sources?.map(([source,views]:any)=><div key={source} className="total">{source}<b>{views} views</b></div>)}<p className="subtle">A visitor session represents one consenting browser tab. Conversion is the share of observed page-view sessions that placed an order within the 30-day window.</p></div>
+            <>
+              <div className="metric-grid">
+                {Object.entries({
+                  "Today’s visitor sessions": overview?.traffic?.today,
+                  "7-day visitor sessions": overview?.traffic?.week,
+                  "30-day visitor sessions": overview?.traffic?.month,
+                  "Today’s page views": overview?.traffic?.todayViews,
+                  "Consented completed orders": overview?.traffic?.completed,
+                  "Session conversion":
+                    (overview?.traffic?.conversion || 0).toFixed(1) + "%",
+                }).map(([name, value]) => (
+                  <div className="metric" key={name}>
+                    <span>{name}</span>
+                    <strong>{String(value ?? 0)}</strong>
+                  </div>
+                ))}
+              </div>
+              <div className="panel">
+                <h2>Traffic sources</h2>
+                {overview?.traffic?.sources?.map(([source, views]: any) => (
+                  <div key={source} className="total">
+                    {source}
+                    <b>{views} views</b>
+                  </div>
+                ))}
+                <p className="subtle">
+                  A visitor session represents one consenting browser tab.
+                  Conversion is the share of observed page-view sessions that
+                  placed an order within the 30-day window.
+                </p>
+              </div>
               <div className="metric-grid">
                 {[
                   [
@@ -996,7 +925,33 @@ export default function Admin() {
             </>
           )}
           {view === "Settings" && catalog && (
-            <><section className="panel"><h2>Review moderation</h2>{reviews.length===0?<p>No submitted reviews.</p>:reviews.map(r=><div key={r.id} className="panel"><strong>{r.product_id} · {r.rating}/5 · {r.moderation}</strong><p>{r.message}</p>{["approved","hidden"].map(m=><button className="button secondary" key={m} onClick={()=>save("admin/reviews",{id:r.id,moderation:m})}>{m==="approved"?"Publish":"Hide"}</button>)}</div>)}</section>
+            <>
+              <section className="panel">
+                <h2>Review moderation</h2>
+                {reviews.length === 0 ? (
+                  <p>No submitted reviews.</p>
+                ) : (
+                  reviews.map((r) => (
+                    <div key={r.id} className="panel">
+                      <strong>
+                        {r.product_id} · {r.rating}/5 · {r.moderation}
+                      </strong>
+                      <p>{r.message}</p>
+                      {["approved", "hidden"].map((m) => (
+                        <button
+                          className="button secondary"
+                          key={m}
+                          onClick={() =>
+                            save("admin/reviews", { id: r.id, moderation: m })
+                          }
+                        >
+                          {m === "approved" ? "Publish" : "Hide"}
+                        </button>
+                      ))}
+                    </div>
+                  ))
+                )}
+              </section>
               <form
                 className="panel"
                 onSubmit={async (e) => {
@@ -1010,13 +965,13 @@ export default function Admin() {
                       home: {
                         enabled: f.home_enabled === "on",
                         base: Math.round(+f.home_base * 100),
-                        outsideBase: Math.round(+f.home_outside*100),
+                        outsideBase: Math.round(+f.home_outside * 100),
                         extra: Math.round(+f.home_extra * 100),
                       },
                       hub: {
                         enabled: f.hub_enabled === "on",
                         base: Math.round(+f.hub_base * 100),
-                        outsideBase: Math.round(+f.hub_outside*100),
+                        outsideBase: Math.round(+f.hub_outside * 100),
                         extra: Math.round(+f.hub_extra * 100),
                       },
                       hubs: f.hubs
@@ -1029,7 +984,8 @@ export default function Admin() {
               >
                 <h2>Delivery configuration</h2>
                 <p className="subtle">
-                  Demo rates use the destination district. Rajshahi district and other districts have separate first-kilogram charges.
+                  Demo rates use the destination district. Rajshahi district and
+                  other districts have separate first-kilogram charges.
                 </p>
                 <div className="form-grid">
                   {["home", "hub"].map((m) => (
@@ -1055,8 +1011,19 @@ export default function Admin() {
                       </label>
                       <label>
                         Other districts, first kg (BDT)
-                        <input type="number" name={m+"_outside"} min="0" required defaultValue={(catalog.shipping[m].outsideBase??catalog.shipping[m].base)/100}/>
-                      </label><label>Each additional kg (BDT)
+                        <input
+                          type="number"
+                          name={m + "_outside"}
+                          min="0"
+                          required
+                          defaultValue={
+                            (catalog.shipping[m].outsideBase ??
+                              catalog.shipping[m].base) / 100
+                          }
+                        />
+                      </label>
+                      <label>
+                        Each additional kg (BDT)
                         <input
                           type="number"
                           name={m + "_extra"}

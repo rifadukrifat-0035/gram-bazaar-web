@@ -5,9 +5,13 @@
 Next.js App Router + React + TypeScript. CSS uses a compact custom component system instead of Tailwind/shadcn; Lucide supplies icons. No proprietary UI or AI API dependency. The PostgreSQL-compatible SQL layer is deliberately small and parameterized instead of adding an ORM.
 
 - `app/[[...path]]/page.tsx`: validates localized routes; loads public catalogue on the server; emits localized metadata with indexing disabled.
-- `components/Storefront.tsx`: storefront, cart, checkout, account and tracking UI.
-- `components/Admin.tsx`: authenticated business workspace.
-- `app/api/[...path]/route.ts`: request validation, authentication, authorization and response boundary.
+- `components/Storefront.tsx`: storefront shell, route selection and shared cart state.
+- `components/Product.tsx`, `components/Checkout.tsx`, `components/Tracking.tsx`, `components/Account.tsx`: focused storefront workflows.
+- `components/Admin.tsx`: authenticated business workspace shell.
+- `components/admin-data.ts`: typed admin projections, role tabs, filtering and export helpers.
+- `app/api/[...path]/route.ts`: thin request-handler boundary for the catch-all API route.
+- `lib/api/request.ts`: request parsing, same-origin/body checks and safe error responses.
+- `lib/api/handlers.ts`: API use-case dispatch using the shared domain and database services.
 - `lib/catalog.ts`: public-field-only catalogue projection.
 - `lib/domain.ts`: Zod schemas, exact pricing, shipping and state transitions.
 - `lib/orders.ts`: transactional orders, stock reservation/release/dispatch, order history and audit.
