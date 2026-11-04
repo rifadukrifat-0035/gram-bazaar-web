@@ -36,7 +36,10 @@ export async function generateMetadata({ params }: any) {
 export default async function Page({ params }: any) {
   const { path = [] } = await params;
   if (!path.length) redirect("/bn");
-  if (path[0] === "admin") return <Storefront />;
+  if (path[0] === "admin") {
+    if (path.length !== 1) notFound();
+    return <Storefront />;
+  }
   if (!["bn", "en"].includes(path[0])) notFound();
   const route = path.slice(1).join("/");
   const fixed = [
@@ -77,6 +80,11 @@ export default async function Page({ params }: any) {
   if (
     route.startsWith("products/") &&
     !initial.products.find((p: any) => p.id === path[2])
+  )
+    notFound();
+  if (
+    route.startsWith("category/") &&
+    !initial.categories.find((category: any) => category.id === path[2])
   )
     notFound();
   return <Storefront initial={initial} />;

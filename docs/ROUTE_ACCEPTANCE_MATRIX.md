@@ -1,5 +1,33 @@
 # Route Acceptance Matrix
 
+## R1.1 repair status
+
+The three R0 routing defects were repaired on branch
+`fix/r1-route-stabilization` in the root application:
+
+- `/bn/register` and `/en/register` now start in registration mode, while
+  login routes start in login mode and the existing toggle remains available.
+- Category identifiers are checked against the loaded catalogue categories.
+  Unknown categories return 404; valid categories with no products still
+  render.
+- Only `/admin` is accepted by the current admin entry route. Unsupported
+  `/admin/*` paths return 404.
+
+R1.1 verification used the root application with a disposable local PGlite
+database, not the separate `hosting-preview/` application or its hosted
+deployment. The isolated browser server was started with a temporary process
+environment override so the repository's owner database URL was not used.
+
+Evidence added:
+
+- Node route-contract tests cover valid/empty categories, unknown categories,
+  valid/unknown products, and invalid admin subpaths.
+- Chromium Playwright coverage verifies Bengali registration initial mode,
+  English registration initial mode, the registration-to-login toggle,
+  English login default, unknown category/product/admin HTTP 404 responses,
+  the existing English COD checkout, and the existing admin gate.
+- The full Playwright matrix passed on desktop and mobile.
+
 ## R0 verification method
 
 Verified against the **root application** on
@@ -53,7 +81,7 @@ check, not proof that every interaction or role workflow is complete.
 | `/bn/tracking`, `/en/tracking` | `Tracking.tsx` | HTTP 200; localized tracking form | Route rendering verified; specific API interaction verified; browser interaction not yet tested | Invalid-token and successful tracking are API-tested; browser form success path was not exercised |
 | `/bn/account`, `/en/account` | `Account.tsx` | HTTP 200; account/login shell | Route rendering verified; interaction not yet tested | Authenticated account, saved addresses, reviews, sign-out, and order history were not browser-verified |
 | `/bn/login`, `/en/login` | `Account.tsx` | HTTP 200; sign-in form | Route rendering verified; interaction not yet tested | Login API is covered indirectly by API tests; browser authentication was not performed |
-| `/bn/register`, `/en/register` | `Account.tsx` | HTTP 200; **sign-in form initially**, not registration form | Observed functional defect; route rendering verified | The component defaults `register` to `false` and does not derive it from `slug`; a user must click “Create an account”. P1 repair: initialize mode from route or make `/register` explicit while preserving the toggle |
+| `/bn/register`, `/en/register` | `Account.tsx` with route-aware initial mode | HTTP 200; Bengali/English registration forms initially; toggle to login verified | Specific interaction verified | R1.1 repaired the initial-mode defect without changing authentication API/session behavior |
 | `/bn/about`, `/en/about` | static content branch | HTTP 200; localized content and image | Route rendering verified; functionality incomplete | Seeded copy is development/draft content; owner must verify claims and image |
 | `/bn/contact`, `/en/contact` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Contact values are seed/demo values pending owner verification |
 | `/bn/faq`, `/en/faq` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Content is editable text, not structured/manageable FAQ entries; P2 product gap |
@@ -62,11 +90,11 @@ check, not proof that every interaction or role workflow is complete.
 | `/bn/privacy`, `/en/privacy` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded privacy text requires legal/owner review and retention implementation |
 | `/bn/terms`, `/en/terms` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded terms are explicitly a draft |
 | `/bn/products/patali`, `/en/products/patali` | product existence check plus `Product.tsx` | HTTP 200; localized detail | Route rendering verified; specific interaction verified (English only) | Supplied Playwright verifies English product navigation, weight selection, quantity, and add-to-cart; Bengali detail interaction is not tested. Product image notice is too generic for merchant images (P2, see media plan) |
-| `/bn/products/<unknown>`, `/en/products/<unknown>` | server `notFound()` | HTTP 404; not-found page | Route rendering verified; specific 404 behavior verified | Correct missing-product behavior |
+| `/bn/products/<unknown>`, `/en/products/<unknown>` | server `notFound()` | HTTP 404; not-found page | Route rendering verified; specific 404 behavior verified | Correct missing-product behavior; R1.1 route-contract and browser coverage retained |
 | `/bn/category/jaggery`, `/en/category/jaggery`, `/bn/category/mango`, `/en/category/mango` | category filter in `Storefront.tsx` | HTTP 200; localized catalogue | Route rendering verified; interaction not yet tested | Seasonal availability is data-driven; category-specific filter and empty/available states need focused assertions |
-| `/bn/category/<unknown>`, `/en/category/<unknown>` | route only checks `startsWith("category/")` | HTTP 200 with an empty catalogue view | Observed functional defect; route rendering verified | Unknown category is indistinguishable from an empty valid category. P1/P2 decision: return 404 or show an explicit no-such-category state; do not infer category validity from pathname |
-| `/admin` | `page.tsx` special case and `Admin.tsx` | HTTP 200; unauthenticated staff login visible | Route rendering verified; specific interaction verified | Supplied Playwright verifies the unauthenticated access gate; authenticated role workflows are not browser-verified |
-| `/admin/<anything>` | `path[0] === "admin"` special case | HTTP 200; same admin login | Observed functional defect; route rendering verified | Unknown admin subroutes are silently accepted. P2: reject unsupported subpaths or deliberately document one admin entry route |
+| `/bn/category/<unknown>`, `/en/category/<unknown>` | `page.tsx` validates against `initial.categories` | HTTP 404; not-found page; valid empty category remains renderable | Specific 404 behavior verified | R1.1 repaired the unknown-category defect without changing catalogue filtering or data |
+| `/admin` | `page.tsx` exact admin entry plus `Admin.tsx` | HTTP 200; unauthenticated staff login visible | Route rendering verified; specific interaction verified | Supplied and R1.1 Playwright coverage verifies the unauthenticated access gate; authenticated role workflows are not browser-verified |
+| `/admin/<anything>` | `page.tsx` exact path guard | HTTP 404; not-found page | Specific 404 behavior verified | R1.1 repaired unsupported admin subroutes; no new admin routes were introduced |
 | `/robots.txt` | `app/robots.ts` | HTTP 200 | Route rendering verified | Indexing is disabled by current metadata/robots policy |
 | any other non-localized public path | `page.tsx` validation and `notFound()` | HTTP 404 | Route rendering verified; specific 404 behavior verified | `/not-a-route` returned 404 |
 
@@ -99,9 +127,12 @@ section.
   groups.
 - Default root redirect and invalid product/invalid general path behavior.
 - No browser page errors or console errors in the broad route sweep.
+- R1.1 route contracts for registration mode, valid/empty/unknown categories,
+  valid/unknown products, and `/admin` versus `/admin/*`.
 - English guest COD checkout, private order reference, language switch with
   cart, viewport fit, and unauthenticated admin gate in the supplied six
-  desktop/mobile Playwright tests.
+  desktop/mobile Playwright tests, plus the two new R1.1 route tests, each on
+  desktop and mobile.
 - Unit/API coverage for authoritative prices, configured weights, stock
   reservation, anti-overselling, idempotency, state transitions,
   authentication, tracking privacy, media upload validation, roles and
@@ -129,9 +160,9 @@ specific passing interaction.
 
 | Priority | Finding | Evidence | Safe repair strategy | Acceptance gate |
 | --- | --- | --- | --- | --- |
-| P1 | `/register` opens sign-in mode | Browser sweep of `/bn/register` and `/en/register`; `Account.tsx` initializes `register=false` | Derive initial mode from route without removing the existing toggle | Bengali/English registration E2E, login regression, API auth tests |
-| P1 | Unknown category returns empty 200 | Browser sweep `/bn/category/unknown`; catch-all accepts prefix | Validate category ID against loaded categories or provide explicit unknown-category 404 state | Valid categories, unknown category, empty valid category tests |
-| P2 | `/admin/*` silently maps to admin root | `page.tsx` checks only `path[0] === "admin"` | Decide whether to reject extra segments or document them; prefer explicit route contract | `/admin` gate and `/admin/unknown` behavior test |
+| Done | `/register` opens sign-in mode | R0 browser sweep; repaired `Account.tsx` route-aware initial mode; R1.1 Bengali/English Playwright coverage | Keep initial mode derived from route while preserving the toggle | Passed in R1.1 Playwright; API/session contract unchanged |
+| Done | Unknown category returns empty 200 | R0 browser sweep; repaired catalogue-backed validation in `page.tsx`; R1.1 route-contract and browser coverage | Keep unknown-category 404 separate from valid empty-category rendering | Passed for valid, empty, and unknown category cases |
+| Done | `/admin/*` silently maps to admin root | R0 browser sweep; repaired exact-path guard in `page.tsx`; R1.1 browser coverage | Preserve `/admin` gate and reject unsupported subpaths | Passed for `/admin` and `/admin/unknown` |
 | P2 | Merchant image can be labeled demo or “actual merchandise may differ” | `Storefront.tsx` product-card heuristic and `Product.tsx` static note | Centralize image provenance metadata/labels without changing stored paths | Demo assets, uploaded media, HTTPS URL, CMS image acceptance |
 | P2 | CMS/FAQ/policy content is free-form and draft | `Admin.tsx` settings form, seeded content, Operations docs | Add preview/field guidance and typed validation incrementally; preserve JSON keys | Owner CMS browser test and backward-compatible settings test |
 | P2 | Authenticated admin workflows lack browser coverage | `Admin.tsx` and API exist; no owner credentials in R0 | Add disposable owner fixture and role-specific Playwright project | Owner/admin/orders/inventory matrix |
@@ -140,9 +171,10 @@ specific passing interaction.
 
 ## 5. R0 decisions needing owner approval
 
-- Should an unknown category be a hard 404, or a valid empty collection
-  page with a clear “collection not found” message?
-- Should `/register` be a distinct initial mode while preserving the toggle?
+- Should the repaired unknown-category behavior remain a hard 404, or should a
+  future product decision introduce a distinct collection-not-found page?
+- Should the repaired `/register` initial mode retain the current toggle
+  wording, or should the account entry points be made more explicit?
 - Should admin remain a single non-deep-linkable workspace, or should tabs be
   URL-addressable?
 - Which policy, contact, social, and product claims are approved for
@@ -151,9 +183,10 @@ specific passing interaction.
 
 ## 6. Phased acceptance checklist
 
-- [ ] Owner approves the P1/P2 route backlog and expected semantics.
-- [ ] Add route contract tests for root redirect, valid/unknown products,
-  valid/unknown categories, `/register`, and `/admin/*`.
+- [x] Repair the three R0 route findings and record their evidence.
+- [x] Add route contract tests for valid/unknown products, valid/empty/unknown
+  categories, `/register`, and `/admin/*`.
+- [ ] Owner approves the remaining P2 route backlog and expected semantics.
 - [ ] Add Bengali and English browser tests for every customer route group.
 - [ ] Add authenticated disposable fixtures for each staff role.
 - [ ] Add interaction coverage for search, wishlist, cart edits, tracking,

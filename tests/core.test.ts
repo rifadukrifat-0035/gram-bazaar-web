@@ -10,6 +10,8 @@ import { createOrder, updateOrder } from "../lib/orders";
 import { passwordHash, passwordMatches, hash } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
 import { isProductPurchaseEligible } from "../components/storefront-types";
+import { getCatalog } from "../lib/catalog";
+import Page from "../app/[[...path]]/page";
 let dir: string;
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "gram-test-"));
@@ -108,6 +110,28 @@ test("storefront collection availability requires an eligible package", () => {
     false,
   );
   assert.equal(isProductPurchaseEligible(product, 1000), false);
+});
+test("catalogue exposes valid and empty categories without inventing categories", async () => {
+  await query("INSERT INTO categories VALUES('empty','Empty','খালি')");
+  const catalog = await getCatalog();
+  assert.ok(catalog.categories.some((category: any) => category.id === "jaggery"));
+  assert.ok(catalog.categories.some((category: any) => category.id === "empty"));
+  assert.equal(catalog.categories.some((category: any) => category.id === "unknown"), false);
+});
+test("page routes validate categories, products, and admin subpaths", async () => {
+  const validCategory = await Page({ params: Promise.resolve({ path: ["en", "category", "empty"] }) });
+  assert.ok(validCategory);
+  await assert.rejects(() =>
+    Page({ params: Promise.resolve({ path: ["bn", "category", "unknown"] }) }),
+  );
+  const validProduct = await Page({ params: Promise.resolve({ path: ["en", "products", "test"] }) });
+  assert.ok(validProduct);
+  await assert.rejects(() =>
+    Page({ params: Promise.resolve({ path: ["en", "products", "unknown"] }) }),
+  );
+  await assert.rejects(() =>
+    Page({ params: Promise.resolve({ path: ["admin", "unknown"] }) }),
+  );
 });
 test("authoritative price; duplicate submission reserves only once", async () => {
   const v = input();
