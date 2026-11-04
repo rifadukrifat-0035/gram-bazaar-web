@@ -52,3 +52,39 @@ test("layout fits viewport and admin requires login", async ({ page }) => {
     page.getByRole("button", { name: "Sign in securely" }),
   ).toBeVisible();
 });
+
+test("registration and login routes start in the correct account mode", async ({
+  page,
+}) => {
+  await page.goto("/bn/register");
+  await expect(page.getByLabel("নাম")).toBeVisible();
+  await expect(page.getByRole("button", { name: "অ্যাকাউন্ট খুলুন" })).toBeVisible();
+  await page.getByRole("button", { name: "আগেই অ্যাকাউন্ট আছে" }).click();
+  await expect(page.getByLabel("নাম")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "লগইন" })).toBeVisible();
+
+  await page.goto("/en/register");
+  await expect(page.getByLabel("Name")).toBeVisible();
+  await page.goto("/en/login");
+  await expect(page.getByLabel("Name")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+  await page.goto("/bn/account");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "আপনার অ্যাকাউন্ট",
+  );
+});
+
+test("route contracts reject unknown categories, products, and admin paths", async ({
+  page,
+}) => {
+  for (const route of [
+    "/bn/category/unknown",
+    "/en/category/unknown",
+    "/bn/products/unknown",
+    "/en/products/unknown",
+    "/admin/unknown",
+  ]) {
+    const response = await page.goto(route);
+    expect(response?.status(), route).toBe(404);
+  }
+});

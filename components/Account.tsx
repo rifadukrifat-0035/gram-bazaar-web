@@ -13,13 +13,24 @@ interface AccountProps {
   t: Translator;
   lang: Language;
   href: Href;
+  initialRegister?: boolean;
 }
 
-export default function Account({ user, setUser, t, lang, href }: AccountProps) {
-  const [register, setRegister] = useState(false),
+export default function Account({
+  user,
+  setUser,
+  t,
+  lang,
+  href,
+  initialRegister = false,
+}: AccountProps) {
+  const [register, setRegister] = useState(initialRegister),
     [error, setError] = useState(""),
     [account, setAccount] = useState<any>(null),
     [address, setAddress] = useState("");
+  useEffect(() => {
+    setRegister(initialRegister);
+  }, [initialRegister]);
   useEffect(() => {
     if (user)
       api("account")
