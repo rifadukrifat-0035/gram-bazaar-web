@@ -9,6 +9,7 @@ import { lineTotal, shippingFee, phone, canTransition } from "../lib/domain";
 import { createOrder, updateOrder } from "../lib/orders";
 import { passwordHash, passwordMatches, hash } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
+import { isProductPurchaseEligible } from "../components/storefront-types";
 let dir: string;
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "gram-test-"));
@@ -94,6 +95,19 @@ test("password hashing and comparison", () => {
 test("cannot skip order states", () => {
   assert.equal(canTransition("awaiting", "delivered"), false);
   assert.equal(canTransition("ready", "shipped"), true);
+});
+test("storefront collection availability requires an eligible package", () => {
+  const product = { status: "active", stock: 500, weights: [500, 1000] };
+  assert.equal(isProductPurchaseEligible(product), true);
+  assert.equal(
+    isProductPurchaseEligible({ ...product, stock: 400 }),
+    false,
+  );
+  assert.equal(
+    isProductPurchaseEligible({ ...product, status: "seasonal" }),
+    false,
+  );
+  assert.equal(isProductPurchaseEligible(product, 1000), false);
 });
 test("authoritative price; duplicate submission reserves only once", async () => {
   const v = input();

@@ -27,6 +27,7 @@ import Product from "./Product";
 import Checkout from "./Checkout";
 import Tracking from "./Tracking";
 import Account from "./Account";
+import { isProductPurchaseEligible } from "./storefront-types";
 export default function Storefront({
   initial = null,
   initialError = "",
@@ -127,12 +128,37 @@ export default function Storefront({
   const heroImage = content.hero_image || "/patali-demo.webp";
   const jaggeryImage = content.story_image || "/liquid-demo.webp";
   const mangoImage = content.mango_image || "/mango-demo.webp";
+  const knownDemoImages = new Set([
+    "/patali-demo.webp",
+    "/liquid-demo.webp",
+    "/granulated-demo.webp",
+    "/chocolate-demo.webp",
+    "/mango-demo.webp",
+  ]);
+  const isKnownDemoImage = (image: string) =>
+    knownDemoImages.has(image.split("?")[0]);
   const isDemoImage = (image: string, configured: unknown) =>
-    !configured || image.includes("-demo.") || image.endsWith(".svg");
+    !configured || isKnownDemoImage(image);
+  const imageLabel = (image: string, configured: unknown) =>
+    isDemoImage(image, configured)
+      ? t("নমুনা চিত্র", "DEMO IMAGE")
+      : t("কনটেন্ট চিত্র", "CONTENT IMAGE");
+  const imageAlt = (
+    image: string,
+    configured: unknown,
+    demoBn: string,
+    demoEn: string,
+    contentBn: string,
+    contentEn: string,
+  ) =>
+    t(
+      isDemoImage(image, configured) ? demoBn : contentBn,
+      isDemoImage(image, configured) ? demoEn : contentEn,
+    );
   const collectionState = (category: string) => {
     const items = products.filter((p: any) => p.category === category);
     const available = items.filter(
-      (p: any) => p.status === "active" && p.stock > 0,
+      (p: any) => isProductPurchaseEligible(p),
     ).length;
     return {
       count: items.length,
@@ -165,7 +191,7 @@ export default function Storefront({
   }
   function Card({ p }: { p: any }) {
     const [weight, setWeight] = useState(p.weights[0]);
-    const live = p.status === "active" && p.stock >= weight;
+    const live = isProductPurchaseEligible(p, weight);
     return (
       <article className="product">
         <div className="product-visual">
@@ -438,9 +464,13 @@ export default function Storefront({
                   <div className="hero-art">
                     <img
                       src={heroImage}
-                      alt={t(
+                      alt={imageAlt(
+                        heroImage,
+                        content.hero_image,
                         "পাটালি গুড়ের নমুনা চিত্র",
                         "Demo image of patali date palm jaggery",
+                        "পাটালি গুড়ের সংগ্রহের ছবি",
+                        "Date palm jaggery collection image",
                       )}
                     />
                     <div className="round-label">
@@ -455,9 +485,7 @@ export default function Storefront({
                         01 / {t("পাটালি খেজুরের গুড়", "PATALI JAGGERY")}
                       </span>
                       <span>
-                        {!isDemoImage(heroImage, content.hero_image)
-                          ? t("পণ্যের ছবি", "PRODUCT IMAGE")
-                          : t("নমুনা চিত্র", "DEMO IMAGE")}
+                        {imageLabel(heroImage, content.hero_image)}
                       </span>
                     </div>
                   </div>
@@ -500,15 +528,17 @@ export default function Storefront({
                     >
                       <img
                         src={jaggeryImage}
-                        alt={t(
+                        alt={imageAlt(
+                          jaggeryImage,
+                          content.story_image,
                           "ঝোলা খেজুরের গুড়ের নমুনা চিত্র",
                           "Demo image of liquid date palm jaggery",
+                          "ঝোলা খেজুরের গুড়ের সংগ্রহের ছবি",
+                          "Liquid date palm jaggery collection image",
                         )}
                       />
                       <small className="category-media-note">
-                        {isDemoImage(jaggeryImage, content.story_image)
-                          ? t("নমুনা চিত্র", "DEMO IMAGE")
-                          : t("পণ্যের ছবি", "PRODUCT IMAGE")}
+                        {imageLabel(jaggeryImage, content.story_image)}
                       </small>
                       <div>
                         <p>{t("শীতের সংগ্রহ", "THE WINTER COLLECTION")}</p>
@@ -525,15 +555,17 @@ export default function Storefront({
                     >
                       <img
                         src={mangoImage}
-                        alt={t(
+                        alt={imageAlt(
+                          mangoImage,
+                          content.mango_image,
                           "মৌসুমি আমের নমুনা চিত্র",
                           "Demo image of seasonal mangoes",
+                          "মৌসুমি আমের সংগ্রহের ছবি",
+                          "Seasonal mango collection image",
                         )}
                       />
                       <small className="category-media-note">
-                        {isDemoImage(mangoImage, content.mango_image)
-                          ? t("নমুনা চিত্র", "DEMO IMAGE")
-                          : t("পণ্যের ছবি", "PRODUCT IMAGE")}
+                        {imageLabel(mangoImage, content.mango_image)}
                       </small>
                       <div>
                         <p>
@@ -580,9 +612,13 @@ export default function Storefront({
                   <div className="story-image">
                     <img
                       src={jaggeryImage}
-                      alt={t(
+                      alt={imageAlt(
+                        jaggeryImage,
+                        content.story_image,
                         "খেজুরের গুড়ের নমুনা চিত্র",
-                        "Illustrated date palm jaggery",
+                        "Demo image of date palm jaggery",
+                        "খেজুরের গুড়ের সংগ্রহের ছবি",
+                        "Date palm jaggery collection image",
                       )}
                     />
                     <span>খাঁটি গল্প। চেনা স্বাদ।</span>
@@ -754,8 +790,7 @@ export default function Storefront({
                         : category;
                       return (
                         (cat === "all" || p.category === cat) &&
-                        (!available ||
-                          (p.status === "active" && p.stock > 0)) &&
+                        (!available || isProductPurchaseEligible(p)) &&
                         (p.en + " " + p.bn)
                           .toLowerCase()
                           .includes(search.toLowerCase()) &&
@@ -857,7 +892,14 @@ export default function Storefront({
                   <img
                     className="wide-image"
                     src={content.hero_image || "/jaggery.svg"}
-                    alt="Original product illustration"
+                    alt={imageAlt(
+                      content.hero_image || "/jaggery.svg",
+                      content.hero_image,
+                      "পাটালি গুড়ের নমুনা চিত্র",
+                      "Demo image of patali date palm jaggery",
+                      "পাটালি গুড়ের সংগ্রহের ছবি",
+                      "Date palm jaggery collection image",
+                    )}
                   />
                 )}
               </section>
