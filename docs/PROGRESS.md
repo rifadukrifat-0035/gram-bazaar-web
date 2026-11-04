@@ -19,14 +19,15 @@ Status: **working codebase with tested commerce APIs; incomplete production rele
 - [x] Explicitly unavailable external integration contracts; no simulated provider success.
 - [x] Setup, owner-operation, architecture and deployment documentation.
 
-## Implemented UI; browser acceptance remains pending
+## Implemented UI; browser acceptance status
 
 - [ ] Bilingual homepage, category/catalogue search, sorting, availability filter, detail/zoom, cart drawer/page, wishlist, plus/minus controls and checkout.
-- [ ] Language switch preserves local cart and session checkout draft; saved address records and customer order history UI.
-- [ ] Tracking, confirmation/private token, owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts.
+- [x] Language switch preserves local cart and session checkout draft; saved address records and customer order history UI.
+- [x] Customer registration/login/logout, session persistence, validation, private tracking and invalid-token behavior on desktop and mobile.
+- [ ] Owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts.
 - [ ] CSV export, print invoice and keyboard/mobile/reduced-motion behavior.
 
-These are real components backed by APIs, not claims of successful browser testing. The managed dev browser showed the server shell but did not hydrate client interactions. The catalogue endpoint returned database-backed JSON. After switching to a built preview, the cloud browser's URL policy rejected reload and explicitly prohibited workaround attempts. SSR initial-data loading and further source improvements occurred after that; final visual/browser verification is still open. The local preview was stopped and is not a persistent user-facing URL.
+These are real components backed by APIs. The isolated production-build Playwright suite now verifies the customer/account/tracking workflows above on desktop and mobile using disposable records. Admin browser acceptance remains open and is covered at API/unit level until the next milestone. The local preview was stopped and is not a persistent user-facing URL.
 
 ## Test results
 
@@ -51,7 +52,7 @@ Tests use a temporary isolated PGlite database and call actual route handlers, n
 
 ## Remaining before production acceptance
 
-- [ ] Resolve/verify browser hydration in the user's local environment; run the supplied E2E tests and full order/admin flow.
+- [ ] Complete authorized owner/staff admin browser acceptance for products, inventory, orders, customers, CMS, media, analytics, CSV and invoice workflows.
 - [ ] Run PostgreSQL-specific integration/concurrency tests, stress tests and backup restoration exercise.
 - [ ] Integrate maintained production authentication, recovery/verification, MFA, staff provisioning/revocation and session management.
 - [ ] Implement complete bilingual status/error translation; current order state names and several validation errors remain English.

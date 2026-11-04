@@ -52,11 +52,13 @@ Verified browser interactions:
   confirmation, and private tracking token.
 - Existing English guest COD checkout remains covered.
 
-Remaining browser limitations include authenticated customer workflows,
-tracking form success, saved-address selection, and authenticated admin
-operations. The empty search result currently has no dedicated explanatory
-message; the test verifies the safe zero-card state and this remains a small
-UX follow-up rather than a commerce defect.
+R1.2B adds desktop/mobile browser coverage for disposable customer
+registration/login/logout, session persistence, validation, saved addresses,
+account order history, private tracking success/failure, and customer access
+boundaries. Full admin workflows remain for R1.2C. The empty search result
+currently has no dedicated explanatory message; the test verifies the safe
+zero-card state and this remains a small UX follow-up rather than a commerce
+defect.
 
 ## R0 verification method
 

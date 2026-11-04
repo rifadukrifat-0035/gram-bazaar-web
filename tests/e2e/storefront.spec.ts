@@ -191,3 +191,78 @@ test("Bengali guest COD checkout creates a private test order", async ({ page })
   await expect(page.getByRole("heading", { name: "ধন্যবাদ!" })).toBeVisible();
   await expect(page.locator(".token")).toHaveText(/.{40,}/);
 });
+
+test("customer registration, session, addresses, order history and private tracking", async ({
+  page,
+}) => {
+  const email = `customer-${Date.now()}@example.test`;
+  const password = "Customer-test-password-2026!";
+  await page.goto("/en/register");
+  await page.getByLabel("Name").fill("Browser Customer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/Password/).fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: /Welcome, Browser Customer/ })).toBeVisible();
+
+  await page.goto("/en/account");
+  await page.getByPlaceholder("New address").fill("Disposable test address, Rajshahi");
+  await page.getByRole("button", { name: "Save address" }).click();
+  await expect(page.getByText("Disposable test address, Rajshahi")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /Welcome, Browser Customer/ })).toBeVisible();
+
+  await page.goto("/en/products/patali");
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  await page.getByRole("button", { name: "Open shopping bag" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Continue to checkout" }).click();
+  await page.getByLabel("Full name").fill("Browser Customer");
+  await page.getByLabel("Mobile number").fill("01700000000");
+  await page.getByLabel("District", { exact: true }).fill("Rajshahi");
+  await page.getByLabel("Upazila / thana").fill("Boalia");
+  await page.getByLabel("Use a saved address").selectOption({
+    label: "Disposable test address, Rajshahi",
+  });
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Place test order" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  const reference = await page.locator("h2").textContent();
+  const token = await page.locator(".token").textContent();
+  expect(reference).toMatch(/^GB-/);
+  expect(token).toMatch(/^.{40,}$/);
+
+  await page.goto("/en/tracking");
+  await page.getByLabel("Order reference").fill(reference!);
+  await page.getByLabel("Private tracking code").fill(token!);
+  await page.getByRole("button", { name: "Find my order" }).click();
+  await expect(page.getByRole("heading", { name: reference! })).toBeVisible();
+  await page.getByLabel("Private tracking code").fill("invalid-token");
+  await page.getByRole("button", { name: "Find my order" }).click();
+  await expect(page.locator(".error")).toBeVisible();
+
+  await page.goto("/en/account");
+  await expect(page.getByText(reference!)).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+  await page.goto("/en/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel(/Password/).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: /Welcome, Browser Customer/ })).toBeVisible();
+});
+
+test("Bengali account validation and customer authorization boundary", async ({
+  page,
+}) => {
+  await page.goto("/bn/register");
+  await page.getByLabel("ইমেইল").fill("not-an-email");
+  await page.getByLabel(/পাসওয়ার্ড/).fill("short");
+  await page.getByRole("button", { name: "অ্যাকাউন্ট খুলুন" }).click();
+  await expect(page.getByLabel("ইমেইল")).toBeVisible();
+  await page.goto("/bn/login");
+  await page.getByLabel("ইমেইল").fill("missing@example.test");
+  await page.getByLabel(/পাসওয়ার্ড/).fill("invalid-password-2026");
+  await page.getByRole("button", { name: "লগইন" }).click();
+  await expect(page.locator(".error")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page.getByRole("button", { name: "Sign in securely" })).toBeVisible();
+});

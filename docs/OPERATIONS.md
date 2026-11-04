@@ -13,7 +13,7 @@
 11. Use Export CSV for the currently filtered order set (current API cap: 500 recent records). Use Print invoice inside an open order. The browser scenarios for these actions have not been executed here.
 12. Review consented analytics and audit history. Zero values mean no recorded events, not fabricated example traffic.
 
-Customer accounts use email/password and can store up to five address strings. Saved-address selection at checkout, password reset/email verification, server cart merge, reorder, reviews and customer notes are still pending. Users may check out as guests.
+Customer accounts use email/password and can store up to five address strings. Browser acceptance now covers bilingual registration/login, session persistence, logout, saved-address selection at checkout, customer order history, private tracking, invalid tracking tokens, validation, and the customer-to-admin boundary on desktop and mobile. Password reset/email verification, server cart merge, reorder, reviews and customer notes remain pending. Users may check out as guests.
 
 ## Safe browser acceptance tests
 
@@ -31,8 +31,8 @@ The current browser suite verifies English and Bengali catalogue navigation,
 search, category and availability filtering, sorting, empty result rendering,
 browser-local wishlist persistence and zero-card empty state, cart weight/quantity/
 subtotal/removal/refresh behavior, English COD checkout, and Bengali COD
-checkout with a private order token. Account-authenticated workflows,
-tracking form submission, saved-address selection, and full admin workflows
-remain unverified in a browser.
+checkout with a private order token. Account-authenticated customer workflows and tracking form submission are now
+verified with disposable users and orders. Full admin workflows remain
+unverified in a browser.
 
 Staff roles exist at the API boundary (`owner`, `admin`, `orders`, `inventory`). The UI for provisioning/revoking staff does not yet exist. Do not give a customer a staff role manually without a verified business requirement and an audit process.
