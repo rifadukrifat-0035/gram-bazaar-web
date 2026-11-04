@@ -12,6 +12,36 @@ export type ApiRequest = {
 export const json = (data: any, status = 200) =>
   NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
+function configuredOrigins(): Set<string> {
+  return new Set(
+    [process.env.SITE_URL, process.env.ALLOWED_ORIGINS]
+      .filter(Boolean)
+      .flatMap((value) => value!.split(","))
+      .map((value) => value.trim().replace(/\/$/, ""))
+      .filter(Boolean),
+  );
+}
+
+function isLocalOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return (
+      url.protocol === "http:" &&
+      ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function isAllowedMutationOrigin(origin: string, requestOrigin: string) {
+  const allowed = configuredOrigins();
+  return (
+    allowed.has(origin) ||
+    (isLocalOrigin(origin) && isLocalOrigin(requestOrigin))
+  );
+}
+
 export async function parseApiRequest(
   req: Request,
   params: Promise<{ path: string[] }>,
@@ -24,13 +54,7 @@ export async function parseApiRequest(
 
   if (mut) {
     const origin = req.headers.get("origin");
-    const forwardedProtocol =
-      req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ||
-      url.protocol.replace(":", "");
-    const hostOrigin = req.headers.get("host")
-      ? `${forwardedProtocol}://${req.headers.get("host")}`
-      : "";
-    if (!origin || ![url.origin, hostOrigin].includes(origin))
+    if (!origin || !isAllowedMutationOrigin(origin, url.origin))
       throw new Error("Forbidden");
     if (!req.headers.get("content-type")?.includes("application/json"))
       throw new Error("Invalid content type");
