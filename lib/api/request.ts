@@ -23,7 +23,15 @@ export async function parseApiRequest(
   const maxBody = route === "admin/media" ? 3000000 : 100000;
 
   if (mut) {
-    if (req.headers.get("origin") !== url.origin) throw new Error("Forbidden");
+    const origin = req.headers.get("origin");
+    const forwardedProtocol =
+      req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ||
+      url.protocol.replace(":", "");
+    const hostOrigin = req.headers.get("host")
+      ? `${forwardedProtocol}://${req.headers.get("host")}`
+      : "";
+    if (!origin || ![url.origin, hostOrigin].includes(origin))
+      throw new Error("Forbidden");
     if (!req.headers.get("content-type")?.includes("application/json"))
       throw new Error("Invalid content type");
     if (Number(req.headers.get("content-length") || 0) > maxBody)
