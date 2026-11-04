@@ -745,8 +745,11 @@ export default function Storefront({
                         : category
                     }
                     onChange={(e) => {
-                      setCategory(e.target.value);
-                      router.push(href("shop"));
+                      const nextCategory = e.target.value;
+                      setCategory(nextCategory);
+                      router.push(
+                        href(nextCategory === "all" ? "shop" : "category/" + nextCategory),
+                      );
                     }}
                   >
                     <option value="all">

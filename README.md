@@ -41,9 +41,22 @@ No password is included in the archive or seeded by default. Password input is h
 | `npm run lint`      | Run Next.js ESLint rules                                                            |
 | `npm run build`     | Build the application                                                               |
 | `npm start`         | Run built server; requires PostgreSQL or explicit local DB override                 |
-| `npm run test:e2e`  | Run supplied, unverified Playwright scenarios against a running disposable instance |
+| `npm run test:e2e`  | Build-backed Playwright scenarios against a newly seeded, disposable local PGlite instance on `127.0.0.1:4173` |
 
 For local production-build testing only, set `ALLOW_LOCAL_DB=true` in the process environment before `npm start`. Never use that override for a multi-instance production deployment. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
+
+### Safe browser tests
+
+`npm run test:e2e` starts `scripts/e2e-server.mjs`, never reuses an existing
+server, and always targets `http://127.0.0.1:4173`. The wrapper creates a
+uniquely named directory under the operating system temporary directory,
+initializes it with the demo seed, and removes that exact directory when the
+server exits. In isolated mode, `lib/db.ts` rejects every database URL except
+the explicit test sentinel and requires the uniquely named temporary directory,
+then opens PGlite only. This prevents `.env.local` Supabase/PostgreSQL settings
+from being used by the E2E server. The wrapper fails before serving if setup
+or any isolation invariant fails. Do not override `E2E_BASE_URL` or run E2E
+against a hosted or public URL.
 
 ## What works in the implementation
 

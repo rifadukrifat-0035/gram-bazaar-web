@@ -28,6 +28,36 @@ Evidence added:
   the existing English COD checkout, and the existing admin gate.
 - The full Playwright matrix passed on desktop and mobile.
 
+## R1.2A shopper-flow verification
+
+The isolated E2E harness now uses a fresh PGlite database under a unique
+temporary `gram-bazaar-e2e-*` directory, a fixed loopback target at
+`127.0.0.1:4173`, and `reuseExistingServer: false`. The server wrapper
+explicitly marks isolated mode, rejects database URLs other than its test
+sentinel, and removes only its own temporary directory. It does not read the
+owner's database for test writes or target hosted preview/public URLs.
+
+Verified browser interactions:
+
+- Bengali and English shop/catalogue navigation, product detail navigation,
+  search filtering, category filtering, price sorting, and available-only
+  filtering using seeded demo products.
+- Valid empty search results render with zero product cards; no dedicated
+  explanatory message is currently shown.
+- Bengali wishlist add/remove, localized wishlist page, zero-card empty state, and
+  refresh persistence through browser local storage.
+- Cart package-weight selection, quantity changes, subtotal, removal, empty
+  state, full-cart navigation, language-aware storage, and refresh persistence.
+- Bengali guest COD required fields, summary, test-only order submission,
+  confirmation, and private tracking token.
+- Existing English guest COD checkout remains covered.
+
+Remaining browser limitations include authenticated customer workflows,
+tracking form success, saved-address selection, and authenticated admin
+operations. The empty search result currently has no dedicated explanatory
+message; the test verifies the safe zero-card state and this remains a small
+UX follow-up rather than a commerce defect.
+
 ## R0 verification method
 
 Verified against the **root application** on

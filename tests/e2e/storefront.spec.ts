@@ -88,3 +88,106 @@ test("route contracts reject unknown categories, products, and admin paths", asy
     expect(response?.status(), route).toBe(404);
   }
 });
+
+test("English catalogue search, filtering, sorting and empty results work", async ({
+  page,
+}) => {
+  await page.goto("/en/search");
+  const search = page.getByPlaceholder("Find something delicious…");
+  await search.fill("Patali");
+  await expect(
+    page.locator("article.product").filter({ hasText: "Patali date palm jaggery" }),
+  ).toHaveCount(1);
+  await expect(
+    page.locator("article.product").filter({ hasText: "Liquid date palm jaggery" }),
+  ).toHaveCount(0);
+  await page
+    .locator("article.product")
+    .filter({ hasText: "Patali date palm jaggery" })
+    .getByRole("link", { name: "Patali date palm jaggery" })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/products\/patali$/);
+  await page.goBack();
+  await expect(search).toBeVisible();
+
+  await search.fill("");
+  const category = page.getByRole("combobox", { name: "Category" });
+  await category.selectOption("mango");
+  await expect(page).toHaveURL(/\/en\/category\/mango$/);
+  await expect(
+    page.locator("article.product").filter({ hasText: "Himsagar mangoes" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("article.product").filter({ hasText: "Patali date palm jaggery" }),
+  ).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Sort" }).selectOption("high");
+  await expect(page.locator("article.product h3").first()).toHaveText("Rupali mangoes");
+  await page.getByRole("checkbox", { name: "Available" }).check();
+  await expect(page.getByRole("link", { name: "Himsagar mangoes" })).toHaveCount(0);
+
+  await search.fill("no-such-product");
+  await expect(page.locator("article.product")).toHaveCount(0);
+});
+
+test("Bengali catalogue navigation and browser-local wishlist persistence work", async ({
+  page,
+}) => {
+  await page.goto("/bn/shop");
+  const patali = page.locator("article.product").filter({ hasText: "পাটালি খেজুরের গুড়" });
+  await expect(patali).toBeVisible();
+  await patali.getByRole("button", { name: "Wishlist" }).click();
+  await page.goto("/bn/wishlist");
+  await expect(page.getByRole("heading", { name: "পছন্দের পণ্য" })).toBeVisible();
+  await expect(
+    page.locator("article.product").filter({ hasText: "পাটালি খেজুরের গুড়" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.locator("article.product").filter({ hasText: "পাটালি খেজুরের গুড়" }),
+  ).toBeVisible();
+  await page.locator("article.product").getByRole("button", { name: "Wishlist" }).click();
+  await expect(page.locator("article.product")).toHaveCount(0);
+});
+
+test("cart supports weight, quantity, subtotal, removal and refresh persistence", async ({
+  page,
+}) => {
+  await page.goto("/en/shop");
+  await page.waitForLoadState("networkidle");
+  const patali = page.locator("article.product").filter({ hasText: "Patali date palm jaggery" });
+  const weight = patali.getByRole("combobox", { name: "Package weight" });
+  await weight.selectOption("1000");
+  await expect(weight).toHaveValue("1000");
+  await patali.getByRole("button", { name: "Add to bag" }).click();
+  await page.getByRole("button", { name: "Open shopping bag" }).click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("button", { name: "Increase" }).click();
+  await expect(drawer).toContainText("৳1,000");
+  await page.goto("/en/cart");
+  await expect(page.getByRole("heading", { name: "Your shopping bag" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Open shopping bag" })).toContainText("2");
+  await expect(page.getByRole("heading", { name: "Your shopping bag" })).toBeVisible();
+  await page.getByRole("button", { name: "Decrease" }).click();
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByRole("heading", { name: "Your bag is waiting" })).toBeVisible();
+});
+
+test("Bengali guest COD checkout creates a private test order", async ({ page }) => {
+  await page.goto("/bn/products/patali");
+  const consent = page.getByRole("button", { name: "না", exact: true });
+  if (await consent.count()) await consent.click();
+  await page.getByRole("button", { name: "ব্যাগে যোগ করুন", exact: true }).click();
+  await page.getByRole("button", { name: "Open shopping bag" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "অর্ডার করুন" }).click();
+  await page.getByLabel("পূর্ণ নাম").fill("স্বয়ংক্রিয় পরীক্ষা");
+  await page.getByLabel("মোবাইল নম্বর").fill("01700000000");
+  await page.getByLabel("জেলা", { exact: true }).fill("Rajshahi");
+  await page.getByLabel("উপজেলা / থানা").fill("Boalia");
+  await page.getByLabel("বাড়ি, রাস্তা ও এলাকার ঠিকানা").fill("পরীক্ষার রাস্তা, বাড়ি ৪");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "অর্ডার নিশ্চিত করুন" }).click();
+  await expect(page.getByRole("heading", { name: "ধন্যবাদ!" })).toBeVisible();
+  await expect(page.locator(".token")).toHaveText(/.{40,}/);
+});

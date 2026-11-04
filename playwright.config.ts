@@ -4,14 +4,14 @@ export default defineConfig({
   timeout: 45000,
   testDir: "./tests/e2e",
   use: {
-    baseURL: process.env.E2E_BASE_URL || "http://localhost:3000",
+    baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",
     launchOptions: process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : undefined,
   },
   webServer: {
-    command: "ALLOWED_ORIGINS=http://localhost:3000 npm start",
-    url: "http://localhost:3000",
-    reuseExistingServer: true,
+    command: "node scripts/e2e-server.mjs",
+    url: "http://127.0.0.1:4173",
+    reuseExistingServer: false,
     timeout: 120000,
   },
   projects: [

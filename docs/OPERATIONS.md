@@ -15,4 +15,24 @@
 
 Customer accounts use email/password and can store up to five address strings. Saved-address selection at checkout, password reset/email verification, server cart merge, reorder, reviews and customer notes are still pending. Users may check out as guests.
 
+## Safe browser acceptance tests
+
+Run `npm run test:e2e` only after `npm run build`. The Playwright configuration
+uses the fixed loopback target `http://127.0.0.1:4173` with
+`reuseExistingServer: false`. Its server wrapper creates a unique
+`gram-bazaar-e2e-*` directory under the OS temporary directory, runs the
+idempotent schema/demo seed there, and deletes only that directory on exit.
+`E2E_ISOLATED=true` makes `lib/db.ts` fail closed unless the test sentinel
+database URL and the unique temporary directory are both present; it then
+uses PGlite and never PostgreSQL. The wrapper does not print database URLs or
+credentials and does not use hosted preview or public endpoints.
+
+The current browser suite verifies English and Bengali catalogue navigation,
+search, category and availability filtering, sorting, empty result rendering,
+browser-local wishlist persistence and zero-card empty state, cart weight/quantity/
+subtotal/removal/refresh behavior, English COD checkout, and Bengali COD
+checkout with a private order token. Account-authenticated workflows,
+tracking form submission, saved-address selection, and full admin workflows
+remain unverified in a browser.
+
 Staff roles exist at the API boundary (`owner`, `admin`, `orders`, `inventory`). The UI for provisioning/revoking staff does not yet exist. Do not give a customer a staff role manually without a verified business requirement and an audit process.
