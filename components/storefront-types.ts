@@ -17,6 +17,18 @@ export interface Product {
   description_bn?: string;
 }
 
+export function isProductPurchaseEligible(
+  product: Pick<Product, "status" | "stock" | "weights">,
+  weight?: number,
+) {
+  return (
+    product.status === "active" &&
+    (weight === undefined
+      ? product.weights.some((packageWeight) => product.stock >= packageWeight)
+      : product.stock >= weight)
+  );
+}
+
 export interface CartItem {
   id: string;
   weight: number;
