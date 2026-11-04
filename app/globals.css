@@ -364,7 +364,7 @@ header nav a:hover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: arrive 1.1s ease-out;
+  animation: arrive 1.1s var(--ease-emphasis);
 }
 .round-label {
   position: absolute;
@@ -456,7 +456,7 @@ header nav a:hover {
   height: 100%;
   object-fit: cover;
   mix-blend-mode: multiply;
-  transition: transform 0.6s;
+  transition: transform var(--motion-panel) var(--ease-emphasis);
 }
 .category-card:hover img {
   transform: scale(1.06);
@@ -466,6 +466,16 @@ header nav a:hover {
   z-index: 1;
   padding: 38px;
   width: 70%;
+}
+.category-media-note {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 10px;
+  color: var(--color-ink-muted);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 .category-card p {
   font-size: 9px;
@@ -1700,7 +1710,7 @@ td small {
     margin-bottom: 20px;
   }
   .hero h1 {
-    font-size: 54px;
+    font-size: clamp(42px, 13vw, 54px);
     margin: 20px 0;
   }
   .hero .lead {
@@ -1726,7 +1736,7 @@ td small {
     gap: 20px;
   }
   .hero-art {
-    height: 340px;
+    height: clamp(280px, 88vw, 340px);
     margin: 0 5% 25px;
     border-radius: 90px 5px 5px 5px;
   }
