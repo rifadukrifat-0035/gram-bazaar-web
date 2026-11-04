@@ -72,7 +72,15 @@ The hosted preview uses a different database and authentication adapter, includi
 
 ## Local PostgreSQL option
 
-Use an existing PostgreSQL database, or the supplied Compose file after securely setting `POSTGRES_PASSWORD`. Set `DATABASE_URL` to that database for both setup and the running server. The Compose port is bound only to localhost. PostgreSQL itself was not available in this environment; the PostgreSQL driver path is prepared but not integration-tested here.
+Use an existing PostgreSQL database, or the supplied Compose file after securely setting `POSTGRES_PASSWORD`. For Supabase Session Pooler, place the URL in the Git-ignored `.env.local` file, using `sslmode=require`, for example:
+
+```sh
+DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+With the placeholder URL already present in `.env.local`, run `npm run configure:supabase` to enter the password without putting it in shell history. The helper URL-encodes special characters and never prints the password.
+
+`npm run setup` loads `.env.local` automatically, applies all idempotent migrations, and seeds the marked demonstration catalogue. The same variable is loaded automatically by Next.js when running the app. Never commit `.env.local` or put its password in shell history. The Compose port is bound only to localhost.
 
 ## Documentation
 
