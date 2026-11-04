@@ -2,8 +2,12 @@
 
 ## R0 verification method
 
-Verified against the root application on
-`planning/architecture-stabilization` using:
+Verified against the **root application** on
+`planning/architecture-stabilization` using a disposable local database. These
+results do not establish parity with the separate `hosting-preview/`
+application or its hosted deployment.
+
+The verification used:
 
 - `DATA_DIR=/tmp/gram-bazaar-r0-db DATABASE_URL= npm run setup`
 - production server via `npm start` with the disposable database
@@ -18,11 +22,17 @@ check, not proof that every interaction or role workflow is complete.
 
 ### Status vocabulary
 
-- **Working and functionally verified**: route rendered and its relevant
-  tested interaction passed.
-- **Rendering but incomplete**: route renders, but content or required
+- **Route rendering verified**: HTTP/browser rendering, localized content, and
+  no observed page/console errors were checked; interactions were not
+  established unless separately stated.
+- **Specific interaction verified**: the named interaction passed in the
+  supplied Playwright/API/browser evidence. This does not imply every
+  interaction on that route is covered.
+- **Interaction not yet tested**: the route rendered, but the relevant
+  client interaction was not exercised in R0.
+- **Functionality incomplete**: the route renders, but content or required
   workflow is explicitly partial/demo/pending.
-- **Rendering with a functional defect**: route renders but observed behavior
+- **Observed functional defect**: the route renders but observed behavior
   conflicts with its pathname or expected workflow.
 - **Broken or inaccessible**: route produced an error or could not be reached.
 - **Not implemented**: no corresponding supported route/feature exists.
@@ -33,32 +43,32 @@ check, not proof that every interaction or role workflow is complete.
 
 | Route(s) | Source owner/evidence | HTTP/browser result | Classification | Notes and priority |
 | --- | --- | --- | --- | --- |
-| `/` | `app/[[...path]]/page.tsx` root redirect | HTTP 307 to `/bn` | Working and functionally verified | Intentional Bengali default; P3 documentation/SEO note |
-| `/bn`, `/en` | `Storefront.tsx`, `slug === ""` | HTTP 200; localized h1; no browser errors | Working and functionally verified | Homepage Concept A implementation is preserved |
-| `/bn/shop`, `/en/shop` | `slug === "shop"` catalogue branch | HTTP 200; localized catalogue headings | Working and functionally verified | Search/filter/sort interactions not all independently covered |
-| `/bn/search`, `/en/search` | `slug === "search"` catalogue branch | HTTP 200; localized catalogue headings | Working and functionally verified | Search input exists; add focused search acceptance test |
-| `/bn/wishlist`, `/en/wishlist` | catalogue branch plus local wishlist | HTTP 200; localized headings | Working and functionally verified | Persistence and empty-state behavior need focused tests |
-| `/bn/cart`, `/en/cart` | `bag` branch in `Storefront.tsx` | HTTP 200; empty bag h2 and CTA | Working and functionally verified | Empty state is expected; full quantity/weight/remove flow needs dedicated coverage |
-| `/bn/checkout`, `/en/checkout` | `Checkout.tsx` | HTTP 200; empty-cart state when no cart | Working and functionally verified | Checkout form and guest COD flow passed supplied E2E in English; Bengali form coverage is missing |
-| `/bn/tracking`, `/en/tracking` | `Tracking.tsx` | HTTP 200; localized tracking form | Working and functionally verified | Invalid-token and successful tracking are API-tested; browser success path needs coverage |
-| `/bn/account`, `/en/account` | `Account.tsx` | HTTP 200; account/login shell | Working and functionally verified | Authenticated account, saved addresses and reviews are not browser-verified |
-| `/bn/login`, `/en/login` | `Account.tsx` | HTTP 200; sign-in form | Working and functionally verified | Login UI and API exist; browser authentication not covered |
-| `/bn/register`, `/en/register` | `Account.tsx` | HTTP 200; **sign-in form initially**, not registration form | Rendering with a functional defect | The component defaults `register` to `false` and does not derive it from `slug`; a user must click “Create an account”. P1 repair: initialize mode from route or make `/register` explicit while preserving toggle |
-| `/bn/about`, `/en/about` | static content branch | HTTP 200; localized content and image | Rendering but incomplete | Seeded copy is development/draft content; owner must verify claims and image |
-| `/bn/contact`, `/en/contact` | static contact branch | HTTP 200 | Rendering but incomplete | Contact values are seed/demo values pending owner verification |
-| `/bn/faq`, `/en/faq` | static content branch | HTTP 200 | Rendering but incomplete | Content is editable text, not structured/manageable FAQ entries; P2 product gap |
-| `/bn/shipping`, `/en/shipping` | static content branch | HTTP 200 | Rendering but incomplete | Seeded policy is explicitly a draft; delivery zones and final policy are pending |
-| `/bn/returns`, `/en/returns` | static content branch | HTTP 200 | Rendering but incomplete | Seeded policy is explicitly a draft |
-| `/bn/privacy`, `/en/privacy` | static content branch | HTTP 200 | Rendering but incomplete | Seeded privacy text requires legal/owner review and retention implementation |
-| `/bn/terms`, `/en/terms` | static content branch | HTTP 200 | Rendering but incomplete | Seeded terms are explicitly a draft |
-| `/bn/products/patali`, `/en/products/patali` | product existence check plus `Product.tsx` | HTTP 200; localized detail | Working and functionally verified | Supplied E2E verifies weight selection and add-to-cart; product image notice is too generic for merchant images (P2, see media plan) |
-| `/bn/products/<unknown>`, `/en/products/<unknown>` | server `notFound()` | HTTP 404; not-found page | Working and functionally verified | Correct missing-product behavior |
-| `/bn/category/jaggery`, `/en/category/jaggery`, `/bn/category/mango`, `/en/category/mango` | category filter in `Storefront.tsx` | HTTP 200; localized catalogue | Working and functionally verified | Seasonal availability is data-driven; category-specific empty/available states need focused assertions |
-| `/bn/category/<unknown>`, `/en/category/<unknown>` | route only checks `startsWith("category/")` | HTTP 200 with an empty catalogue view | Rendering with a functional defect | Unknown category is indistinguishable from an empty valid category. P1/P2 decision: return 404 or show an explicit no-such-category state; do not infer category validity from pathname |
-| `/admin` | `page.tsx` special case and `Admin.tsx` | HTTP 200; unauthenticated staff login visible | Working and functionally verified | Supplied Playwright test verifies access gate; authenticated role workflows are not browser-verified |
-| `/admin/<anything>` | `path[0] === "admin"` special case | HTTP 200; same admin login | Rendering with a functional defect | Unknown admin subroutes are silently accepted. P2: reject unsupported subpaths or deliberately document one admin entry route |
-| `/robots.txt` | `app/robots.ts` | HTTP 200 | Working and functionally verified | Indexing is disabled by current metadata/robots policy |
-| any other non-localized public path | `page.tsx` validation and `notFound()` | HTTP 404 | Working and functionally verified | `/not-a-route` returned 404 |
+| `/` | `app/[[...path]]/page.tsx` root redirect | HTTP 307 to `/bn` | Route rendering verified; specific redirect verified | Intentional Bengali default; P3 documentation/SEO note |
+| `/bn`, `/en` | `Storefront.tsx`, `slug === ""` | HTTP 200; localized h1; no browser errors | Route rendering verified; specific interaction verified | Supplied Playwright verifies homepage navigation into a product, weight selection, add-to-bag, language switch, and bag contents in English flow; Concept A implementation is preserved |
+| `/bn/shop`, `/en/shop` | `slug === "shop"` catalogue branch | HTTP 200; localized catalogue headings | Route rendering verified; interaction not yet tested | Search/filter/sort interactions are not all independently covered |
+| `/bn/search`, `/en/search` | `slug === "search"` catalogue branch | HTTP 200; localized catalogue headings | Route rendering verified; interaction not yet tested | Search input exists, but entering a query and asserting results was not performed |
+| `/bn/wishlist`, `/en/wishlist` | catalogue branch plus local wishlist | HTTP 200; localized headings | Route rendering verified; interaction not yet tested | Wishlist add/remove, persistence, and empty-state behavior were not browser-tested |
+| `/bn/cart`, `/en/cart` | `bag` branch in `Storefront.tsx` | HTTP 200; empty bag h2 and CTA | Route rendering verified; interaction not yet tested | The supplied E2E verifies the homepage cart drawer after adding a product, not the full `/cart` page quantity/weight/remove workflow |
+| `/bn/checkout`, `/en/checkout` | `Checkout.tsx` | HTTP 200; empty-cart state when no cart | Route rendering verified; specific interaction verified (English only); Bengali interaction not yet tested | English guest COD form, order submission, private reference, and confirmation passed supplied Playwright; Bengali checkout form and validation remain untested |
+| `/bn/tracking`, `/en/tracking` | `Tracking.tsx` | HTTP 200; localized tracking form | Route rendering verified; specific API interaction verified; browser interaction not yet tested | Invalid-token and successful tracking are API-tested; browser form success path was not exercised |
+| `/bn/account`, `/en/account` | `Account.tsx` | HTTP 200; account/login shell | Route rendering verified; interaction not yet tested | Authenticated account, saved addresses, reviews, sign-out, and order history were not browser-verified |
+| `/bn/login`, `/en/login` | `Account.tsx` | HTTP 200; sign-in form | Route rendering verified; interaction not yet tested | Login API is covered indirectly by API tests; browser authentication was not performed |
+| `/bn/register`, `/en/register` | `Account.tsx` | HTTP 200; **sign-in form initially**, not registration form | Observed functional defect; route rendering verified | The component defaults `register` to `false` and does not derive it from `slug`; a user must click “Create an account”. P1 repair: initialize mode from route or make `/register` explicit while preserving the toggle |
+| `/bn/about`, `/en/about` | static content branch | HTTP 200; localized content and image | Route rendering verified; functionality incomplete | Seeded copy is development/draft content; owner must verify claims and image |
+| `/bn/contact`, `/en/contact` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Contact values are seed/demo values pending owner verification |
+| `/bn/faq`, `/en/faq` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Content is editable text, not structured/manageable FAQ entries; P2 product gap |
+| `/bn/shipping`, `/en/shipping` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded policy is explicitly a draft; delivery zones and final policy are pending |
+| `/bn/returns`, `/en/returns` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded policy is explicitly a draft |
+| `/bn/privacy`, `/en/privacy` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded privacy text requires legal/owner review and retention implementation |
+| `/bn/terms`, `/en/terms` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded terms are explicitly a draft |
+| `/bn/products/patali`, `/en/products/patali` | product existence check plus `Product.tsx` | HTTP 200; localized detail | Route rendering verified; specific interaction verified (English only) | Supplied Playwright verifies English product navigation, weight selection, quantity, and add-to-cart; Bengali detail interaction is not tested. Product image notice is too generic for merchant images (P2, see media plan) |
+| `/bn/products/<unknown>`, `/en/products/<unknown>` | server `notFound()` | HTTP 404; not-found page | Route rendering verified; specific 404 behavior verified | Correct missing-product behavior |
+| `/bn/category/jaggery`, `/en/category/jaggery`, `/bn/category/mango`, `/en/category/mango` | category filter in `Storefront.tsx` | HTTP 200; localized catalogue | Route rendering verified; interaction not yet tested | Seasonal availability is data-driven; category-specific filter and empty/available states need focused assertions |
+| `/bn/category/<unknown>`, `/en/category/<unknown>` | route only checks `startsWith("category/")` | HTTP 200 with an empty catalogue view | Observed functional defect; route rendering verified | Unknown category is indistinguishable from an empty valid category. P1/P2 decision: return 404 or show an explicit no-such-category state; do not infer category validity from pathname |
+| `/admin` | `page.tsx` special case and `Admin.tsx` | HTTP 200; unauthenticated staff login visible | Route rendering verified; specific interaction verified | Supplied Playwright verifies the unauthenticated access gate; authenticated role workflows are not browser-verified |
+| `/admin/<anything>` | `path[0] === "admin"` special case | HTTP 200; same admin login | Observed functional defect; route rendering verified | Unknown admin subroutes are silently accepted. P2: reject unsupported subpaths or deliberately document one admin entry route |
+| `/robots.txt` | `app/robots.ts` | HTTP 200 | Route rendering verified | Indexing is disabled by current metadata/robots policy |
+| any other non-localized public path | `page.tsx` validation and `notFound()` | HTTP 404 | Route rendering verified; specific 404 behavior verified | `/not-a-route` returned 404 |
 
 ## 2. Navigation inventory
 
@@ -76,8 +86,10 @@ Inspected source links and verified their destination families:
 - Admin: storefront return, storefront visit, sign-out; internal tabs are
   stateful controls rather than URL routes.
 
-No broken href was observed in the smoke sweep. Admin tab deep links do not
-exist, so browser refresh cannot preserve a selected admin section.
+No broken href was observed in the smoke sweep. This verifies destination
+responses, not the complete interaction contract of each link target. Admin tab
+deep links do not exist, so browser refresh cannot preserve a selected admin
+section.
 
 ## 3. Functional coverage and limitations
 
@@ -106,6 +118,12 @@ exist, so browser refresh cannot preserve a selected admin section.
   manual layout, slow-network, image failure, and reduced-motion audits.
 - Full Admin CMS/media replacement, CSV download, print invoice, analytics
   chart behavior, review moderation, and customer notes in a browser.
+
+The route sweep's HTTP 200 status and initial DOM snapshot must not be read as
+proof that search, wishlist, cart editing, account flows, login, tracking
+forms, or Bengali checkout work end to end. Those routes are explicitly
+classified above as interaction-not-tested unless the evidence names a
+specific passing interaction.
 
 ## 4. Repair backlog
 
@@ -144,4 +162,3 @@ exist, so browser refresh cannot preserve a selected admin section.
   checks.
 - [ ] Re-run unit, typecheck, lint, build, route smoke and Playwright after
   each isolated repair PR.
-

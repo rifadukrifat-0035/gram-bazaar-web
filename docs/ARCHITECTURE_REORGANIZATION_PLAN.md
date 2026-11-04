@@ -210,16 +210,23 @@ database code.
 
 ### Exact refactor proposals and safe order
 
+Observed page repairs and regression coverage must precede high-risk service
+extraction. The route findings are concrete behavior gaps; extracting large
+services before locking those behaviors would make regressions harder to
+localize.
+
 | Order | Existing files | Target boundary | Dependent imports/callers | Risk | Required tests |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `components/storefront-types.ts`, `components/admin-data.ts`, `lib/domain.ts` | `lib/domain/*` plus typed UI projections | `Storefront.tsx`, `Product.tsx`, `Checkout.tsx`, `Admin.tsx`, tests | Type drift or client importing server-only code | `npm test`, typecheck, product/checkout E2E |
-| 2 | `lib/catalog.ts`, public portions of `lib/api/handlers.ts` | `lib/services/catalog.ts`, `lib/repositories/catalog.ts` | API handler and `page.tsx` | Public-field leakage or changed ordering | catalogue API contract test, route smoke |
-| 3 | `lib/orders.ts`, order branches in `handlers.ts` | `lib/services/orders.ts`, `lib/repositories/orders.ts` | order API, admin order API | Stock or idempotency regression | all commerce tests, concurrent checkout, PostgreSQL integration |
-| 4 | `lib/auth.ts`, auth branches in `handlers.ts` | `lib/auth/*`, `lib/services/account.ts` | Admin, Account, client API | Session/role regression | auth tests, unauthenticated admin, cookie checks |
-| 5 | `lib/db.ts`, migration loading in `scripts/setup.ts` | `lib/db/*` | all services and tests | PGlite/PostgreSQL divergence | unit tests, PostgreSQL integration, migration restore |
-| 6 | `components/Storefront.tsx` | `features/storefront/*`, preserving existing CSS classes | `page.tsx`, existing links, all E2E selectors | Hydration, cart, language, route behavior | route sweep, Bengali/English E2E, mobile |
-| 7 | `components/Admin.tsx`, `components/admin/OverviewSection.tsx` | `features/admin/*` | `/admin`, admin-data imports, role APIs | Permission or form loss | owner/inventory/orders role matrix, upload/CMS E2E |
-| 8 | `app/[[...path]]/page.tsx` | explicit route modules only after behavior parity | all localized links and metadata | 404/redirect/canonical changes | complete route matrix and invalid-route tests |
+| 1 | `docs/ROUTE_ACCEPTANCE_MATRIX.md` findings: `/register`, unknown categories, `/admin/*` | Small isolated route repairs | `Account.tsx`, `app/[[...path]]/page.tsx`, route links | Changing route semantics or preserving an unintended empty page | route contract tests, Bengali/English browser checks, invalid-route tests |
+| 2 | `components/Storefront.tsx`, `components/Checkout.tsx`, `components/Account.tsx`, `components/Tracking.tsx` | Focused interaction coverage before extraction | existing Playwright suite and new route tests | False confidence from HTTP-only checks; Bengali/English and cart/account regressions | search, wishlist, cart, login/register, tracking, Bengali checkout, desktop/mobile E2E |
+| 3 | `components/storefront-types.ts`, `components/admin-data.ts`, `lib/domain.ts` | `lib/domain/*` plus typed UI projections | `Storefront.tsx`, `Product.tsx`, `Checkout.tsx`, `Admin.tsx`, tests | Type drift or client importing server-only code | `npm test`, typecheck, product/checkout E2E |
+| 4 | `lib/catalog.ts`, public portions of `lib/api/handlers.ts` | `lib/services/catalog.ts`, `lib/repositories/catalog.ts` | API handler and `page.tsx` | Public-field leakage or changed ordering | catalogue API contract test, route smoke |
+| 5 | `lib/orders.ts`, order branches in `handlers.ts` | `lib/services/orders.ts`, `lib/repositories/orders.ts` | order API, admin order API | Stock or idempotency regression | all commerce tests, concurrent checkout, PostgreSQL integration |
+| 6 | `lib/auth.ts`, auth branches in `handlers.ts` | `lib/auth/*`, `lib/services/account.ts` | Admin, Account, client API | Session/role regression | auth tests, unauthenticated admin, cookie checks |
+| 7 | `lib/db.ts`, migration loading in `scripts/setup.ts` | `lib/db/*` | all services and tests | PGlite/PostgreSQL divergence | unit tests, PostgreSQL integration, migration restore |
+| 8 | `components/Storefront.tsx` | `features/storefront/*`, preserving existing CSS classes | `page.tsx`, existing links, all E2E selectors | Hydration, cart, language, route behavior | route sweep, Bengali/English E2E, mobile |
+| 9 | `components/Admin.tsx`, `components/admin/OverviewSection.tsx` | `features/admin/*` | `/admin`, admin-data imports, role APIs | Permission or form loss | owner/inventory/orders role matrix, upload/CMS E2E |
+| 10 | `app/[[...path]]/page.tsx` | explicit route modules only after behavior parity | all localized links and metadata | 404/redirect/canonical changes | complete route matrix and invalid-route tests |
 
 Each step should be a small PR that first extracts without behavior change,
 then adds tests, then removes only proven dead code. Do not mix a route
@@ -241,7 +248,10 @@ rewrite, visual redesign, schema change, and service extraction in one PR.
 ## 4. Phased implementation checklist
 
 - [ ] Freeze this R0 baseline and owner-approved priorities.
-- [ ] Add route and API contract tests before extraction.
+- [ ] Repair the observed route findings or approve their intended semantics.
+- [ ] Add route and API contract tests before any service extraction.
+- [ ] Add focused interaction coverage for search, wishlist, cart, account,
+  login/register, tracking, and Bengali checkout before extraction.
 - [ ] Add role-matrix tests for owner/admin/orders/inventory/customer.
 - [ ] Extract typed domain/projection modules without changing contracts.
 - [ ] Extract catalogue, orders, auth, account, and media services one at a
@@ -258,4 +268,3 @@ rewrite, visual redesign, schema change, and service extraction in one PR.
 - [ ] Finalize the root README from the checklist in the maintenance plan and
   route matrix.
 - [ ] Owner reviews the audit and explicitly approves implementation PRs.
-
