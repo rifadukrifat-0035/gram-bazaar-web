@@ -1,6 +1,6 @@
 # Gram Bazaar — গ্রাম বাজার
 
-A runnable bilingual seasonal-commerce development edition for a Rajshahi business. **This is not yet a production-ready release.** Core commerce and administrative APIs are implemented and tested; full browser acceptance remains unverified. See [docs/PROGRESS.md](docs/PROGRESS.md) for the explicit acceptance checklist.
+A runnable bilingual seasonal-commerce development edition for a Rajshahi business. **This is not yet a production-ready release.** Core commerce and administrative APIs are implemented and tested, with focused customer/admin browser workflows verified in the isolated E2E suite. See [docs/PROGRESS.md](docs/PROGRESS.md) for the explicit acceptance checklist.
 
 ## Quick start
 
@@ -41,23 +41,36 @@ No password is included in the archive or seeded by default. Password input is h
 | `npm run lint`      | Run Next.js ESLint rules                                                            |
 | `npm run build`     | Build the application                                                               |
 | `npm start`         | Run built server; requires PostgreSQL or explicit local DB override                 |
-| `npm run test:e2e`  | Run supplied, unverified Playwright scenarios against a running disposable instance |
+| `npm run test:e2e`  | Build-backed Playwright scenarios against a newly seeded, disposable local PGlite instance on `127.0.0.1:4173` |
 
 For local production-build testing only, set `ALLOW_LOCAL_DB=true` in the process environment before `npm start`. Never use that override for a multi-instance production deployment. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
+
+### Safe browser tests
+
+`npm run test:e2e` starts `scripts/e2e-server.mjs`, never reuses an existing
+server, and always targets `http://127.0.0.1:4173`. The wrapper creates a
+uniquely named directory under the operating system temporary directory,
+initializes it with the demo seed, and removes that exact directory when the
+server exits. In isolated mode, `lib/db.ts` rejects every database URL except
+the explicit test sentinel and requires the uniquely named temporary directory,
+then opens PGlite only. This prevents `.env.local` Supabase/PostgreSQL settings
+from being used by the E2E server. The wrapper fails before serving if setup
+or any isolation invariant fails. Do not override `E2E_BASE_URL` or run E2E
+against a hosted or public URL.
 
 ## What works in the implementation
 
 - Server-rendered Bengali/English storefront, editable hero text and announcement, category pages, searchable/filterable products, details, package selection, cart, wishlist and policy pages.
 - Guest COD order creation, shared bulk-weight stock reservation, duplicate-request protection and token-protected tracking.
 - Customer registration/login, secure session cookies, saved address records and account order history.
-- Staff authentication and role checks; product/category editing, PNG/JPEG/WebP photo upload, availability and stock editing, orders, manual courier reference, separate COD collection/settlement states, CSV export and print invoice view.
+- Staff authentication and role checks; product/category editing, PNG/JPEG/WebP photo upload, availability and stock editing, orders, manual courier reference, separate COD collection/settlement states, CSV export and print invoice view. Focused browser coverage exercises owner/staff navigation, order transitions, product/media workflows, CMS, analytics, CSV export and invoice-print actions; generated CSV contents/print output, COD settlement controls and courier-detail editing still need browser verification.
 - Consent-based first-party page/cart/checkout event recording and administrative summaries; genuine local data rather than fabricated sales.
 - PostgreSQL-compatible relational schema and local PGlite fallback; production connection selected through `DATABASE_URL`.
 - Explicitly disabled courier, email/SMS and online-payment adapter contracts. No external notifications or bookings are simulated.
 
 ## Important limits
 
-The private hosted demo is available at https://gram-bazaar-rajshahi-demo.foxymole1.chatgpt.site and requires the owner's ChatGPT sign-in. Hosted API checks verified guest COD creation, idempotent retry, token-protected tracking and unauthenticated admin rejection. Full browser acceptance remains incomplete: Playwright could not launch Chromium in the execution environment (socket permission error). The PostgreSQL driver path has not been integration-tested.
+The private hosted demo is available at https://gram-bazaar-rajshahi-demo.foxymole1.chatgpt.site and requires the owner's ChatGPT sign-in. Hosted API checks verified guest COD creation, idempotent retry, token-protected tracking and unauthenticated admin rejection. The isolated local evidence is 29 passing Node unit/API tests and 24 passing Playwright tests across desktop and mobile; this is focused browser acceptance, not complete product acceptance. The PostgreSQL driver path has not been integration-tested.
 
 Product images include AI-generated demonstration images and original SVG placeholders. Prices, stocks, hubs, policies and unconfirmed product names are demo content. Verify them before real sales. Courier, SMS/email and online payments remain disabled.
 

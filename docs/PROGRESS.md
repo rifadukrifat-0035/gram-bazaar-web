@@ -1,6 +1,6 @@
 # Implementation report and acceptance checklist
 
-Status: **working codebase with tested commerce APIs; incomplete production release**.
+Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
 ## Completed in code and tested at domain/API level
 
@@ -19,18 +19,19 @@ Status: **working codebase with tested commerce APIs; incomplete production rele
 - [x] Explicitly unavailable external integration contracts; no simulated provider success.
 - [x] Setup, owner-operation, architecture and deployment documentation.
 
-## Implemented UI; browser acceptance remains pending
+## Implemented UI; browser acceptance status
 
 - [ ] Bilingual homepage, category/catalogue search, sorting, availability filter, detail/zoom, cart drawer/page, wishlist, plus/minus controls and checkout.
-- [ ] Language switch preserves local cart and session checkout draft; saved address records and customer order history UI.
-- [ ] Tracking, confirmation/private token, owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts.
-- [ ] CSV export, print invoice and keyboard/mobile/reduced-motion behavior.
+- [x] Language switch preserves local cart and session checkout draft; saved address records and customer order history UI.
+- [x] Customer registration/login/logout, session persistence, validation, private tracking and invalid-token behavior on desktop and mobile.
+- [x] Owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts (desktop/mobile browser coverage; payment controls remain API verified).
+- [x] CSV export and print invoice browser actions; keyboard/mobile/reduced-motion behavior remains pending.
 
-These are real components backed by APIs, not claims of successful browser testing. The managed dev browser showed the server shell but did not hydrate client interactions. The catalogue endpoint returned database-backed JSON. After switching to a built preview, the cloud browser's URL policy rejected reload and explicitly prohibited workaround attempts. SSR initial-data loading and further source improvements occurred after that; final visual/browser verification is still open. The local preview was stopped and is not a persistent user-facing URL.
+These are real components backed by APIs. The isolated production-build Playwright suite verifies the listed customer/account/tracking and focused admin workflows on desktop and mobile using disposable records. This does not constitute complete feature acceptance: generated CSV contents and invoice output were not fully validated, and COD settlement controls plus courier-detail editing remain browser-unverified. The local preview was stopped and is not a persistent user-facing URL.
 
 ## Test results
 
-`npm test`: 14 passing tests:
+`npm test`: 29 passing tests:
 
 1. Integer money and half-kilogram arithmetic.
 2. Weight-based shipping, disabled delivery methods.
@@ -46,12 +47,16 @@ These are real components backed by APIs, not claims of successful browser testi
 12. Guest private tracking token, no exposed customer PII.
 13. Registration, HttpOnly cookie, session revocation and customer-role denial.
 14. Protected raster upload, HTML/SVG rejection and byte-for-byte image serving.
+15. Origin validation and proxy-header rejection.
+16. Route contracts and catalogue validation.
+17. Customer session, role, cart and review authorization behavior.
+18. Delivery quote validation and independent district rates.
 
-Tests use a temporary isolated PGlite database and call actual route handlers, not an HTTP server. They do not prove proxy behavior or PostgreSQL multi-connection behavior. Final TypeScript check, ESLint and Next.js production build all passed. Playwright desktop/mobile scenarios are supplied but **not run**. No Lighthouse or WCAG audit was completed.
+Tests use a temporary isolated PGlite database and call actual route handlers, not an HTTP server. The Playwright suite uses a separately created disposable isolated PGlite database and passed 24 tests across desktop and mobile. Typecheck, ESLint and the Next.js production build also passed. These results do not prove PostgreSQL multi-connection behavior, generated CSV contents, printed invoice output, keyboard/accessibility behavior, or complete feature acceptance. No Lighthouse or WCAG audit was completed.
 
 ## Remaining before production acceptance
 
-- [ ] Resolve/verify browser hydration in the user's local environment; run the supplied E2E tests and full order/admin flow.
+- [ ] Browser-verify COD payment controls and courier-detail editing; current API/unit coverage preserves their authorization and state invariants.
 - [ ] Run PostgreSQL-specific integration/concurrency tests, stress tests and backup restoration exercise.
 - [ ] Integrate maintained production authentication, recovery/verification, MFA, staff provisioning/revocation and session management.
 - [ ] Implement complete bilingual status/error translation; current order state names and several validation errors remain English.

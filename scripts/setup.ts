@@ -20,6 +20,23 @@ async function main() {
     );
     console.log("Owner configured.");
   }
+  if (process.env.E2E_ISOLATED === "true" && process.env.E2E_STAFF_PASSWORD) {
+    for (const [email, role] of [
+      ["e2e-inventory@example.test", "inventory"],
+      ["e2e-orders@example.test", "orders"],
+    ]) {
+      await query(
+        "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO UPDATE SET password=EXCLUDED.password,role=EXCLUDED.role",
+        [
+          randomUUID(),
+          email,
+          role === "inventory" ? "Inventory Test Staff" : "Orders Test Staff",
+          passwordHash(process.env.E2E_STAFF_PASSWORD),
+          role,
+        ],
+      );
+    }
+  }
   console.log("Schema and explicitly marked demo catalogue ready.");
   await close();
 }

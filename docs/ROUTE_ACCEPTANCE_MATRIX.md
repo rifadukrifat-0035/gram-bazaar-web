@@ -28,6 +28,49 @@ Evidence added:
   the existing English COD checkout, and the existing admin gate.
 - The full Playwright matrix passed on desktop and mobile.
 
+## R1.2A shopper-flow verification
+
+The isolated E2E harness now uses a fresh PGlite database under a unique
+temporary `gram-bazaar-e2e-*` directory, a fixed loopback target at
+`127.0.0.1:4173`, and `reuseExistingServer: false`. The server wrapper
+explicitly marks isolated mode, rejects database URLs other than its test
+sentinel, and removes only its own temporary directory. It does not read the
+owner's database for test writes or target hosted preview/public URLs.
+
+Verified browser interactions:
+
+- Bengali and English shop/catalogue navigation, product detail navigation,
+  search filtering, category filtering, price sorting, and available-only
+  filtering using seeded demo products.
+- Valid empty search results render with zero product cards; no dedicated
+  explanatory message is currently shown.
+- Bengali wishlist add/remove, localized wishlist page, zero-card empty state, and
+  refresh persistence through browser local storage.
+- Cart package-weight selection, quantity changes, subtotal, removal, empty
+  state, full-cart navigation, language-aware storage, and refresh persistence.
+- Bengali guest COD required fields, summary, test-only order submission,
+  confirmation, and private tracking token.
+- Existing English guest COD checkout remains covered.
+
+R1.2B adds desktop/mobile browser coverage for disposable customer
+registration/login/logout, session persistence, validation, saved addresses,
+account order history, private tracking success/failure, and customer access
+boundaries. Focused R1.2C admin workflows are documented below. The empty search result
+currently has no dedicated explanatory message; the test verifies the safe
+zero-card state and this remains a small UX follow-up rather than a commerce
+defect.
+
+## R1.2C admin-flow verification
+
+The isolated browser suite now exercises synthetic owner authentication,
+disposable order transitions through delivery, invoice-print and CSV-export
+actions, product creation, raster image upload and assignment, customer notes,
+analytics, CMS settings, logout, and inventory/orders staff role-scoped
+navigation on desktop and mobile. The tests confirm the actions execute, but
+do not fully validate generated CSV contents or printed output. COD settlement
+controls and courier-detail editing remain covered by API/unit tests and are
+explicitly not claimed as browser-verified.
+
 ## R0 verification method
 
 Verified against the **root application** on
@@ -73,14 +116,14 @@ check, not proof that every interaction or role workflow is complete.
 | --- | --- | --- | --- | --- |
 | `/` | `app/[[...path]]/page.tsx` root redirect | HTTP 307 to `/bn` | Route rendering verified; specific redirect verified | Intentional Bengali default; P3 documentation/SEO note |
 | `/bn`, `/en` | `Storefront.tsx`, `slug === ""` | HTTP 200; localized h1; no browser errors | Route rendering verified; specific interaction verified | Supplied Playwright verifies homepage navigation into a product, weight selection, add-to-bag, language switch, and bag contents in English flow; Concept A implementation is preserved |
-| `/bn/shop`, `/en/shop` | `slug === "shop"` catalogue branch | HTTP 200; localized catalogue headings | Route rendering verified; interaction not yet tested | Search/filter/sort interactions are not all independently covered |
-| `/bn/search`, `/en/search` | `slug === "search"` catalogue branch | HTTP 200; localized catalogue headings | Route rendering verified; interaction not yet tested | Search input exists, but entering a query and asserting results was not performed |
-| `/bn/wishlist`, `/en/wishlist` | catalogue branch plus local wishlist | HTTP 200; localized headings | Route rendering verified; interaction not yet tested | Wishlist add/remove, persistence, and empty-state behavior were not browser-tested |
-| `/bn/cart`, `/en/cart` | `bag` branch in `Storefront.tsx` | HTTP 200; empty bag h2 and CTA | Route rendering verified; interaction not yet tested | The supplied E2E verifies the homepage cart drawer after adding a product, not the full `/cart` page quantity/weight/remove workflow |
-| `/bn/checkout`, `/en/checkout` | `Checkout.tsx` | HTTP 200; empty-cart state when no cart | Route rendering verified; specific interaction verified (English only); Bengali interaction not yet tested | English guest COD form, order submission, private reference, and confirmation passed supplied Playwright; Bengali checkout form and validation remain untested |
-| `/bn/tracking`, `/en/tracking` | `Tracking.tsx` | HTTP 200; localized tracking form | Route rendering verified; specific API interaction verified; browser interaction not yet tested | Invalid-token and successful tracking are API-tested; browser form success path was not exercised |
-| `/bn/account`, `/en/account` | `Account.tsx` | HTTP 200; account/login shell | Route rendering verified; interaction not yet tested | Authenticated account, saved addresses, reviews, sign-out, and order history were not browser-verified |
-| `/bn/login`, `/en/login` | `Account.tsx` | HTTP 200; sign-in form | Route rendering verified; interaction not yet tested | Login API is covered indirectly by API tests; browser authentication was not performed |
+| `/bn/shop`, `/en/shop` | `slug === "shop"` catalogue branch | HTTP 200; localized catalogue headings | Specific interaction verified | Desktop/mobile E2E covers catalogue navigation, filtering, sorting, availability and product navigation |
+| `/bn/search`, `/en/search` | `slug === "search"` catalogue branch | HTTP 200; localized catalogue headings | Specific interaction verified | Desktop/mobile E2E covers query filtering and empty results |
+| `/bn/wishlist`, `/en/wishlist` | catalogue branch plus local wishlist | HTTP 200; localized headings | Specific interaction verified | Desktop/mobile E2E covers add/remove, localized page, refresh persistence and empty state |
+| `/bn/cart`, `/en/cart` | `bag` branch in `Storefront.tsx` | HTTP 200; empty bag h2 and CTA | Specific interaction verified | Desktop/mobile E2E covers weight, quantity, subtotal, removal, empty state and refresh persistence |
+| `/bn/checkout`, `/en/checkout` | `Checkout.tsx` | HTTP 200; empty-cart state when no cart | Specific interaction verified | English and Bengali guest COD submission, confirmation and private token are covered; Bengali validation is only partially covered |
+| `/bn/tracking`, `/en/tracking` | `Tracking.tsx` | HTTP 200; localized tracking form | Specific interaction verified | Desktop/mobile E2E covers successful private tracking and invalid-token failure |
+| `/bn/account`, `/en/account` | `Account.tsx` | HTTP 200; account/login shell | Specific interaction verified | Desktop/mobile E2E covers registration, session persistence, saved addresses, order history and sign-out |
+| `/bn/login`, `/en/login` | `Account.tsx` | HTTP 200; sign-in form | Specific interaction verified | Desktop/mobile E2E covers English login and Bengali invalid-credential validation |
 | `/bn/register`, `/en/register` | `Account.tsx` with route-aware initial mode | HTTP 200; Bengali/English registration forms initially; toggle to login verified | Specific interaction verified | R1.1 repaired the initial-mode defect without changing authentication API/session behavior |
 | `/bn/about`, `/en/about` | static content branch | HTTP 200; localized content and image | Route rendering verified; functionality incomplete | Seeded copy is development/draft content; owner must verify claims and image |
 | `/bn/contact`, `/en/contact` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Contact values are seed/demo values pending owner verification |
@@ -91,9 +134,9 @@ check, not proof that every interaction or role workflow is complete.
 | `/bn/terms`, `/en/terms` | static content branch | HTTP 200 | Route rendering verified; functionality incomplete | Seeded terms are explicitly a draft |
 | `/bn/products/patali`, `/en/products/patali` | product existence check plus `Product.tsx` | HTTP 200; localized detail | Route rendering verified; specific interaction verified (English only) | Supplied Playwright verifies English product navigation, weight selection, quantity, and add-to-cart; Bengali detail interaction is not tested. Product image notice is too generic for merchant images (P2, see media plan) |
 | `/bn/products/<unknown>`, `/en/products/<unknown>` | server `notFound()` | HTTP 404; not-found page | Route rendering verified; specific 404 behavior verified | Correct missing-product behavior; R1.1 route-contract and browser coverage retained |
-| `/bn/category/jaggery`, `/en/category/jaggery`, `/bn/category/mango`, `/en/category/mango` | category filter in `Storefront.tsx` | HTTP 200; localized catalogue | Route rendering verified; interaction not yet tested | Seasonal availability is data-driven; category-specific filter and empty/available states need focused assertions |
+| `/bn/category/jaggery`, `/en/category/jaggery`, `/bn/category/mango`, `/en/category/mango` | category filter in `Storefront.tsx` | HTTP 200; localized catalogue | Specific interaction verified | Desktop/mobile E2E covers category selection, product visibility, sorting and availability filtering |
 | `/bn/category/<unknown>`, `/en/category/<unknown>` | `page.tsx` validates against `initial.categories` | HTTP 404; not-found page; valid empty category remains renderable | Specific 404 behavior verified | R1.1 repaired the unknown-category defect without changing catalogue filtering or data |
-| `/admin` | `page.tsx` exact admin entry plus `Admin.tsx` | HTTP 200; unauthenticated staff login visible | Route rendering verified; specific interaction verified | Supplied and R1.1 Playwright coverage verifies the unauthenticated access gate; authenticated role workflows are not browser-verified |
+| `/admin` | `page.tsx` exact admin entry plus `Admin.tsx` | HTTP 200; unauthenticated staff login visible | Specific interaction verified | Desktop/mobile E2E covers owner authentication, focused admin operations, logout, and inventory/orders role-scoped navigation; COD settlement and courier editing remain browser-unverified |
 | `/admin/<anything>` | `page.tsx` exact path guard | HTTP 404; not-found page | Specific 404 behavior verified | R1.1 repaired unsupported admin subroutes; no new admin routes were introduced |
 | `/robots.txt` | `app/robots.ts` | HTTP 200 | Route rendering verified | Indexing is disabled by current metadata/robots policy |
 | any other non-localized public path | `page.tsx` validation and `notFound()` | HTTP 404 | Route rendering verified; specific 404 behavior verified | `/not-a-route` returned 404 |
@@ -129,26 +172,31 @@ section.
 - No browser page errors or console errors in the broad route sweep.
 - R1.1 route contracts for registration mode, valid/empty/unknown categories,
   valid/unknown products, and `/admin` versus `/admin/*`.
-- English guest COD checkout, private order reference, language switch with
-  cart, viewport fit, and unauthenticated admin gate in the supplied six
-  desktop/mobile Playwright tests, plus the two new R1.1 route tests, each on
-  desktop and mobile.
+- English and Bengali guest COD checkout, private order reference, language
+  switch with cart, viewport fit, and unauthenticated admin gate in the
+  desktop/mobile Playwright suite.
+- Customer registration/login/logout, session persistence, validation, saved
+  addresses, account order history, private tracking success/failure, and
+  customer authorization boundaries using disposable records on desktop and
+  mobile.
+- Focused owner/staff admin actions on desktop and mobile: order transitions,
+  product creation, image upload/assignment, customer notes, analytics, CMS,
+  CSV export action, and invoice-print action.
 - Unit/API coverage for authoritative prices, configured weights, stock
   reservation, anti-overselling, idempotency, state transitions,
   authentication, tracking privacy, media upload validation, roles and
   account/review behavior.
 
-### Not verified in R0
+### Not verified or not fully accepted
 
-- Authenticated owner/admin/orders/inventory browser workflows; no owner
-  credential was created for this audit.
-- Bengali browser checkout and full Bengali form validation.
+- Generated CSV contents and printed invoice output.
+- COD settlement controls and courier-detail editing in a browser.
 - PostgreSQL multi-connection behavior, backup/restore, production proxy,
   email/SMS/courier/payment adapters, and hosted preview parity.
 - Keyboard-only, screen-reader, Lighthouse/Core Web Vitals, 320px/360px/390px
   manual layout, slow-network, image failure, and reduced-motion audits.
-- Full Admin CMS/media replacement, CSV download, print invoice, analytics
-  chart behavior, review moderation, and customer notes in a browser.
+- Full Admin CMS/media replacement beyond the exercised settings/product paths,
+  review moderation, and complete customer management.
 
 The route sweep's HTTP 200 status and initial DOM snapshot must not be read as
 proof that search, wishlist, cart editing, account flows, login, tracking
@@ -187,10 +235,15 @@ specific passing interaction.
 - [x] Add route contract tests for valid/unknown products, valid/empty/unknown
   categories, `/register`, and `/admin/*`.
 - [ ] Owner approves the remaining P2 route backlog and expected semantics.
-- [ ] Add Bengali and English browser tests for every customer route group.
-- [ ] Add authenticated disposable fixtures for each staff role.
-- [ ] Add interaction coverage for search, wishlist, cart edits, tracking,
-  account addresses/reviews, admin CMS/media, CSV and print.
+- [x] Add Bengali and English browser tests for the covered customer route
+  groups and desktop/mobile acceptance paths.
+- [x] Add authenticated disposable fixtures for owner, inventory, and orders
+  staff roles.
+- [x] Add focused interaction coverage for search, wishlist, cart edits,
+  tracking, account addresses/order history, admin CMS/media, CSV export action
+  and invoice-print action.
+- [ ] Validate generated CSV contents, printed invoice output, COD settlement
+  controls, and courier-detail editing in browser tests.
 - [ ] Add desktop/mobile viewport checks and reduced-motion/accessibility
   checks.
 - [ ] Re-run unit, typecheck, lint, build, route smoke and Playwright after
