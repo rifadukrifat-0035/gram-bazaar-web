@@ -86,7 +86,7 @@ export function OverviewSection({
             </button>
           </div>
           {orders.length ? (
-            <table>
+            <div className="table-wrap" role="region" aria-label="Recent orders" tabIndex={0}><table>
               <thead>
                 <tr>
                   <th>Order</th>
@@ -107,14 +107,13 @@ export function OverviewSection({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           ) : (
             <div className="empty">
               <ShoppingBag />
-              <h3>Your first order starts here</h3>
+              <h3>Your orders will appear here</h3>
               <p>
-                Place a test order on the storefront to verify the complete
-                flow.
+                New orders will appear here for review and fulfilment.
               </p>
             </div>
           )}

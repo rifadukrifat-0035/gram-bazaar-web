@@ -18,6 +18,10 @@ import {
   Check,
   MapPin,
 } from "lucide-react";
+import AccessibleDrawer from "./presentation/AccessibleDrawer";
+import EditorialImage from "./presentation/EditorialImage";
+import HarvestOrnament from "./presentation/HarvestOrnament";
+import EditorialMotion from "./presentation/EditorialMotion";
 import Admin from "./Admin";
 import { randomId } from "@/lib/browser-id";
 import { api, money } from "./client";
@@ -177,10 +181,19 @@ export default function Storefront({
           ),
     );
   }
+  const catalogProducts = products.filter((p: any) => {
+    const cat = slug.startsWith("category/") ? slug.split("/")[1] : category;
+    return (cat === "all" || p.category === cat)
+      && (!available || isProductPurchaseEligible(p))
+      && (p.en + " " + p.bn).toLowerCase().includes(search.toLowerCase())
+      && (slug !== "wishlist" || wishlist.includes(p.id));
+  }).sort((a: any, b: any) => sort === "low" ? a.price - b.price
+    : sort === "high" ? b.price - a.price : Number(b.featured) - Number(a.featured));
+  const BagTitle = slug === "cart" && !drawer ? "h1" : "h2";
   const bag = (
     <>
       <div className="section-title">
-        <h2>{t("আপনার ব্যাগ", "Your shopping bag")}</h2>
+        <BagTitle>{t("আপনার ব্যাগ", "Your shopping bag")}</BagTitle>
         <span>
           {count} {t("টি পণ্য", "items")}
         </span>
@@ -218,14 +231,14 @@ export default function Storefront({
                 {i.p && <select aria-label={t("ব্যাগে প্যাকেটের ওজন","Bag package weight")} className="bag-weight" value={i.weight} onChange={e=>{const weight=Number(e.target.value);setCart(c=>{const next=c.filter((_,index)=>index!==j);const match=next.find(line=>line.id===i.id&&line.weight===weight);return match?next.map(line=>line===match?{...line,quantity:Math.min(50,line.quantity+i.quantity)}:line):[...next,{id:i.id,weight,quantity:i.quantity}];});}}>{i.p.weights.map((w:number)=><option key={w} value={w}>{w/1000} kg</option>)}</select>}
                 <div className="quantity">
                   <button
-                    aria-label="Decrease"
+                    aria-label={t("পরিমাণ কমান", "Decrease")}
                     onClick={() => update(j, i.quantity - 1)}
                   >
                     <Minus size={13} />
                   </button>
                   <span>{i.quantity}</span>
                   <button
-                    aria-label="Increase"
+                    aria-label={t("পরিমাণ বাড়ান", "Increase")}
                     onClick={() => update(j, i.quantity + 1)}
                   >
                     <Plus size={13} />
@@ -268,7 +281,10 @@ export default function Storefront({
   if (pathname.startsWith("/admin")) return <Admin />;
   return (
     <>
+      <EditorialMotion route={pathname} />
+      <a className="skip-link" href="#main-content">{t("মূল বিষয়ে যান", "Skip to content")}</a>
       <StorefrontHeader
+        categories={data?.categories ?? []}
         bn={bn}
         lang={lang}
         slug={slug}
@@ -280,11 +296,11 @@ export default function Storefront({
         href={href}
         announcement={content["announcement_" + lang]}
       />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {error ? (
           <div className="empty error">
             {error}
-            <p>Run npm run setup to initialize the database.</p>
+            <p>{t("পণ্যের তালিকা এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।", "The catalogue is unavailable. Please try again shortly.")}</p>
           </div>
         ) : !data ? (
           <div className="loading">
@@ -297,6 +313,7 @@ export default function Storefront({
             {slug === "" && (
               <>
                 <section className="hero">
+                  <HarvestOrnament />
                   <div className="hero-copy">
                     <p className="eyebrow">
                       <span className="tiny-line" />
@@ -314,15 +331,12 @@ export default function Storefront({
                     </h1>
                     <p className="lead">{content["subtitle_" + lang]}</p>
                     <div className="hero-buttons">
-                      <Link className="button" href={href("category/jaggery")}>
-                        {t(
-                          "গুড়ের সংগ্রহ দেখুন",
-                          "Explore the winter collection",
-                        )}
+                      <Link className="button" href={href("shop")}>
+                        {t("এখনই পণ্য দেখুন", "Shop the harvest")}
                         <ArrowUpRight size={19} />
                       </Link>
-                      <Link className="underline-link" href={href("about")}>
-                        {t("আমাদের গল্প", "Our story")}
+                      <Link className="underline-link" href="#collections">
+                        {t("সংগ্রহ ঘুরে দেখুন", "Explore collections")}
                         <ArrowRight size={17} />
                       </Link>
                     </div>
@@ -338,7 +352,8 @@ export default function Storefront({
                     </div>
                   </div>
                   <div className="hero-art">
-                    <img
+                    <div className="hero-edition" aria-hidden="true">01 — {t("রাজশাহীর ঋতু", "THE RAJSHAHI EDIT")}</div>
+                    <EditorialImage key={heroImage} eager lang={lang}
                       src={heroImage}
                       alt={imageAlt(
                         heroImage,
@@ -350,11 +365,11 @@ export default function Storefront({
                       )}
                     />
                     <div className="round-label">
-                      THE TASTE
+                      {t("ঋতুর সাথে", "SEASONAL")}
                       <br />
-                      <b>of tradition</b>
+                      <b>{t("মাটির কাছে", "by nature")}</b>
                       <br />
-                      বাংলার স্বাদ
+                      RAJSHAHI
                     </div>
                     <div className="art-caption">
                       <span>
@@ -379,7 +394,7 @@ export default function Storefront({
                     </span>
                   ))}
                 </div>
-                <section className="section">
+                <section className="section" id="collections">
                   <div className="section-title">
                     <div>
                       <p className="eyebrow">
@@ -402,7 +417,7 @@ export default function Storefront({
                       className="category-card"
                       href={href("category/jaggery")}
                     >
-                      <img
+                      <EditorialImage key={jaggeryImage} lang={lang}
                         src={jaggeryImage}
                         alt={imageAlt(
                           jaggeryImage,
@@ -429,7 +444,7 @@ export default function Storefront({
                       className="category-card mango"
                       href={href("category/mango")}
                     >
-                      <img
+                      <EditorialImage key={mangoImage} lang={lang}
                         src={mangoImage}
                         alt={imageAlt(
                           mangoImage,
@@ -457,8 +472,11 @@ export default function Storefront({
                       </div>
                     </Link>
                   </div>
+                  <div className="collection-links" aria-label={t("সব সংগ্রহ", "All collections")}>
+                    {data.categories.map((category: any) => <Link key={category.id} href={href("category/"+category.id)}><span>{category[lang]}</span><ArrowUpRight size={18}/></Link>)}
+                  </div>
                 </section>
-                <section className="section">
+                <section className="section pantry-section">
                   <div className="section-title">
                     <div>
                       <p className="eyebrow">
@@ -476,9 +494,16 @@ export default function Storefront({
                       )}
                     </span>
                   </div>
+                  {!products.some((p: any) => isProductPurchaseEligible(p)) && (
+                    <div className="empty" role="status">
+                      <h3>{t("নতুন মৌসুমের অপেক্ষায়", "Waiting for the next harvest")}</h3>
+                      <p>{t("এখন কোনো পণ্য অর্ডার করা যাচ্ছে না। মৌসুমি সংগ্রহের বর্তমান তথ্য দেখতে সব পণ্য দেখুন।", "No products are currently available to order. Browse the collection for current seasonal information.")}</p>
+                      <Link className="underline-link" href={href("shop")}>{t("সংগ্রহ দেখুন", "Browse the collection")} <ArrowRight size={17} /></Link>
+                    </div>
+                  )}
                   <div className="product-grid">
                     {products
-                      .filter((p: any) => p.status === "active")
+                      .filter((p: any) => isProductPurchaseEligible(p))
                       .map((p: any) => (
                         <ProductCard
                           p={p}
@@ -494,9 +519,14 @@ export default function Storefront({
                       ))}
                   </div>
                 </section>
+                {products.some((p: any) => p.featured) && <section className="section featured-edit">
+                  <div><p className="eyebrow">{t("নির্বাচিত সংগ্রহ", "THE FEATURED EDIT")}</p><h2>{t("একটু বেছে, আপনার জন্য।", "A few things to savour.")}</h2><p>{t("সংগ্রহ থেকে বেছে নিন। পণ্যের পাতায় বর্তমান অবস্থা ও প্যাকেটের তথ্য দেখুন।", "Explore the collection. See current availability and package details on each product page.")}</p></div>
+                  <div className="featured-list">{products.filter((p: any) => p.featured).slice(0,4).map((p: any,index: number) => <Link className="featured-pick" key={p.id} href={href("products/"+p.id)}><span className="featured-number">0{index+1}</span><span><strong>{p[lang]}</strong><small>{data.categories.find((c:any)=>c.id===p.category)?.[lang]}</small></span><ArrowUpRight size={20}/></Link>)}</div>
+                </section>}
                 <section className="story">
+                  <HarvestOrnament />
                   <div className="story-image">
-                    <img
+                    <EditorialImage key={jaggeryImage} lang={lang}
                       src={jaggeryImage}
                       alt={imageAlt(
                         jaggeryImage,
@@ -523,7 +553,7 @@ export default function Storefront({
                       )}
                     </h2>
                     <p>
-                      {t(
+                      {content["about_"+lang] || t(
                         "পিঠা, পায়েস কিংবা সকালের রুটি—খেজুরের গুড়ের সাথে জড়িয়ে আছে বাংলার শীতের কত গল্প। সেই পরিচিত স্বাদের জন্যই গ্রাম বাজারের এই আয়োজন।",
                         "Warm pitha, a bowl of payesh, a slow winter morning. Date palm jaggery has a place in so many Bengali memories. Our collection celebrates those familiar flavours.",
                       )}
@@ -549,6 +579,7 @@ export default function Storefront({
                       t("ওজন ও পরিমাণ ঠিক করুন", "Choose weight & quantity"),
                       t("ডেলিভারি তথ্য দিন", "Tell us where"),
                       t("অর্ডার নিশ্চিত করুন", "Confirm your COD order"),
+                      t("পণ্য গ্রহণ করুন", "Receive your delivery"),
                     ].map((x, i) => (
                       <div key={x}>
                         <span>0{i + 1}</span>
@@ -615,6 +646,7 @@ export default function Storefront({
                   <div className="search-field">
                     <Search size={18} />
                     <input
+                      aria-label={t("পণ্য খুঁজুন", "Search products")}
                       placeholder={t(
                         "পণ্য খুঁজুন…",
                         "Find something delicious…",
@@ -624,7 +656,7 @@ export default function Storefront({
                     />
                   </div>
                   <select
-                    aria-label="Category"
+                    aria-label={t("পণ্যের বিভাগ", "Category")}
                     value={
                       slug.startsWith("category/")
                         ? slug.split("/")[1]
@@ -648,7 +680,7 @@ export default function Storefront({
                     ))}
                   </select>
                   <select
-                    aria-label="Sort"
+                    aria-label={t("সাজানোর ক্রম", "Sort")}
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
                   >
@@ -671,28 +703,10 @@ export default function Storefront({
                     {t("পাওয়া যাচ্ছে", "Available")}
                   </label>
                 </div>
+                <div className="catalogue-feedback"><p role="status">{catalogProducts.length} {t("টি পণ্য পাওয়া গেছে", "products found")}</p><button type="button" onClick={() => {setSearch("");setCategory("all");setSort("featured");setAvailable(false);router.push(href("shop"));}}>{t("সব ফিল্টার মুছুন", "Reset filters")}</button></div>
+                {!catalogProducts.length && <div className="empty"><Search size={30}/><h2>{t("এই খোঁজে পণ্য পাওয়া যায়নি", "Nothing in this corner of the pantry")}</h2><p>{t("অন্য নামে খুঁজুন অথবা ফিল্টার মুছে সব পণ্য দেখুন।", "Try another search or reset your filters to explore all products.")}</p></div>}
                 <div className="product-grid">
-                  {products
-                    .filter((p: any) => {
-                      const cat = slug.startsWith("category/")
-                        ? slug.split("/")[1]
-                        : category;
-                      return (
-                        (cat === "all" || p.category === cat) &&
-                        (!available || isProductPurchaseEligible(p)) &&
-                        (p.en + " " + p.bn)
-                          .toLowerCase()
-                          .includes(search.toLowerCase()) &&
-                        (slug !== "wishlist" || wishlist.includes(p.id))
-                      );
-                    })
-                    .sort((a: any, b: any) =>
-                      sort === "low"
-                        ? a.price - b.price
-                        : sort === "high"
-                          ? b.price - a.price
-                          : Number(b.featured) - Number(a.featured),
-                    )
+                  {catalogProducts
                     .map((p: any) => (
                       <ProductCard
                         key={p.id}
@@ -719,7 +733,7 @@ export default function Storefront({
               />
             )}
             {slug === "cart" && (
-              <section className="section narrow">{bag}</section>
+              <section className="section narrow cart-page"><p className="eyebrow">{t("সংগ্রহ থেকে আপনার টেবিলে", "FROM THE PANTRY TO YOUR TABLE")}</p>{bag}</section>
             )}
             {slug === "checkout" && (
               <Checkout
@@ -837,6 +851,7 @@ export default function Storefront({
         )}
       </main>
       <footer>
+        <div className="footer-signature"><p>{t("ঋতু বদলায়। স্বাদ থেকে যায়।", "Seasons change. Some flavours stay.")}</p><Link href={href("shop")}>{t("সংগ্রহে চলুন", "Explore the pantry")} <ArrowUpRight size={24}/></Link></div>
         <div className="footer-top">
           <div>
             <Link className="brand" href={href()}>
@@ -898,28 +913,14 @@ export default function Storefront({
         </div>
       </footer>
       {drawer && (
-        <div className="overlay" onClick={() => setDrawer(false)}>
-          <aside
-            className="drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Shopping bag"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              autoFocus
-              aria-label="Close bag"
-              className="close"
-              onClick={() => setDrawer(false)}
-            >
-              <X />
-            </button>
+        <AccessibleDrawer label={t("কেনাকাটার ব্যাগ", "Shopping bag")} onClose={() => setDrawer(false)}>
+          <aside className="drawer">
+            <p className="eyebrow">{t("আপনার পছন্দের সংগ্রহ", "YOUR LITTLE HARVEST")}</p>
+            <button autoFocus aria-label={t("ব্যাগ বন্ধ করুন", "Close bag")} className="close" data-drawer-close><X /></button>
             {bag}
-            <Link className="underline-link" href={href("cart")}>
-              {t("ব্যাগের পাতা দেখুন", "View full bag")}
-            </Link>
+            <Link className="underline-link" href={href("cart")} onClick={() => setDrawer(false)}>{t("ব্যাগের পাতা দেখুন", "View full bag")}</Link>
           </aside>
-        </div>
+        </AccessibleDrawer>
       )}
       {toast && (
         <div className="toast" role="status">

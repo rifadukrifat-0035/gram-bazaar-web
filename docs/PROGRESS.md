@@ -2,6 +2,52 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R4 premium editorial milestone — 2026-11-05
+
+Implemented R4A–F on `feat/r4-rajshahi-harvest-editorial`, based on merged R3
+`a181484412be226b3983ef35246fed0730790ff2`. The root storefront and business
+workspace now share the Rajshahi Harvest Editorial presentation, local licensed
+brand fonts, responsive media framing, restrained motion and accessible drawer
+behavior. CMS imagery, gallery persistence, commerce APIs and business rules
+remain authoritative and unchanged.
+
+Package delivery: A foundations/motion; B homepage/story/collections/navigation;
+C catalogue/cards/product/gallery; D bag/checkout/customer/support pages;
+E role-aware admin/product/media/CMS/business workspace; F local fonts,
+cross-page integration, two internal review/fix passes and final audit.
+See [R4_REVIEW.md](R4_REVIEW.md) for defects, corrections, browser scope and
+limitations; [r4-evidence](r4-evidence/README.md) holds representative actual
+before/after captures and measured resource evidence.
+
+| Final quality gate | Actual result after the last R4 correction |
+| --- | --- |
+| `npm test` | 52 passed; 0 failed/skipped |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build` | Passed; Next.js 16.4.3 |
+| `CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e` | 58 passed; 0 failed; six intentional width/project skips; 3.6 minutes; no retries |
+| `git diff --check` | Passed |
+
+Each browser project passed 29 cases. All six requested widths executed in both
+languages; skips only prevent duplicate width allocation to the other input
+project. Measured cold local Bengali samples: 200,233 encoded script bytes,
+286,432 font bytes, zero external font requests and zero running animations with
+reduced motion. Short observed layout-shift samples were 0.001032 desktop and
+0 mobile; these are not field Core Web Vitals or Lighthouse results.
+
+All mutating checks ran on isolated disposable PGlite. No production Supabase,
+real customer data or production setup was used. Existing source API/schema,
+authentication, stock/order/payment rules, dependencies, hosting-preview/ and
+design-studies/ were not modified. No merge, deployment or production migration.
+
+This is ready only for independent review after the final gates recorded above;
+it does not complete production acceptance or R5/R6. Earlier sections below
+remain historical records. R3 supersedes older gallery/CMS deferrals; R4 supersedes
+the earlier self-hosted-font and visual-review deferrals only. Production auth,
+provider integration, real photography, approved legal/policy content, full
+cross-browser/assistive-technology/field performance, PostgreSQL stress/restore,
+privacy/security and the original remaining roadmap retain their scope.
+
 ## Final R3A–F integrated verification
 
 The requested functional R3 workflow is implemented and verified in isolated

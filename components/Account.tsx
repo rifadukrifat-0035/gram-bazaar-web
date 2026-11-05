@@ -38,7 +38,8 @@ export default function Account({
         .catch((e) => setError(e.message));
   }, [user]);
   return (
-    <section className="section narrow">
+    <section className="section narrow account-page">
+      <p className="eyebrow">{t("আপনার নিজস্ব জায়গা", "YOUR PLACE AT THE TABLE")}</p>
       <h1>
         {user
           ? t("স্বাগতম, ", "Welcome, ") + user.name
@@ -172,7 +173,7 @@ export default function Account({
           </Link>
         </>
       )}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="status">{error}</p>}
     </section>
   );
 }

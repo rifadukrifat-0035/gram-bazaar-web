@@ -1,0 +1,38 @@
+[
+  {
+    "surface": "body",
+    "foreground": "#20342c",
+    "background": "#f8f4e9",
+    "ratio": 12.03
+  },
+  {
+    "surface": "muted body",
+    "foreground": "#58665b",
+    "background": "#f8f4e9",
+    "ratio": 5.51
+  },
+  {
+    "surface": "button",
+    "foreground": "#ffffff",
+    "background": "#254f3c",
+    "ratio": 9.28
+  },
+  {
+    "surface": "dark section",
+    "foreground": "#e5dcc1",
+    "background": "#183a2b",
+    "ratio": 9.14
+  },
+  {
+    "surface": "focus/eyebrow",
+    "foreground": "#845023",
+    "background": "#fffcf5",
+    "ratio": 6.5
+  },
+  {
+    "surface": "admin navigation",
+    "foreground": "#d0ddcd",
+    "background": "#183a2b",
+    "ratio": 8.88
+  }
+]

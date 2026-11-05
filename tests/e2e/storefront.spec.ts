@@ -18,7 +18,7 @@ test("English storefront, weight selection and cart survive language switch", as
   await page.getByRole("button", { name: "Increase quantity" }).click();
   await page.getByRole("button", { name: "Add to bag", exact: true }).click();
   await page.getByRole("link", { name: "বাংলা", exact: true }).click();
-  await page.getByRole("button", { name: "Open shopping bag" }).click();
+  await page.getByRole("button", { name: "ব্যাগ খুলুন" }).click();
   await expect(page.getByRole("dialog")).toContainText("৳1,000");
 });
 test("guest COD checkout produces a private order reference", async ({
@@ -137,7 +137,7 @@ test("Bengali catalogue navigation and browser-local wishlist persistence work",
   await page.goto("/bn/shop");
   const patali = page.locator("article.product").filter({ hasText: "পাটালি খেজুরের গুড়" });
   await expect(patali).toBeVisible();
-  await patali.getByRole("button", { name: "Wishlist" }).click();
+  await patali.getByRole("button", { name: "পছন্দের তালিকা" }).click();
   await page.goto("/bn/wishlist");
   await expect(page.getByRole("heading", { name: "পছন্দের পণ্য" })).toBeVisible();
   await expect(
@@ -147,7 +147,7 @@ test("Bengali catalogue navigation and browser-local wishlist persistence work",
   await expect(
     page.locator("article.product").filter({ hasText: "পাটালি খেজুরের গুড়" }),
   ).toBeVisible();
-  await page.locator("article.product").getByRole("button", { name: "Wishlist" }).click();
+  await page.locator("article.product").getByRole("button", { name: "পছন্দের তালিকা" }).click();
   await expect(page.locator("article.product")).toHaveCount(0);
 });
 
@@ -180,7 +180,7 @@ test("Bengali guest COD checkout creates a private test order", async ({ page })
   const consent = page.getByRole("button", { name: "না", exact: true });
   if (await consent.count()) await consent.click();
   await page.getByRole("button", { name: "ব্যাগে যোগ করুন", exact: true }).click();
-  await page.getByRole("button", { name: "Open shopping bag" }).click();
+  await page.getByRole("button", { name: "ব্যাগ খুলুন" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "অর্ডার করুন" }).click();
   await page.getByLabel("পূর্ণ নাম").fill("স্বয়ংক্রিয় পরীক্ষা");
   await page.getByLabel("মোবাইল নম্বর").fill("01700000000");

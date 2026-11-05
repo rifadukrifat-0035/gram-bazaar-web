@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { randomId } from "@/lib/browser-id";
@@ -42,6 +42,8 @@ export default function Checkout({
   lang,
   onDone,
 }: CheckoutProps) {
+  const confirmationHeading = useRef<HTMLHeadingElement>(null);
+  const [copyMessage, setCopyMessage] = useState("");
   const [form, setForm] = useState<CheckoutForm>({
       name: "",
       phone: "",
@@ -87,6 +89,11 @@ export default function Checkout({
   useEffect(() => {
     sessionStorage.setItem("gram-checkout", JSON.stringify({ form, method }));
   }, [form, method]);
+  useEffect(() => {
+    if (!result) return;
+    confirmationHeading.current?.focus({ preventScroll: true });
+    confirmationHeading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [result]);
   const grams = lines.reduce(
     (s: number, i: any) => s + i.weight * i.quantity,
     0,
@@ -131,7 +138,7 @@ export default function Checkout({
         <p className="eyebrow">
           {t("পরীক্ষামূলক অর্ডার গ্রহণ করা হয়েছে", "TEST ORDER RECEIVED")}
         </p>
-        <h1>{t("ধন্যবাদ!", "Thank you!")}</h1>
+        <h1 ref={confirmationHeading} tabIndex={-1}>{t("ধন্যবাদ!", "Thank you!")}</h1>
         <h2>{result.id}</h2><Link className="underline-link" href={"/"+lang+"/tracking"}>{t("অর্ডারের অগ্রগতি দেখুন","Track this order")} →</Link>
         <p>
           {t(
@@ -139,16 +146,18 @@ export default function Checkout({
             "Save this private tracking code to view your order.",
           )}
         </p>
-        <code className="token">{result.token}</code>
+        <code className="token" tabIndex={0}>{result.token}</code>
         <p>{money(result.total)} · COD</p>
         <button
           className="button"
-          onClick={() =>
-            navigator.clipboard.writeText(result.id + "\n" + result.token)
-          }
+          onClick={async () => {
+            try { await navigator.clipboard.writeText(result.id + "\n" + result.token); setCopyMessage(t("অর্ডার নম্বর ও কোড কপি হয়েছে।", "Reference and private code copied.")); }
+            catch { setCopyMessage(t("কপি করা যায়নি। কোড নির্বাচন করে কপি করুন।", "Copy unavailable. Select and copy the private code.")); }
+          }}
         >
           {t("কোড কপি করুন", "Copy reference & code")}
         </button>
+        <p role="status">{copyMessage}</p>
       </section>
     );
   if (!lines.length)
@@ -169,7 +178,8 @@ export default function Checkout({
     notes: t("ডেলিভারি নির্দেশনা (ঐচ্ছিক)", "Delivery instructions (optional)"),
   };
   return (
-    <section className="section">
+    <section className="section checkout-page">
+      <ol className="checkout-progress" aria-label={t("অর্ডারের ধাপ", "Checkout progress")}><li>{t("১. ব্যাগ", "1. Bag")}</li><li aria-current="step">{t("২. ডেলিভারি", "2. Delivery")}</li><li>{t("৩. নিশ্চিতকরণ", "3. Confirmation")}</li></ol>
       <p className="eyebrow">
         {t("ব্যাগ → ডেলিভারি → নিশ্চিতকরণ", "BAG → DELIVERY → CONFIRMATION")}
       </p>

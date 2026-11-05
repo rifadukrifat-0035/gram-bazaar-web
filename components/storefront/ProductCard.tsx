@@ -2,17 +2,13 @@
 
 import { productImageLabel } from "@/lib/product-image";
 
-import { useState } from "react";
+import EditorialImage from "../presentation/EditorialImage";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart, Plus } from "lucide-react";
 import { isProductPurchaseEligible } from "../storefront-types";
 import { money } from "@/lib/format";
-import type {
-  Href,
-  Language,
-  Product,
-  Translator,
-} from "../types/storefront";
+import type { Href, Language, Product, Translator } from "../types/storefront";
 
 interface ProductCardProps {
   p: Product;
@@ -35,29 +31,41 @@ export default function ProductCard({
   onWish,
   onAdd,
 }: ProductCardProps) {
+  const [added, setAdded] = useState(false);
+  useEffect(() => {
+    if (!added) return;
+    const timer = setTimeout(() => setAdded(false), 1600);
+    return () => clearTimeout(timer);
+  }, [added]);
   const [weight, setWeight] = useState(p.weights[0]);
   const live = isProductPurchaseEligible(p, weight);
   return (
     <article className="product">
       <div className="product-visual">
         <Link href={href("products/" + p.id)}>
-          <img src={p.image} alt={p[lang]} loading="lazy" />
+          <EditorialImage
+            key={p.image}
+            src={p.image}
+            alt={p[lang]}
+            lang={lang}
+          />
         </Link>
         <span className={"badge " + (!live ? "muted" : "")}>
           {live
             ? t("এখন পাওয়া যাচ্ছে", "Available now")
-            : t("মৌসুমের অপেক্ষায়", "Awaiting the season")}
+            : p.status === "active"
+              ? t("স্টক শেষ", "Out of stock")
+              : t("মৌসুমের অপেক্ষায়", "Awaiting the season")}
         </span>
         <button
           className={"heart " + (wished ? "selected" : "")}
-          aria-label="Wishlist"
+          aria-label={t("পছন্দের তালিকা", "Wishlist")}
+          aria-pressed={wished}
           onClick={() => onWish(p.id)}
         >
-          <Heart size={17} />
+          <Heart size={17} fill={wished ? "currentColor" : "none"} />
         </button>
-        <small>
-          {productImageLabel(p.image, lang)}
-        </small>
+        <small>{productImageLabel(p.image, lang)}</small>
       </div>
       <div className="product-body">
         <p className="eyebrow">
@@ -66,12 +74,15 @@ export default function ProductCard({
         <Link href={href("products/" + p.id)}>
           <h3>{p[lang]}</h3>
         </Link>
+        <p className="product-description">
+          {p[lang === "bn" ? "description_bn" : "description_en"]}
+        </p>
         <div className="price-row">
           <strong>
             {money(p.price)} <small>/ {t("কেজি", "kg")}</small>
           </strong>
           <select
-            aria-label="Package weight"
+            aria-label={t("প্যাকেটের ওজন", "Package weight")}
             value={weight}
             onChange={(e) => setWeight(+e.target.value)}
           >
@@ -85,10 +96,15 @@ export default function ProductCard({
         <button
           className="add"
           disabled={!live}
-          onClick={() => onAdd(p, weight)}
+          onClick={() => {
+            onAdd(p, weight);
+            setAdded(true);
+          }}
         >
           {live
-            ? t("ব্যাগে যোগ করুন", "Add to bag")
+            ? added
+              ? t("ব্যাগে যোগ হয়েছে", "Added to bag")
+              : t("ব্যাগে যোগ করুন", "Add to bag")
             : t("এখন পাওয়া যাচ্ছে না", "Currently unavailable")}
           <Plus size={17} />
         </button>

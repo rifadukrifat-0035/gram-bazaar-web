@@ -134,7 +134,8 @@ export default function Admin() {
     URL.revokeObjectURL(a.href);
   }
   return (
-    <div className="admin-shell">
+    <div className="admin-shell" lang="en">
+      <a className="skip-link" href="#workspace-content">Skip to workspace</a>
       <AdminSidebar
         tabs={tabs}
         view={view}
@@ -159,7 +160,7 @@ export default function Admin() {
             {user.name} · {user.role}
           </span>
         </div>
-        <section className="admin-main">
+        <main className="admin-main" id="workspace-content" tabIndex={-1}>
           <div className="section-title">
             <div>
               <p className="eyebrow">GRAM BAZAAR · ASIA / DHAKA</p>
@@ -174,6 +175,7 @@ export default function Admin() {
             </div>
             {view === "Overview" && (
               <select
+                aria-label="Reporting period"
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
               >
@@ -223,11 +225,13 @@ export default function Admin() {
             <>
               <div className="filters">
                 <input
+                  aria-label="Search orders"
                   placeholder="Search reference, customer or phone"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 <select
+                  aria-label="Filter orders by status"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 >
@@ -967,7 +971,7 @@ export default function Admin() {
               </div>
             </>
           )}
-        </section>
+        </main>
       </div>
     </div>
   );
