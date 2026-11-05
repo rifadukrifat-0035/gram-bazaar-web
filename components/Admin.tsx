@@ -7,6 +7,7 @@ import {
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
 import { OverviewSection } from "./admin/OverviewSection";
+import ContentSettingsForm from "./admin/ContentSettingsForm";
 import ProductImageEditor from "./admin/ProductImageEditor";
 import AdminLogin from "./admin/AdminLogin";
 import AdminSidebar from "./admin/AdminSidebar";
@@ -923,27 +924,8 @@ export default function Admin() {
                 </div>
                 <button className="button">Save delivery settings</button>
               </form>
-              <form
-                className="panel"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await save("admin/settings", {
-                    key: "content",
-                    value: Object.fromEntries(new FormData(e.currentTarget)),
-                  });
-                }}
-              >
-                <h2>Storefront content & translations</h2>
-                <div className="form-grid">
-                  {Object.entries(catalog.content).map(([k, v]: any) => (
-                    <label key={k}>
-                      {k.replaceAll("_", " ")}
-                      <textarea name={k} defaultValue={v} />
-                    </label>
-                  ))}
-                </div>
-                <button className="button">Save website content</button>
-              </form>
+              <ContentSettingsForm initialContent={catalog.content}
+                onSave={(value) => save("admin/settings", { key: "content", value })} />
               <div className="panel">
                 <h2>Integrations</h2>
                 <p>

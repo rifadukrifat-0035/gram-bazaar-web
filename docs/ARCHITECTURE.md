@@ -12,6 +12,8 @@ Next.js App Router + React + TypeScript. CSS uses a compact custom component sys
 - `lib/format.ts`: pure presentation formatting helpers; `components/client.ts` re-exports `money()` for compatibility.
 - `components/Product.tsx`, `components/Checkout.tsx`, `components/Tracking.tsx`, `components/Account.tsx`: focused storefront workflows.
 - `components/Admin.tsx`: authenticated business workspace orchestration, data loading and mutation state.
+- `components/admin/ContentSettingsForm.tsx`: full-record CMS draft and explicit saves; three guided image fields reuse ProductImageEditor/MediaLibrary with stable upload callbacks.
+- `lib/content-images.ts`: known CMS image fields and changed-reference validation shared by client and settings API.
 - `components/admin/MediaLibrary.tsx`: reusable owner/admin inline media picker with bounded pagination; selection never persists product data.
 - `components/admin/ProductImageEditor.tsx`: draft reference, upload, actual preview and optional media reuse; Admin owns product saves.
 - `lib/media-list.ts`: primary-key keyset metadata listing without blob transfer or schema changes; API handler enforces owner/admin access.
@@ -76,3 +78,9 @@ This is a basic custom authentication implementation, not a replacement for a re
 Amounts are integer poisha. Revenue counts product subtotals of delivered orders. Pending COD excludes cancelled/returned/refunded orders. Settled COD is the total of orders with settlement recorded. Product margin is delivered product revenue minus snapshotted cost; it excludes delivery cost, overhead and taxes. It is explicitly not audited profit. Reporting timestamps use Asia/Dhaka; storage uses timezone-aware PostgreSQL timestamps.
 
 Analytics counts events after opt-in. Sessions are per browser tab, not verified people; daily distinct sessions summed are not a deduplicated 30-day visitor total. No active-user claim is made. Full source/device/cohort reporting remains future work.
+
+## R3 gallery boundary
+
+R3B/R3C add no schema or product contract change. Products still have one primary
+image. Durable multi-image galleries remain incomplete and require approval of
+the additive storage/API design in [R3D_GALLERY_PROPOSAL.md](R3D_GALLERY_PROPOSAL.md).

@@ -1,4 +1,5 @@
 "use client";
+import { imageProvenance, productImageLabel } from "@/lib/product-image";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -127,21 +128,9 @@ export default function Storefront({
   const heroImage = content.hero_image || "/patali-demo.webp";
   const jaggeryImage = content.story_image || "/liquid-demo.webp";
   const mangoImage = content.mango_image || "/mango-demo.webp";
-  const knownDemoImages = new Set([
-    "/patali-demo.webp",
-    "/liquid-demo.webp",
-    "/granulated-demo.webp",
-    "/chocolate-demo.webp",
-    "/mango-demo.webp",
-  ]);
-  const isKnownDemoImage = (image: string) =>
-    knownDemoImages.has(image.split("?")[0]);
   const isDemoImage = (image: string, configured: unknown) =>
-    !configured || isKnownDemoImage(image);
-  const imageLabel = (image: string, configured: unknown) =>
-    isDemoImage(image, configured)
-      ? t("নমুনা চিত্র", "DEMO IMAGE")
-      : t("কনটেন্ট চিত্র", "CONTENT IMAGE");
+    !configured || imageProvenance(image) === "demo";
+  const imageLabel = (image: string) => productImageLabel(image, lang);
   const imageAlt = (
     image: string,
     configured: unknown,
@@ -372,7 +361,7 @@ export default function Storefront({
                         01 / {t("পাটালি খেজুরের গুড়", "PATALI JAGGERY")}
                       </span>
                       <span>
-                        {imageLabel(heroImage, content.hero_image)}
+                        {imageLabel(heroImage)}
                       </span>
                     </div>
                   </div>
@@ -425,7 +414,7 @@ export default function Storefront({
                         )}
                       />
                       <small className="category-media-note">
-                        {imageLabel(jaggeryImage, content.story_image)}
+                        {imageLabel(jaggeryImage)}
                       </small>
                       <div>
                         <p>{t("শীতের সংগ্রহ", "THE WINTER COLLECTION")}</p>
@@ -452,7 +441,7 @@ export default function Storefront({
                         )}
                       />
                       <small className="category-media-note">
-                        {imageLabel(mangoImage, content.mango_image)}
+                        {imageLabel(mangoImage)}
                       </small>
                       <div>
                         <p>

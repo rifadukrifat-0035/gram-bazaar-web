@@ -2090,3 +2090,6 @@ td small {
 .media-library-item button { display: block; width: 100%; margin-top: var(--space-2); min-height: 44px; }
 .media-library nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-4); }
 .media-library nav button { min-height: 44px; }
+
+.cms-images { display: grid; gap: var(--space-6); margin-block: var(--space-6); }
+.cms-image-field { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); }

@@ -1,3 +1,4 @@
+import { invalidChangedContentImage } from "@/lib/content-images";
 import { listMedia } from "@/lib/media-list";
 import { trafficSummary } from "@/lib/metrics";
 import { getCatalog } from "@/lib/catalog";
@@ -469,6 +470,11 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
               .parse(b.value)
           : z.record(z.string().max(50), z.string().max(5000)).parse(b.value);
       await transaction(async (db) => {
+        if (key === "content") {
+          const previous = (await db.query("SELECT value FROM settings WHERE key='content' FOR UPDATE")).rows[0]?.value ?? {};
+          if (invalidChangedContentImage(value as Record<string, string>, previous))
+            throw new Error("Changed image fields require a valid public path or HTTPS URL");
+        }
         await db.query("UPDATE settings SET value=$1 WHERE key=$2", [
           JSON.stringify(value),
           key,

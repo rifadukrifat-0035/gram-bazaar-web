@@ -2,6 +2,62 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R3B + R3C consolidated audit
+
+Final integrated run on the implementation code: **all mandatory gates passed**.
+
+| Command | Actual result |
+| --- | --- |
+| `npm test` | 40 passed, 0 failed/skipped |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build` | Passed; Next.js 16.4.3 |
+| `CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e` | 32 passed, 0 failed/skipped; desktop Chromium and mobile Pixel 7; 58.2s |
+| `git diff --check e26ae5a5670b79c9b342b640998c35f4c5bd2f58 HEAD` | Passed |
+
+The consolidated audit passed on its first full run; focused runs previously
+caught and fixed query typing and test-selector issues described below. R3C also
+needed an explicit type narrowing for the existing shipping/content union.
+R3B's first focused browser run had 4 passes / 2 selector failures; the rerun
+passed all 6. R3C's first focused browser run had 2 wrapped-label selector
+timeouts; its rerun passed both. No failing assertions were disabled. The existing
+CMS regression assertion was scoped to its original success message because
+image previews now add their own live status regions.
+
+All database mutations used newly allocated temporary PGlite directories; browser
+servers reject production database URLs and delete their own disposable data on
+exit. No production credentials were present/required. The normal execution
+permission flow was used for cloud sandbox subprocess/local browser limitations;
+network policy, CA verification and permissions were not weakened.
+
+Coverage includes authorization, byte metadata/pagination, no-blob responses,
+copy/select/save/reload, delayed/broken previews, failed upload/reference safety,
+CMS full-record preservation and failure recovery, translated storefront images,
+keyboard/320/360/390px preview framing, reduced-motion CMS rendering, and existing
+cart, checkout, customer, order and inventory regressions. This is not a full
+WCAG/screen-reader, PostgreSQL, production load or image-processing audit.
+
+## R3C guided CMS image management
+
+- [x] Hero, mango collection and story image editors reuse saved-reference,
+  upload, library selection, loading/success/failure and preview controls.
+- [x] Full JSON content draft preserves unrelated and unknown keys. Explicit
+  unsaved state, save/retry and reload semantics; upload/select alone never save.
+- [x] Newly changed unsafe image references rejected on client and server;
+  unchanged legacy values remain compatible. Existing image paths remain
+  authoritative. Storefront uses shared conservative bilingual provenance.
+- [x] Focused tests: 40 unit/API tests and 2 desktop/mobile CMS cases passed,
+  plus typecheck, lint and production build. An initial wrapped-textarea label
+  selector timeout was corrected by selecting the textbox's accessible name.
+- [ ] Durable multi-image product galleries: **INCOMPLETE**. A schema/product
+  API extension requires approval; [R3D_GALLERY_PROPOSAL.md](R3D_GALLERY_PROPOSAL.md)
+  specifies the bounded additive design, precise files, tests and rollback.
+
+R3 is not entirely complete. Galleries, production image processing and remaining
+original requirements are not waived. R4 remains the complete premium Concept A
+experience; R5/R6 retain advanced commerce, integrations, automation, security,
+performance, PostgreSQL/concurrency, SEO, CI/CD, deployment and final README work.
+
 ## R3B secure admin media library
 
 - [x] Owner/admin metadata listing with server-side role checks, bounded

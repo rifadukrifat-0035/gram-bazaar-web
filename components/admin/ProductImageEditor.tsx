@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import MediaLibrary from "./MediaLibrary";
 import { api } from "../client";
 import { validImageReference } from "@/lib/product-image";
 
-function Preview({ src }: { src: string }) {
+function Preview({ src, alt }: { src: string; alt: string }) {
   const [state, setState] = useState("loading");
   return (
     <div className="product-image-preview">
       <img
         src={src}
         aria-busy={state === "loading"}
-        alt="Product image preview"
+        alt={alt}
         referrerPolicy="no-referrer"
         onLoad={(e) =>
           setState(e.currentTarget.naturalWidth > 0 ? "loaded" : "error")
@@ -35,12 +35,25 @@ export default function ProductImageEditor({
   onChange,
   onBusyChange,
   canBrowse = false,
+  name = "image",
+  label = "Image path or HTTPS URL",
+  previewAlt = "Product image preview",
+  saveTarget = "the product",
+  required = true,
+  uploadLabel = "Upload product photograph (PNG/JPEG/WebP, max 2 MB)",
 }: {
+  uploadLabel?: string;
+  name?: string;
+  label?: string;
+  previewAlt?: string;
+  saveTarget?: "the product" | "website content";
+  required?: boolean;
   canBrowse?: boolean;
   value: string;
   onChange: (value: string) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const helpId = useId();
   const [libraryOpen, setLibraryOpen] = useState(false);
   const libraryButton = useRef<HTMLButtonElement>(null);
   const [local, setLocal] = useState("");
@@ -64,26 +77,26 @@ export default function ProductImageEditor({
   return (
     <div className="product-image-editor">
       <label>
-        Image path or HTTPS URL
+        {label}
         <input
-          name="image"
+          name={name}
           value={value}
-          required
+          required={required}
           disabled={busy}
-          aria-describedby="product-image-help"
+          aria-describedby={helpId}
           onChange={(e) => {
             onChange(e.target.value);
             setMessage("");
           }}
         />
       </label>
-      <p id="product-image-help" className="subtle">
-        Use a public path or HTTPS image URL. Save the product to persist the
-        image reference. Previewing or uploading alone does not save the
-        product.
+      <p id={helpId} className="subtle">
+        Use a public path or HTTPS image URL. Save {saveTarget} to persist the
+        image reference. Previewing or uploading alone does not persist this
+        reference.
       </p>
       {src ? (
-        <Preview key={src} src={src} />
+        <Preview key={src} src={src} alt={previewAlt} />
       ) : (
         <p role="status">
           {value
@@ -92,7 +105,7 @@ export default function ProductImageEditor({
         </p>
       )}
       <label>
-        Upload product photograph (PNG/JPEG/WebP, max 2 MB)
+        {uploadLabel}
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp"
@@ -129,7 +142,7 @@ export default function ProductImageEditor({
               if (!/^\/api\/media\/[^/?#]+$/.test(result.url))
                 throw new Error("Invalid media response");
               onChange(result.url);
-              setMessage("Photo uploaded. Save the product to apply it.");
+              setMessage(`Photo uploaded. Save ${saveTarget} to apply it.`);
             } catch {
               if (id === request.current)
                 setMessage(
@@ -160,7 +173,7 @@ export default function ProductImageEditor({
             <MediaLibrary
               onSelect={(url) => {
                 onChange(url);
-                setMessage("Image selected. Save the product to apply it.");
+                setMessage(`Image selected. Save ${saveTarget} to apply it.`);
                 setLibraryOpen(false);
                 libraryButton.current?.focus();
               }}

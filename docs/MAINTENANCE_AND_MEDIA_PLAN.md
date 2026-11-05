@@ -1,5 +1,48 @@
 # Maintenance, Media, Creative UI, and README Plan
 
+## R3C guided CMS imagery (current)
+
+Settings → Storefront content & translations now has dedicated Hero image,
+Mango collection image and Story image sections for `hero_image`, `mango_image`
+and `story_image`. Each reuses the R3A preview/upload controller and R3B library:
+edit a public/HTTPS reference, upload PNG/JPEG/WebP, or choose existing media,
+then inspect decoded preview feedback and explicitly **Save website content**.
+The form displays unsaved status, blocks saves during uploads, preserves drafts
+after failed saves, and retains edits made during an in-flight save. References
+are never replaced by demo imagery merely because loading fails. Empty/missing
+legacy settings retain the existing storefront fallback behavior.
+
+`ContentSettingsForm` owns a complete copied draft of the existing JSON record,
+including unknown content keys. All non-image fields stay editable. Saving sends
+the full record through the existing settings contract; selecting/uploading alone
+never persists it. Reload obtains the saved record. Existing announcement, hero
+copy, translations, contact and footer keys are not dropped by the UI. Concurrent
+editors still use the existing last-writer-wins whole-record contract; optimistic
+concurrency is not implemented.
+
+Shared `lib/content-images.ts` validates newly changed image keys in both the UI
+and settings handler. The server reads the prior content under the existing
+transaction/row lock, rejects unsafe changed references with 400, and writes no
+partial data on rejection. Unchanged legacy references remain valid for unrelated
+text edits. No server fetch or image proxy is introduced. HTTPS URL previews run
+in the browser with no referrer. Syntax checks cannot guarantee that a URL serves
+a safe/available raster; the browser reports loading failures. Owner/admin roles
+remain required. The public storefront now reuses R3A conservative bilingual
+labels for hero and collection imagery too.
+
+**Durable multi-image galleries: INCOMPLETE.** The current product schema/API has
+one image reference. A durable ordered gallery requires explicit approval for an
+additive storage/API change. See [R3D gallery proposal](R3D_GALLERY_PROPOSAL.md)
+for fields, API behavior, affected files, migration/rollback, role decisions and
+acceptance tests. Nothing is encoded in unrelated CMS keys or browser-only state.
+No migrations were executed or added in R3B/R3C.
+
+Remaining media concerns: database base64 growth, full decoding/re-encoding,
+responsive delivery/optimization, URL availability and production privacy policy,
+PostgreSQL integration/performance at scale, concurrent CMS edits, and owner
+approval of real imagery. No deletions, reference lifecycle, storage provider,
+or paid service was introduced. The original feature vision remains unchanged.
+
 ## R3B implementation (current)
 
 `GET /api/admin/media?limit=12&before=<last-id>` is an additive metadata-only
