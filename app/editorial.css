@@ -53,3 +53,108 @@ input:focus, textarea:focus, select:focus { border-color: var(--color-brand); }
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 @media print { body { background: #fff; } .skip-link { display: none; } }
+
+/* R4B — the harvest journal: framed imagery, dark storytelling and botanical linework. */
+.announcement { background: var(--color-brand-strong); padding-inline: var(--page-gutter); min-height: 34px; align-items: center; }
+header { padding-inline: var(--page-gutter); height: 88px; gap: 28px; background: #f8f4e9f5; backdrop-filter: blur(12px); }
+header nav { gap: 22px; font-size: 12px; }
+header nav a { padding-block: 12px; border-bottom: 1px solid transparent; }
+header nav a:hover, header nav a:focus-visible { border-bottom-color: var(--color-accent); }
+.nav-actions { margin-left: auto; gap: 12px; }
+.nav-actions > a, .nav-actions > button { min-width: 40px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+header .mobile { display: none !important; }
+.demo-strip { font-size: 10px; background: #ece4d2; color: #665333; padding: 8px var(--page-gutter); }
+.hero { position: relative; isolation: isolate; padding: 48px var(--page-gutter) 64px; gap: clamp(28px,5vw,88px); align-items: center; min-height: 700px; background: radial-gradient(ellipse at 88% 8%,#e8d8ad88,transparent 53%); }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 10px; background: repeating-linear-gradient(90deg,#b493582b 0 1px,transparent 1px 12px); z-index: -1; }
+.hero-copy { padding: 24px 0; position: relative; z-index: 1; min-width: 0; }
+.hero h1 { font-size: clamp(3rem,5.7vw,6rem); line-height: 1.04; margin: 30px 0; }
+.hero h1 span { overflow-wrap: anywhere; }
+.hero h1 span:last-child { color: var(--color-accent); }
+.hero .lead { max-width: 39ch; color: var(--color-ink-muted); font-size: 16px; }
+.hero-buttons { flex-wrap: wrap; gap: 24px; margin-block: 30px; }
+.hero-notes { border-top: 1px solid var(--color-border); padding-top: 20px; gap: 22px; flex-wrap: wrap; }
+.hero-art { position: relative; margin: 0; padding: 12px 12px 48px; border: 1px solid #d2c29e; border-radius: var(--radius-editorial); background: var(--color-surface); box-shadow: 16px 20px 0 #ddd0ad66, var(--shadow-editorial); transform: rotate(-1.5deg); min-width: 0; }
+.hero-art > img { width: 100%; height: auto; min-height: 300px; max-height: 610px; aspect-ratio: 1; object-fit: cover; border-radius: 20px 2px 2px; animation: none; }
+.hero-edition { color: var(--color-accent); padding: 4px 4px 14px; letter-spacing: .15em; font-size: 10px; }
+.art-caption { inset: auto 22px 16px; color: var(--color-ink); background: transparent; text-shadow: none; }
+.round-label { right: -16px; top: 68px; width: 108px; height: 108px; background: var(--color-brand-strong); color: #f6e7c1; border: 1px solid #d4bb80; box-shadow: 0 0 0 5px var(--color-surface); }
+.round-label b { color: #f6e7c1; }
+.harvest-ornament { position: absolute; width: 240px; max-height: 300px; color: #947243; opacity: .14; right: 42%; top: 4%; pointer-events: none; z-index: -1; }
+.trust-strip { background: var(--color-brand-strong); color: #f2ecd8; padding: 24px var(--page-gutter); border: 0; gap: 20px; }
+.trust-strip span { color: inherit; font-size: 12px; border-color: #c8d2c533; }
+.category-card { isolation: isolate; min-height: 330px; border-radius: 12px; box-shadow: var(--shadow-editorial); }
+.category-card > img { width: 58%; opacity: .94; }
+.category-card > div { position: relative; z-index: 2; width: 65%; padding: 36px; background: linear-gradient(90deg,#eee6d4f5 70%,transparent); }
+.category-card.mango > div { background: linear-gradient(90deg,#e6eadbf5 70%,transparent); }
+.category-card h3 { font: 400 clamp(1.8rem,3vw,3.1rem)/1.2 "Libre Caslon Display", "Hind Siliguri", serif; }
+html[lang="bn"] .category-card h3 { font-family: "Hind Siliguri",sans-serif; line-height: 1.55; }
+.category-media-note { z-index: 3; background: var(--color-surface); border-radius: 3px; padding: 4px 7px; }
+.collection-links { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 28px; }
+.collection-links a { display: inline-flex; align-items: center; gap: 24px; border-bottom: 1px solid var(--color-border); padding: 12px 2px; min-height: 44px; }
+.pantry-section { background: #eee9db66; }
+.story { position: relative; isolation: isolate; overflow: hidden; background: var(--color-brand-strong); color: #f8f1db; padding: var(--section-space) var(--page-gutter); gap: clamp(32px,6vw,100px); }
+.story .harvest-ornament { color: #d3c096; opacity: .16; right: -20px; top: 20px; width: 300px; }
+.story .eyebrow, .story .lead, .story p, .story a { color: #e5dcc1; }
+.story h2 { font-size: clamp(2.5rem,4.5vw,4.8rem); color: #fff9e9; }
+.story-image { border-radius: 40% 4px 4px; background: #e9ddbd; padding: 12px; transform: rotate(-2deg); }
+.story-image > img { object-fit: cover; aspect-ratio: 1.1; border-radius: 38% 2px 2px; }
+.steps { grid-template-columns: repeat(5,minmax(0,1fr)); counter-reset: step; gap: 24px; }
+.steps > div { padding: 22px 0; border-top: 1px solid #acb39d; }
+.steps span { font-family: "Libre Caslon Display",serif; color: var(--color-accent); font-size: 40px; }
+.reviews { border-block: 1px solid var(--color-border); background: #e7eadd; }
+.reviews blockquote { border-inline-start: 2px solid var(--color-accent); margin-inline: 0; padding: 12px 24px; }
+.faq { background: var(--color-surface); }
+.faq summary { min-height: 58px; padding-block: 18px; cursor: pointer; }
+.faq details[open] { background: #efe8d8; border-radius: 6px; padding-inline: 18px; }
+footer { padding: 0 var(--page-gutter); background: #173a2d; position: relative; }
+.footer-signature { padding: 48px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid #e8e1ca33; }
+.footer-signature p { font: 400 clamp(2rem,3.4vw,3.6rem)/1.25 "Libre Caslon Display","Hind Siliguri",serif; max-width: 25ch; color: #f7edcf; margin: 0; }
+.footer-signature > a { display: inline-flex; align-items: center; gap: 18px; min-height: 48px; color: #f7edcf; }
+.footer-top { padding-block: 48px; }
+.image-failure { display: block; padding: 12px; background: var(--color-surface); color: var(--color-ink); position: relative; font-size: 12px; }
+@media (max-width: 1100px) {
+ header .mobile { display: inline-flex !important; }
+ header nav { display: none; position: absolute; inset: 88px 0 auto; background: var(--color-surface); padding: 24px var(--page-gutter); box-shadow: var(--shadow-editorial); max-height: calc(100dvh - 90px); overflow-y: auto; }
+ header nav.open { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+ header nav a { padding: 12px; min-height: 44px; border-bottom: 1px solid var(--color-border); }
+ .hero h1 { font-size: clamp(2.8rem,5.5vw,4.6rem); }
+ .round-label { right: 0; }
+}
+@media (max-width: 768px) {
+ header { height: 76px; gap: 12px; }
+ header nav { top: 76px; }
+ .nav-actions { gap: 2px; }
+ .nav-actions > a, .nav-actions > button { min-width: 34px; }
+ .hero { grid-template-columns: 1fr; padding-top: 28px; gap: 22px; min-height: 0; }
+ .hero-copy { padding: 0; }
+ .hero h1 { font-size: clamp(2.8rem,10vw,4.5rem); margin-block: 22px; }
+ .hero .lead { font-size: 15px; }
+ .hero-art { max-width: 540px; width: calc(100% - 10px); justify-self: center; transform: rotate(-1deg); }
+ .hero-art > img { min-height: 0; }
+ .hero .harvest-ornament { right: -40px; top: 12px; width: 180px; }
+ .round-label { top: 56px; width: 88px; height: 88px; font-size: 9px; }
+ .category-card > div { width: 75%; padding: 26px; }
+ .category-card { min-height: 280px; }
+ .story { grid-template-columns: 1fr; }
+ .steps { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .footer-signature { align-items: start; flex-direction: column; }
+}
+@media (max-width: 420px) {
+ .brand > span:not(.brand-icon) { font-size: 23px; }
+ .brand-icon { width: 34px; height: 34px; }
+ header { padding-inline: 14px; gap: 8px; }
+ .nav-actions .search-access { display: none; }
+ .hero-buttons { gap: 16px; }
+ .category-card > div { width: 80%; padding: 22px; }
+ .trust-strip { gap: 16px; }
+ .trust-strip span { font-size: 11px; }
+}
+.featured-edit { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(28px,7vw,100px); background: #e8dfc8; border-block: 1px solid #d3c5a4; }
+.featured-edit > div > p:last-child { max-width: 38ch; color: var(--color-ink-muted); }
+.featured-pick { display: grid; grid-template-columns: 32px 1fr 24px; gap: 16px; align-items: center; padding: 20px 0; border-bottom: 1px solid #c5b995; min-height: 70px; }
+.featured-pick small { display: block; margin-top: 6px; }
+.featured-number { color: var(--color-accent); font-family: "Libre Caslon Display",serif; font-size: 24px; }
+.featured-pick:hover { color: var(--color-accent); transform: translateX(4px); }
+@media(max-width:768px){.featured-edit{grid-template-columns:1fr;}}
+/* Keep the edition label above the photograph; legacy hero used a flex art row. */
+.hero-art { display: block; overflow: visible; }

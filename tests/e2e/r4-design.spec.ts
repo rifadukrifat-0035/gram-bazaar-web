@@ -12,8 +12,13 @@ test("R4 rendered foundation and bilingual screenshot evidence", async ({
     await page.goto("/" + lang);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.screenshot({
+      path: `/tmp/gram-r4-${stage}/${lang}-${width}-top.png`,
+      animations: "disabled",
+    });
+    await page.screenshot({
       path: `/tmp/gram-r4-${stage}/${lang}-${width}-home.png`,
       fullPage: true,
+      animations: "disabled",
     });
     expect(
       await page.evaluate(
@@ -21,4 +26,22 @@ test("R4 rendered foundation and bilingual screenshot evidence", async ({
       ),
     ).toBeTruthy();
   }
+});
+
+test("R4 mobile navigation supports keyboard Escape and data-driven links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto("/en");
+  const toggle = page.getByRole("button", { name: "Menu", exact: true });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Primary navigation" })
+      .getByRole("link", { name: "Date palm jaggery", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });

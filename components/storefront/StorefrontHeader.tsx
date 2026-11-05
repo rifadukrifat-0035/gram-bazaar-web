@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import { Leaf, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import type { Language, Translator } from "../types/storefront";
@@ -15,6 +16,7 @@ interface StorefrontHeaderProps {
   t: Translator;
   href: (slug?: string) => string;
   announcement?: string;
+  categories?: { id: string; en: string; bn: string }[];
 }
 
 export default function StorefrontHeader({
@@ -28,7 +30,39 @@ export default function StorefrontHeader({
   t,
   href,
   announcement,
+  categories = [],
 }: StorefrontHeaderProps) {
+  const menuId = useId();
+  const menu = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!nav) return;
+    menu.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setNav(false);
+        toggle.current?.focus();
+      }
+    };
+    const outside = (event: PointerEvent) => {
+      if (
+        !menu.current?.contains(event.target as Node) &&
+        !toggle.current?.contains(event.target as Node)
+      )
+        setNav(false);
+    };
+    const resize = () => {
+      if (innerWidth > 1100) setNav(false);
+    };
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("resize", resize);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("resize", resize);
+    };
+  }, [nav, setNav]);
   return (
     <>
       <div className="announcement">
@@ -46,15 +80,19 @@ export default function StorefrontHeader({
             gram bazaar<small>গ্রাম বাজার · RAJSHAHI</small>
           </span>
         </Link>
-        <nav className={nav ? "open" : ""}>
+        <nav
+          ref={menu}
+          id={menuId}
+          aria-label={t("প্রধান নেভিগেশন", "Primary navigation")}
+          className={nav ? "open" : ""}
+        >
           <Link href={href()}>{t("হোম", "Home")}</Link>
           <Link href={href("shop")}>{t("সব পণ্য", "Shop all")}</Link>
-          <Link href={href("category/jaggery")}>
-            {t("খেজুরের গুড়", "Date palm jaggery")}
-          </Link>
-          <Link href={href("category/mango")}>
-            {t("মৌসুমি আম", "Seasonal mangoes")}
-          </Link>
+          {categories.map((category) => (
+            <Link key={category.id} href={href("category/" + category.id)}>
+              {category[lang]}
+            </Link>
+          ))}
           <Link href={href("about")}>{t("আমাদের গল্প", "Our story")}</Link>
         </nav>
         <div className="nav-actions">
@@ -64,7 +102,11 @@ export default function StorefrontHeader({
           >
             {bn ? "EN" : "বাংলা"}
           </Link>
-          <Link aria-label="Search" href={href("search")}>
+          <Link
+            className="search-access"
+            aria-label="Search"
+            href={href("search")}
+          >
             <Search size={19} />
           </Link>
           <Link className="desktop" aria-label="Account" href={href("account")}>
@@ -80,6 +122,9 @@ export default function StorefrontHeader({
           </button>
           <button
             className="mobile"
+            ref={toggle}
+            aria-controls={menuId}
+            aria-expanded={nav}
             aria-label="Menu"
             onClick={() => setNav(!nav)}
           >

@@ -18,6 +18,8 @@ import {
   Check,
   MapPin,
 } from "lucide-react";
+import EditorialImage from "./presentation/EditorialImage";
+import HarvestOrnament from "./presentation/HarvestOrnament";
 import EditorialMotion from "./presentation/EditorialMotion";
 import Admin from "./Admin";
 import { randomId } from "@/lib/browser-id";
@@ -272,6 +274,7 @@ export default function Storefront({
       <EditorialMotion route={pathname} />
       <a className="skip-link" href="#main-content">{t("মূল বিষয়ে যান", "Skip to content")}</a>
       <StorefrontHeader
+        categories={data?.categories ?? []}
         bn={bn}
         lang={lang}
         slug={slug}
@@ -300,6 +303,7 @@ export default function Storefront({
             {slug === "" && (
               <>
                 <section className="hero">
+                  <HarvestOrnament />
                   <div className="hero-copy">
                     <p className="eyebrow">
                       <span className="tiny-line" />
@@ -341,7 +345,8 @@ export default function Storefront({
                     </div>
                   </div>
                   <div className="hero-art">
-                    <img
+                    <div className="hero-edition" aria-hidden="true">01 — {t("রাজশাহীর ঋতু", "THE RAJSHAHI EDIT")}</div>
+                    <EditorialImage key={heroImage} eager lang={lang}
                       src={heroImage}
                       alt={imageAlt(
                         heroImage,
@@ -353,11 +358,11 @@ export default function Storefront({
                       )}
                     />
                     <div className="round-label">
-                      THE TASTE
+                      {t("ঋতুর সাথে", "SEASONAL")}
                       <br />
-                      <b>of tradition</b>
+                      <b>{t("মাটির কাছে", "by nature")}</b>
                       <br />
-                      বাংলার স্বাদ
+                      RAJSHAHI
                     </div>
                     <div className="art-caption">
                       <span>
@@ -405,7 +410,7 @@ export default function Storefront({
                       className="category-card"
                       href={href("category/jaggery")}
                     >
-                      <img
+                      <EditorialImage key={jaggeryImage} lang={lang}
                         src={jaggeryImage}
                         alt={imageAlt(
                           jaggeryImage,
@@ -432,7 +437,7 @@ export default function Storefront({
                       className="category-card mango"
                       href={href("category/mango")}
                     >
-                      <img
+                      <EditorialImage key={mangoImage} lang={lang}
                         src={mangoImage}
                         alt={imageAlt(
                           mangoImage,
@@ -460,8 +465,11 @@ export default function Storefront({
                       </div>
                     </Link>
                   </div>
+                  <div className="collection-links" aria-label={t("সব সংগ্রহ", "All collections")}>
+                    {data.categories.map((category: any) => <Link key={category.id} href={href("category/"+category.id)}><span>{category[lang]}</span><ArrowUpRight size={18}/></Link>)}
+                  </div>
                 </section>
-                <section className="section">
+                <section className="section pantry-section">
                   <div className="section-title">
                     <div>
                       <p className="eyebrow">
@@ -481,7 +489,7 @@ export default function Storefront({
                   </div>
                   <div className="product-grid">
                     {products
-                      .filter((p: any) => p.status === "active")
+                      .filter((p: any) => isProductPurchaseEligible(p))
                       .map((p: any) => (
                         <ProductCard
                           p={p}
@@ -497,9 +505,14 @@ export default function Storefront({
                       ))}
                   </div>
                 </section>
+                {products.some((p: any) => p.featured) && <section className="section featured-edit">
+                  <div><p className="eyebrow">{t("নির্বাচিত সংগ্রহ", "THE FEATURED EDIT")}</p><h2>{t("একটু বেছে, আপনার জন্য।", "A few things to savour.")}</h2><p>{t("সংগ্রহ থেকে বেছে নিন। পণ্যের পাতায় বর্তমান অবস্থা ও প্যাকেটের তথ্য দেখুন।", "Explore the collection. See current availability and package details on each product page.")}</p></div>
+                  <div className="featured-list">{products.filter((p: any) => p.featured).slice(0,4).map((p: any,index: number) => <Link className="featured-pick" key={p.id} href={href("products/"+p.id)}><span className="featured-number">0{index+1}</span><span><strong>{p[lang]}</strong><small>{data.categories.find((c:any)=>c.id===p.category)?.[lang]}</small></span><ArrowUpRight size={20}/></Link>)}</div>
+                </section>}
                 <section className="story">
+                  <HarvestOrnament />
                   <div className="story-image">
-                    <img
+                    <EditorialImage key={jaggeryImage} lang={lang}
                       src={jaggeryImage}
                       alt={imageAlt(
                         jaggeryImage,
@@ -526,7 +539,7 @@ export default function Storefront({
                       )}
                     </h2>
                     <p>
-                      {t(
+                      {content["about_"+lang] || t(
                         "পিঠা, পায়েস কিংবা সকালের রুটি—খেজুরের গুড়ের সাথে জড়িয়ে আছে বাংলার শীতের কত গল্প। সেই পরিচিত স্বাদের জন্যই গ্রাম বাজারের এই আয়োজন।",
                         "Warm pitha, a bowl of payesh, a slow winter morning. Date palm jaggery has a place in so many Bengali memories. Our collection celebrates those familiar flavours.",
                       )}
@@ -552,6 +565,7 @@ export default function Storefront({
                       t("ওজন ও পরিমাণ ঠিক করুন", "Choose weight & quantity"),
                       t("ডেলিভারি তথ্য দিন", "Tell us where"),
                       t("অর্ডার নিশ্চিত করুন", "Confirm your COD order"),
+                      t("পণ্য গ্রহণ করুন", "Receive your delivery"),
                     ].map((x, i) => (
                       <div key={x}>
                         <span>0{i + 1}</span>
@@ -840,6 +854,7 @@ export default function Storefront({
         )}
       </main>
       <footer>
+        <div className="footer-signature"><p>{t("ঋতু বদলায়। স্বাদ থেকে যায়।", "Seasons change. Some flavours stay.")}</p><Link href={href("shop")}>{t("সংগ্রহে চলুন", "Explore the pantry")} <ArrowUpRight size={24}/></Link></div>
         <div className="footer-top">
           <div>
             <Link className="brand" href={href()}>
