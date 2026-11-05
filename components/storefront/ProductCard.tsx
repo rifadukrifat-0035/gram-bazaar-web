@@ -59,7 +59,7 @@ export default function ProductCard({
         </span>
         <button
           className={"heart " + (wished ? "selected" : "")}
-          aria-label="Wishlist"
+          aria-label={t("পছন্দের তালিকা", "Wishlist")}
           aria-pressed={wished}
           onClick={() => onWish(p.id)}
         >
@@ -82,7 +82,7 @@ export default function ProductCard({
             {money(p.price)} <small>/ {t("কেজি", "kg")}</small>
           </strong>
           <select
-            aria-label="Package weight"
+            aria-label={t("প্যাকেটের ওজন", "Package weight")}
             value={weight}
             onChange={(e) => setWeight(+e.target.value)}
           >

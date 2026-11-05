@@ -56,14 +56,14 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
         <div className="purchase">
           <div className="quantity">
             <button
-              aria-label="Decrease quantity"
+              aria-label={t("পরিমাণ কমান", "Decrease quantity")}
               onClick={() => setQ(Math.max(1, q - 1))}
             >
               <Minus size={16} />
             </button>
             {q}
             <button
-              aria-label="Increase quantity"
+              aria-label={t("পরিমাণ বাড়ান", "Increase quantity")}
               onClick={() => setQ(Math.min(50, q + 1))}
             >
               <Plus size={16} />

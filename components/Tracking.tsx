@@ -18,9 +18,10 @@ export default function Tracking({ t, lang }: TrackingProps) {
     [error, setError] = useState("");
   useEffect(()=>{try{const last=JSON.parse(sessionStorage.getItem("gram-last-order")||"null");if(last){setId(last.id);setToken(last.token);}}catch{}},[]);
   return (
-    <section className="section narrow">
+    <section className="section narrow tracking-page">
       <p className="eyebrow">GRAM BAZAAR</p>
       <h1>{t("আপনার অর্ডার কোথায়?", "Follow your order")}</h1>
+      <p className="lead">{t("অর্ডার নম্বর ও গোপন কোড দিয়ে সর্বশেষ সংরক্ষিত অবস্থা দেখুন।", "Use your order reference and private code to see the latest recorded status.")}</p>
       <form
         className="panel"
         onSubmit={async (e) => {
@@ -52,7 +53,7 @@ export default function Tracking({ t, lang }: TrackingProps) {
           />
         </label>
         <button className="button">{t("অর্ডার দেখুন", "Find my order")}</button>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
       </form>
       {order && (
         <div className="panel">

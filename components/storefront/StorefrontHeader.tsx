@@ -94,6 +94,8 @@ export default function StorefrontHeader({
             </Link>
           ))}
           <Link href={href("about")}>{t("আমাদের গল্প", "Our story")}</Link>
+          <Link className="menu-utility" href={href("search")}>{t("পণ্য খুঁজুন", "Search products")}</Link>
+          <Link className="menu-utility" href={href("account")}>{t("আপনার অ্যাকাউন্ট", "Your account")}</Link>
         </nav>
         <div className="nav-actions">
           <Link
@@ -104,16 +106,16 @@ export default function StorefrontHeader({
           </Link>
           <Link
             className="search-access"
-            aria-label="Search"
+            aria-label={t("খুঁজুন", "Search")}
             href={href("search")}
           >
             <Search size={19} />
           </Link>
-          <Link className="desktop" aria-label="Account" href={href("account")}>
+          <Link className="desktop" aria-label={t("অ্যাকাউন্ট", "Account")} href={href("account")}>
             <User size={19} />
           </Link>
           <button
-            aria-label="Open shopping bag"
+            aria-label={t("ব্যাগ খুলুন", "Open shopping bag")}
             className="bag-button"
             onClick={() => setDrawer(true)}
           >
@@ -125,7 +127,7 @@ export default function StorefrontHeader({
             ref={toggle}
             aria-controls={menuId}
             aria-expanded={nav}
-            aria-label="Menu"
+            aria-label={t("মেনু", "Menu")}
             onClick={() => setNav(!nav)}
           >
             {nav ? <X /> : <Menu />}

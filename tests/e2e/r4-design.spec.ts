@@ -85,3 +85,58 @@ test("R4 catalogue and product render with clear empty results", async ({
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(page.locator("article.product")).not.toHaveCount(0);
 });
+
+test("R4 drawer contains focus, returns it on Escape and customer pages remain usable", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => localStorage.setItem("gram-consent", "no"));
+  const width = info.project.name === "mobile" ? 390 : 1440;
+  await page.setViewportSize({ width, height: 1000 });
+  await mkdir(`/tmp/gram-r4-${stage}`, { recursive: true });
+  await page.goto("/en/products/patali");
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  const trigger = page.getByRole("button", {
+    name: "Open shopping bag",
+    exact: true,
+  });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", {
+    name: "Shopping bag",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("link", { name: "View full bag" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Close bag" })).toBeFocused();
+  await page.screenshot({
+    path: `/tmp/gram-r4-${stage}/en-${width}-drawer.png`,
+    animations: "disabled",
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe(
+    "hidden",
+  );
+  for (const lang of ["en", "bn"]) {
+    for (const route of ["checkout", "login", "tracking", "about"]) {
+      await page.goto(`/${lang}/${route}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      if (route === "checkout")
+        await expect(
+          page.getByLabel(lang === "bn" ? "পূর্ণ নাম" : "Full name", {
+            exact: true,
+          }),
+        ).toBeVisible();
+      await page.screenshot({
+        path: `/tmp/gram-r4-${stage}/${lang}-${width}-${route}.png`,
+        animations: "disabled",
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBeTruthy();
+    }
+  }
+});

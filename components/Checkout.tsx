@@ -42,6 +42,7 @@ export default function Checkout({
   lang,
   onDone,
 }: CheckoutProps) {
+  const [copyMessage, setCopyMessage] = useState("");
   const [form, setForm] = useState<CheckoutForm>({
       name: "",
       phone: "",
@@ -139,16 +140,18 @@ export default function Checkout({
             "Save this private tracking code to view your order.",
           )}
         </p>
-        <code className="token">{result.token}</code>
+        <code className="token" tabIndex={0}>{result.token}</code>
         <p>{money(result.total)} · COD</p>
         <button
           className="button"
-          onClick={() =>
-            navigator.clipboard.writeText(result.id + "\n" + result.token)
-          }
+          onClick={async () => {
+            try { await navigator.clipboard.writeText(result.id + "\n" + result.token); setCopyMessage(t("অর্ডার নম্বর ও কোড কপি হয়েছে।", "Reference and private code copied.")); }
+            catch { setCopyMessage(t("কপি করা যায়নি। কোড নির্বাচন করে কপি করুন।", "Copy unavailable. Select and copy the private code.")); }
+          }}
         >
           {t("কোড কপি করুন", "Copy reference & code")}
         </button>
+        <p role="status">{copyMessage}</p>
       </section>
     );
   if (!lines.length)
@@ -169,7 +172,8 @@ export default function Checkout({
     notes: t("ডেলিভারি নির্দেশনা (ঐচ্ছিক)", "Delivery instructions (optional)"),
   };
   return (
-    <section className="section">
+    <section className="section checkout-page">
+      <ol className="checkout-progress" aria-label={t("অর্ডারের ধাপ", "Checkout progress")}><li>{t("১. ব্যাগ", "1. Bag")}</li><li aria-current="step">{t("২. ডেলিভারি", "2. Delivery")}</li><li>{t("৩. নিশ্চিতকরণ", "3. Confirmation")}</li></ol>
       <p className="eyebrow">
         {t("ব্যাগ → ডেলিভারি → নিশ্চিতকরণ", "BAG → DELIVERY → CONFIRMATION")}
       </p>

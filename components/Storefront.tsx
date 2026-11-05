@@ -18,6 +18,7 @@ import {
   Check,
   MapPin,
 } from "lucide-react";
+import AccessibleDrawer from "./presentation/AccessibleDrawer";
 import EditorialImage from "./presentation/EditorialImage";
 import HarvestOrnament from "./presentation/HarvestOrnament";
 import EditorialMotion from "./presentation/EditorialMotion";
@@ -229,14 +230,14 @@ export default function Storefront({
                 {i.p && <select aria-label={t("ব্যাগে প্যাকেটের ওজন","Bag package weight")} className="bag-weight" value={i.weight} onChange={e=>{const weight=Number(e.target.value);setCart(c=>{const next=c.filter((_,index)=>index!==j);const match=next.find(line=>line.id===i.id&&line.weight===weight);return match?next.map(line=>line===match?{...line,quantity:Math.min(50,line.quantity+i.quantity)}:line):[...next,{id:i.id,weight,quantity:i.quantity}];});}}>{i.p.weights.map((w:number)=><option key={w} value={w}>{w/1000} kg</option>)}</select>}
                 <div className="quantity">
                   <button
-                    aria-label="Decrease"
+                    aria-label={t("পরিমাণ কমান", "Decrease")}
                     onClick={() => update(j, i.quantity - 1)}
                   >
                     <Minus size={13} />
                   </button>
                   <span>{i.quantity}</span>
                   <button
-                    aria-label="Increase"
+                    aria-label={t("পরিমাণ বাড়ান", "Increase")}
                     onClick={() => update(j, i.quantity + 1)}
                   >
                     <Plus size={13} />
@@ -298,7 +299,7 @@ export default function Storefront({
         {error ? (
           <div className="empty error">
             {error}
-            <p>Run npm run setup to initialize the database.</p>
+            <p>{t("পণ্যের তালিকা এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।", "The catalogue is unavailable. Please try again shortly.")}</p>
           </div>
         ) : !data ? (
           <div className="loading">
@@ -727,7 +728,7 @@ export default function Storefront({
               />
             )}
             {slug === "cart" && (
-              <section className="section narrow">{bag}</section>
+              <section className="section narrow cart-page"><p className="eyebrow">{t("সংগ্রহ থেকে আপনার টেবিলে", "FROM THE PANTRY TO YOUR TABLE")}</p>{bag}</section>
             )}
             {slug === "checkout" && (
               <Checkout
@@ -907,28 +908,14 @@ export default function Storefront({
         </div>
       </footer>
       {drawer && (
-        <div className="overlay" onClick={() => setDrawer(false)}>
-          <aside
-            className="drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Shopping bag"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              autoFocus
-              aria-label="Close bag"
-              className="close"
-              onClick={() => setDrawer(false)}
-            >
-              <X />
-            </button>
+        <AccessibleDrawer label={t("কেনাকাটার ব্যাগ", "Shopping bag")} onClose={() => setDrawer(false)}>
+          <aside className="drawer">
+            <p className="eyebrow">{t("আপনার পছন্দের সংগ্রহ", "YOUR LITTLE HARVEST")}</p>
+            <button autoFocus aria-label={t("ব্যাগ বন্ধ করুন", "Close bag")} className="close" data-drawer-close><X /></button>
             {bag}
-            <Link className="underline-link" href={href("cart")}>
-              {t("ব্যাগের পাতা দেখুন", "View full bag")}
-            </Link>
+            <Link className="underline-link" href={href("cart")} onClick={() => setDrawer(false)}>{t("ব্যাগের পাতা দেখুন", "View full bag")}</Link>
           </aside>
-        </div>
+        </AccessibleDrawer>
       )}
       {toast && (
         <div className="toast" role="status">
