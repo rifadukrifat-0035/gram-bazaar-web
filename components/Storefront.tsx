@@ -180,6 +180,14 @@ export default function Storefront({
           ),
     );
   }
+  const catalogProducts = products.filter((p: any) => {
+    const cat = slug.startsWith("category/") ? slug.split("/")[1] : category;
+    return (cat === "all" || p.category === cat)
+      && (!available || isProductPurchaseEligible(p))
+      && (p.en + " " + p.bn).toLowerCase().includes(search.toLowerCase())
+      && (slug !== "wishlist" || wishlist.includes(p.id));
+  }).sort((a: any, b: any) => sort === "low" ? a.price - b.price
+    : sort === "high" ? b.price - a.price : Number(b.featured) - Number(a.featured));
   const bag = (
     <>
       <div className="section-title">
@@ -632,6 +640,7 @@ export default function Storefront({
                   <div className="search-field">
                     <Search size={18} />
                     <input
+                      aria-label={t("পণ্য খুঁজুন", "Search products")}
                       placeholder={t(
                         "পণ্য খুঁজুন…",
                         "Find something delicious…",
@@ -688,28 +697,10 @@ export default function Storefront({
                     {t("পাওয়া যাচ্ছে", "Available")}
                   </label>
                 </div>
+                <div className="catalogue-feedback"><p role="status">{catalogProducts.length} {t("টি পণ্য পাওয়া গেছে", "products found")}</p><button type="button" onClick={() => {setSearch("");setCategory("all");setSort("featured");setAvailable(false);router.push(href("shop"));}}>{t("সব ফিল্টার মুছুন", "Reset filters")}</button></div>
+                {!catalogProducts.length && <div className="empty"><Search size={30}/><h2>{t("এই খোঁজে পণ্য পাওয়া যায়নি", "Nothing in this corner of the pantry")}</h2><p>{t("অন্য নামে খুঁজুন অথবা ফিল্টার মুছে সব পণ্য দেখুন।", "Try another search or reset your filters to explore all products.")}</p></div>}
                 <div className="product-grid">
-                  {products
-                    .filter((p: any) => {
-                      const cat = slug.startsWith("category/")
-                        ? slug.split("/")[1]
-                        : category;
-                      return (
-                        (cat === "all" || p.category === cat) &&
-                        (!available || isProductPurchaseEligible(p)) &&
-                        (p.en + " " + p.bn)
-                          .toLowerCase()
-                          .includes(search.toLowerCase()) &&
-                        (slug !== "wishlist" || wishlist.includes(p.id))
-                      );
-                    })
-                    .sort((a: any, b: any) =>
-                      sort === "low"
-                        ? a.price - b.price
-                        : sort === "high"
-                          ? b.price - a.price
-                          : Number(b.featured) - Number(a.featured),
-                    )
+                  {catalogProducts
                     .map((p: any) => (
                       <ProductCard
                         key={p.id}

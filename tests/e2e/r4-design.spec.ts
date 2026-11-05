@@ -45,3 +45,43 @@ test("R4 mobile navigation supports keyboard Escape and data-driven links", asyn
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
 });
+
+test("R4 catalogue and product render with clear empty results", async ({
+  page,
+}, info) => {
+  await page.addInitScript(() => localStorage.setItem("gram-consent", "no"));
+  const width = info.project.name === "mobile" ? 390 : 1440;
+  await page.setViewportSize({ width, height: 1000 });
+  await mkdir(`/tmp/gram-r4-${stage}`, { recursive: true });
+  for (const lang of ["en", "bn"]) {
+    for (const route of ["shop", "products/patali"]) {
+      await page.goto(`/${lang}/${route}`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      if (route.startsWith("products/"))
+        await expect(
+          page.getByText(
+            lang === "bn" ? "ছবি লোড হয়েছে।" : "Product image loaded.",
+            { exact: true },
+          ),
+        ).toBeVisible();
+      await page.screenshot({
+        path: `/tmp/gram-r4-${stage}/${lang}-${width}-${route.replaceAll("/", "-")}.png`,
+        animations: "disabled",
+      });
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBeTruthy();
+    }
+  }
+  await page.goto("/en/shop");
+  await page
+    .getByRole("textbox", { name: "Search products" })
+    .fill("no-such-harvest");
+  await expect(
+    page.getByRole("heading", { name: "Nothing in this corner of the pantry" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(page.locator("article.product")).not.toHaveCount(0);
+});

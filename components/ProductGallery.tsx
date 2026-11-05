@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { productImageLabel } from "@/lib/product-image";
 import type { GalleryImage } from "@/lib/gallery";
 
@@ -16,7 +16,8 @@ export default function ProductGallery({
 }) {
   const [selected, setSelected] = useState(0);
   const images = [{ url: primary, alt_bn: name, alt_en: name }, ...gallery];
-  const current = images[selected] ?? images[0];
+  const active = selected < images.length ? selected : 0;
+  const current = images[active];
   return (
     <div
       className="product-gallery"
@@ -24,8 +25,17 @@ export default function ProductGallery({
         lang === "bn" ? "পণ্যের ছবির গ্যালারি" : "Product image gallery"
       }
     >
+      <p className="gallery-caption">
+        {lang === "bn" ? "পণ্যের ছবি" : "A CLOSER LOOK"}{" "}
+        <span>
+          {active + 1} / {images.length}
+        </span>
+      </p>
       <SelectedImage key={current.url} image={current} lang={lang} />
       <small>{productImageLabel(current.url, lang)}</small>
+      <a className="gallery-purchase-link" href="#product-purchase">
+        {lang === "bn" ? "প্যাকেট বেছে নিন ↓" : "Choose your package ↓"}
+      </a>
       {images.length > 1 && (
         <div
           className="gallery-thumbnails"
@@ -36,7 +46,7 @@ export default function ProductGallery({
             <button
               key={image.url}
               type="button"
-              aria-pressed={index === selected}
+              aria-pressed={index === active}
               aria-label={
                 lang === "bn"
                   ? `ছবি দেখুন ${index + 1}`
@@ -61,15 +71,20 @@ function SelectedImage({
 }) {
   const [state, setState] = useState("loading");
   const [zoom, setZoom] = useState(false);
+  const inspectImage = useCallback((node: HTMLImageElement | null) => {
+    if (node?.complete) setState(node.naturalWidth > 0 ? "loaded" : "error");
+  }, []);
   return (
     <>
       <button
         type="button"
         className="zoom-image"
         aria-label={lang === "bn" ? "পণ্যের ছবি বড় করুন" : "Zoom product image"}
+        aria-pressed={zoom}
         onClick={() => setZoom(!zoom)}
       >
         <img
+          ref={inspectImage}
           src={image.url}
           alt={lang === "bn" ? image.alt_bn : image.alt_en}
           referrerPolicy="no-referrer"

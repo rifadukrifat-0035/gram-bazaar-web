@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Minus, Plus, Package, ShoppingBag, ShieldCheck, Truck } from "lucide-react";
 import ProductGallery from "./ProductGallery";
+import { isProductPurchaseEligible } from "./storefront-types";
 import { money } from "./client";
 import type { Product as ProductData, Href, Translator } from "./storefront-types";
 
@@ -28,21 +29,24 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
   return (
     <section className="section product-detail">
       <ProductGallery key={p.id} primary={p.image} gallery={p.gallery} name={p[lang]} lang={lang} />
-      <div>
+      <div className="product-editorial-copy">
+        <nav className="product-breadcrumb" aria-label={t("পথ নির্দেশনা", "Breadcrumb")}><Link href={href("shop")}>{t("সংগ্রহ", "The pantry")}</Link><span>/</span><span>{p[lang]}</span></nav>
         <p className="eyebrow">GRAM BAZAAR / {p.category}</p>
         <h1>{p[lang]}</h1>
         <p className="lead">
           {p[lang === "bn" ? "description_bn" : "description_en"]}
         </p>
+        <p className="product-availability">{isProductPurchaseEligible(p,w*q) ? t("এখন অর্ডার করতে পারবেন", "Available to order") : t("এই প্যাকেটটি এখন পাওয়া যাচ্ছে না", "This package is currently unavailable")}</p>
         <strong className="big-price">
-          {money(p.price)} <small>/kg</small>
+          {money(p.price)} <small>/{t("কেজি", "kg")}</small>
         </strong>
-        <p>{t("প্যাকেটের ওজন", "Package weight")}</p>
+        <p id="product-purchase">{t("প্যাকেটের ওজন", "Package weight")}</p>
         <div className="pills">
           {p.weights.map((n: number) => (
             <button
               key={n}
               className={w === n ? "active" : ""}
+              aria-pressed={w === n}
               onClick={() => setWeight(n)}
             >
               {n / 1000} kg
@@ -90,6 +94,7 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
             {t("স্টক যাচাই করে অর্ডার নিশ্চিত", "Stock validated at checkout")}
           </span>
         </div>
+        <details className="product-notes"><summary>{t("অর্ডারের আগে জেনে নিন", "Before you order")}</summary><p>{t("দাম ও স্টক অর্ডার করার সময় আবার যাচাই করা হয়। ডেলিভারি ও ফেরতের শর্ত আলাদা পাতায় দেখুন।", "Price and stock are checked again at checkout. Review delivery and returns information before ordering.")}</p><Link href={href("returns")}>{t("ফেরত নীতি", "Returns policy")}</Link></details>
         <Link className="underline-link" href={href("shipping")}>
           {t("ডেলিভারির বিস্তারিত", "Delivery details")}
           <ArrowRight size={16} />
