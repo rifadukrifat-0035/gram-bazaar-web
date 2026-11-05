@@ -1,3 +1,4 @@
+import type { GalleryImage } from "@/lib/gallery";
 export type Language = "bn" | "en";
 export type Translator = (bengali: string, english: string) => string;
 export type Href = (slug?: string) => string;
@@ -7,6 +8,7 @@ export interface Product {
   en: string;
   bn: string;
   image: string;
+  gallery?: GalleryImage[];
   category: string;
   status: string;
   stock: number;

@@ -1,3 +1,4 @@
+import type { GalleryImage } from "@/lib/gallery";
 import type { ComponentType } from "react";
 import {
   BarChart3,
@@ -70,6 +71,7 @@ export interface Product {
   status: string;
   weights: number[];
   image: string;
+  gallery?: GalleryImage[];
   featured: boolean;
   created_at?: string;
 }
@@ -222,6 +224,6 @@ export function errorMessage(error: unknown): string {
 export function productField(
   product: EditingProduct,
   field: string,
-): string | number | boolean | number[] | undefined {
+): string | number | boolean | number[] | GalleryImage[] | undefined {
   return product[field as keyof EditingProduct];
 }

@@ -81,6 +81,10 @@ Analytics counts events after opt-in. Sessions are per browser tab, not verified
 
 ## R3 gallery boundary
 
-R3B/R3C add no schema or product contract change. Products still have one primary
-image. Durable multi-image galleries remain incomplete and require approval of
-the additive storage/API design in [R3D_GALLERY_PROPOSAL.md](R3D_GALLERY_PROPOSAL.md).
+`migrations/004_product_gallery.sql` adds an ordered JSONB gallery while retaining
+`products.image`. `lib/gallery.ts` owns bounded safe entries/duplicate validation.
+`ProductGalleryEditor` owns draft presentation; Admin owns explicit saves and
+omits protected gallery data from inventory writes. The product handler validates
+permissions and persists effective galleries atomically. Public catalogue adds
+gallery entries; `ProductGallery` owns localized selection/preview/zoom state.
+Cards and commerce retain the primary image. See R3D_GALLERY_PROPOSAL.md.

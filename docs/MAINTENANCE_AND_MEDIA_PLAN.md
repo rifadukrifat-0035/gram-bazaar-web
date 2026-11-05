@@ -1,5 +1,18 @@
 # Maintenance, Media, Creative UI, and README Plan
 
+## R3D gallery update (current)
+
+Durable galleries are now implemented under the explicit R3D authorization.
+Products retain a primary `image` and up to eight ordered `gallery` entries.
+Owner/admin users can select existing media or public/HTTPS references, preview,
+enter both alt texts, reorder/remove associations and explicitly Save product.
+Inventory requests omit gallery; server rejects attempts to supply it. Legacy
+updates without gallery preserve it. Product details support real thumbnails,
+localized alt/provenance, keyboard/touch selection, failure feedback and single
+image fallback. No media is deleted. The earlier deferral in the R3C history
+below is superseded. Migration 004 is additive/repeatable and tested on PGlite;
+PostgreSQL/production validation remains pending. See R3D_GALLERY_PROPOSAL.md.
+
 ## R3C guided CMS imagery (current)
 
 Settings → Storefront content & translations now has dedicated Hero image,

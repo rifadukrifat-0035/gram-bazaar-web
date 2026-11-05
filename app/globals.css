@@ -2093,3 +2093,13 @@ td small {
 
 .cms-images { display: grid; gap: var(--space-6); margin-block: var(--space-6); }
 .cms-image-field { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+
+.product-gallery { min-width: 0; }
+.gallery-thumbnails { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.gallery-thumbnails button { width: 64px; height: 64px; padding: var(--space-1); border: 2px solid var(--color-border); }
+.gallery-thumbnails button[aria-pressed="true"] { border-color: var(--color-brand); }
+.gallery-thumbnails img { width: 100%; height: 100%; object-fit: contain; }
+.gallery-editor { min-width: 0; margin-block: var(--space-6); }
+.gallery-editor-item { min-width: 0; border: 1px solid var(--color-border); padding: var(--space-4); margin-block: var(--space-4); }
+.gallery-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gallery-actions button { min-height: 44px; }

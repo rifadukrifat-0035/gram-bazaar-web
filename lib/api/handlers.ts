@@ -1,3 +1,4 @@
+import { galleryError } from "@/lib/gallery";
 import { invalidChangedContentImage } from "@/lib/content-images";
 import { listMedia } from "@/lib/media-list";
 import { trafficSummary } from "@/lib/metrics";
@@ -389,6 +390,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       );
     if (route === "admin/product" && mut) {
       await requireRole(req, ["owner", "admin", "inventory"]);
+      if (u.role === "inventory" && Object.hasOwn(b, "gallery")) throw new Error("Forbidden");
       const v = productSchema.parse(b);
       await transaction(async (db) => {
         const old = (
@@ -403,8 +405,11 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           (!old || v.price !== old.price || v.cost !== old.cost)
         )
           throw new Error("Forbidden");
+        const gallery = v.gallery ?? old?.gallery ?? [];
+        const invalidGallery = galleryError(gallery, v.image);
+        if (invalidGallery) throw new Error(invalidGallery);
         await db.query(
-          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15",
+          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16",
           [
             v.id,
             v.sku,
@@ -421,6 +426,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             JSON.stringify(v.weights),
             v.image,
             v.featured,
+            JSON.stringify(gallery),
           ],
         );
         await db.query(

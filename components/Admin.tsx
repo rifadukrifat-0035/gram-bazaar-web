@@ -7,6 +7,8 @@ import {
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
 import { OverviewSection } from "./admin/OverviewSection";
+import ProductGalleryEditor from "./admin/ProductGalleryEditor";
+import { galleryError } from "@/lib/gallery";
 import ContentSettingsForm from "./admin/ContentSettingsForm";
 import ProductImageEditor from "./admin/ProductImageEditor";
 import AdminLogin from "./admin/AdminLogin";
@@ -483,6 +485,10 @@ export default function Admin() {
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (imageUploading) return;
+                    if (owner) {
+                      const invalidGallery = galleryError(editing.gallery ?? [], editing.image);
+                      if (invalidGallery) { setError(invalidGallery); return; }
+                    }
                     const f: any = Object.fromEntries(
                       new FormData(e.currentTarget),
                     );
@@ -496,6 +502,7 @@ export default function Admin() {
                       weights: f.weights.split(",").map(Number),
                       featured: f.featured === "on",
                     };
+                    if (!owner) delete v.gallery;
                     if (await save("admin/product", v)) setEditing(null);
                   }}
                 >
@@ -592,6 +599,8 @@ export default function Admin() {
                       Featured product
                     </label>
                   </div>
+                  {owner && <ProductGalleryEditor value={editing.gallery ?? []} primary={editing.image}
+                    onChange={(gallery) => setEditing((current) => current ? { ...current, gallery } : current)} />}
                   <button className="button" disabled={imageUploading}>Save product</button>
                   <p className="subtle">
                     Prices use integer poisha; bulk inventory uses integer

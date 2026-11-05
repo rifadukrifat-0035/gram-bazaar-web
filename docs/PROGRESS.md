@@ -2,6 +2,22 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R3D durable galleries (current)
+
+- [x] Repeatable additive gallery column; primary images and existing data preserved.
+- [x] Eight ordered additional images, safe references, duplicate/primary exclusion,
+  translated bounded alt text, owner/admin edits and inventory omission safety.
+- [x] Explicit admin saves, media reuse, reorder/remove-reference controls,
+  reload persistence and localized customer thumbnail/zoom/error behavior.
+- [x] Focused checks: 47 unit/API tests, typecheck, lint, build and 4 gallery/R3A
+  desktop/mobile browser cases passed. The first typecheck/build caught the
+  productField helper's new array return type; it was corrected before the pass.
+- [ ] PostgreSQL and production migration validation: pending; no PostgreSQL
+  executable is installed. Tests ran only against disposable PGlite.
+
+Earlier R3B/R3C gallery deferrals below are historical and superseded by R3D.
+See R3D_GALLERY_PROPOSAL.md for implemented contracts and non-destructive rollback.
+
 ## R3B + R3C consolidated audit
 
 Final integrated run on the implementation code: **all mandatory gates passed**.
