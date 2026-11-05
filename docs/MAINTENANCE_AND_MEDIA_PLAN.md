@@ -1,5 +1,25 @@
 # Maintenance, Media, Creative UI, and README Plan
 
+## R3E CMS concurrency (current)
+
+All `POST /api/admin/settings` writes with `key: "content"` now require
+`expectedContent`, the complete last-loaded/last-saved server snapshot. Owner/admin
+authorization and URL validation remain server-side. The existing transaction
+locks the settings row and compares JSONB semantically (key order independent).
+Stale snapshots receive HTTP 409 without a write or audit mutation. Missing
+snapshots receive 400; no legacy content write path can bypass enforcement.
+Shipping settings retain their existing contract. No revision column is needed.
+
+The CMS form submits its saved snapshot, not a freshly fetched override. Conflict
+feedback preserves the local draft and disables repeated stale saves. Reload
+requires a second explicit discard confirmation; cancel keeps the draft. Confirmed
+reload fetches current content, disables inputs during the fetch, then allows the
+owner to reapply/reconcile edits and save with the new snapshot. No silent merge
+or force-save is provided. Normal edits made during a save remain unsaved locally.
+All known application and test callers were updated; old deployed content clients
+must reload the new frontend before saving. Expect snapshot payloads to share the
+existing request-size bound; no unlimited body support was added.
+
 ## R3D gallery update (current)
 
 Durable galleries are now implemented under the explicit R3D authorization.

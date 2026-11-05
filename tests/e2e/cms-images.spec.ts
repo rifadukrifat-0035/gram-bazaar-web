@@ -31,7 +31,7 @@ test("CMS previews, uploads and media reuse persist without losing unrelated con
     (
       await page.request.post("/api/admin/settings", {
         headers: { Origin: origin },
-        data: { key: "content", value: baseline },
+        data: { key: "content", value: baseline, expectedContent: current },
       })
     ).ok(),
   ).toBeTruthy();
@@ -219,7 +219,13 @@ test("CMS previews, uploads and media reuse persist without losing unrelated con
     (
       await page.request.post("/api/admin/settings", {
         headers: { Origin: origin },
-        data: { key: "content", value: current },
+        data: {
+          key: "content",
+          value: current,
+          expectedContent: (
+            await (await page.request.get("/api/catalog")).json()
+          ).content,
+        },
       })
     ).ok(),
   ).toBeTruthy();

@@ -18,3 +18,7 @@ export function invalidChangedContentImage(
       !validImageReference(next[key]),
   );
 }
+
+export class ContentConflictError extends Error {
+  constructor() { super("Website content changed on the server. Your draft is preserved. Reload current content and reconcile before saving."); }
+}

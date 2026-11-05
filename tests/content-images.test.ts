@@ -41,7 +41,11 @@ after(async () => {
   await close();
   await rm(dir, { recursive: true, force: true });
 });
-function request(value?: Record<string, string>, role?: string) {
+async function request(
+  value?: Record<string, string>,
+  role?: string,
+  expectedContent?: Record<string, string>,
+): Promise<Response> {
   const route = value ? "admin/settings" : "catalog";
   const req = new Request("http://localhost/api/" + route, {
     method: value ? "POST" : "GET",
@@ -50,13 +54,22 @@ function request(value?: Record<string, string>, role?: string) {
       "content-type": "application/json",
       ...(role ? { cookie: "gram_session=" + role } : {}),
     },
-    ...(value ? { body: JSON.stringify({ key: "content", value }) } : {}),
+    ...(value
+      ? {
+          body: JSON.stringify({
+            key: "content",
+            value,
+            expectedContent: expectedContent ?? (await content()),
+          }),
+        }
+      : {}),
   });
   return (value ? POST : GET)(req, {
     params: Promise.resolve({ path: route.split("/") }),
   });
 }
-const content = async () => (await (await request()).json()).content;
+const content = async (): Promise<Record<string, string>> =>
+  (await (await request()).json()).content;
 
 test("CMS image validation preserves legacy references and unrelated content", () => {
   const legacy = {
@@ -125,4 +138,37 @@ test("unsafe newly changed CMS image references are rejected atomically", async 
       400,
     );
   assert.deepEqual(await content(), previous);
+});
+
+test("CMS expected snapshot is mandatory and stale writers receive 409 without lost updates", async () => {
+  const start = await content();
+  const legacy = new Request("http://localhost/api/admin/settings", {
+    method: "POST",
+    headers: {
+      origin: "http://localhost",
+      "content-type": "application/json",
+      cookie: "gram_session=owner",
+    },
+    body: JSON.stringify({ key: "content", value: start }),
+  });
+  assert.equal(
+    (
+      await POST(legacy, {
+        params: Promise.resolve({ path: ["admin", "settings"] }),
+      })
+    ).status,
+    400,
+  );
+  const a = { ...start, announcement_bn: "প্রথম লেখকের ঘোষণা" };
+  const b = { ...start, announcement_bn: "দ্বিতীয় লেখকের ঘোষণা" };
+  const responses = await Promise.all([
+    request(a, "owner", start),
+    request(b, "admin", start),
+  ]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
+  const winner = responses[0].status === 200 ? a : b;
+  assert.deepEqual(await content(), winner);
+  const reconciled = { ...winner, footer_extra: "Explicitly reconciled edit" };
+  assert.equal((await request(reconciled, "admin", winner)).status, 200);
+  assert.deepEqual(await content(), reconciled);
 });

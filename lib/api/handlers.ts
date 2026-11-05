@@ -1,5 +1,5 @@
 import { galleryError } from "@/lib/gallery";
-import { invalidChangedContentImage } from "@/lib/content-images";
+import { ContentConflictError, invalidChangedContentImage } from "@/lib/content-images";
 import { listMedia } from "@/lib/media-list";
 import { trafficSummary } from "@/lib/metrics";
 import { getCatalog } from "@/lib/catalog";
@@ -475,9 +475,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
               })
               .parse(b.value)
           : z.record(z.string().max(50), z.string().max(5000)).parse(b.value);
+      const expectedContent = key === "content"
+        ? z.record(z.string().max(50), z.string().max(5000)).parse(b.expectedContent)
+        : undefined;
       await transaction(async (db) => {
         if (key === "content") {
-          const previous = (await db.query("SELECT value FROM settings WHERE key='content' FOR UPDATE")).rows[0]?.value ?? {};
+          const row = (await db.query("SELECT value, value=$1::jsonb AS matches FROM settings WHERE key='content' FOR UPDATE", [JSON.stringify(expectedContent)])).rows[0];
+          if (!row?.matches) throw new ContentConflictError();
+          const previous = row.value;
           if (invalidChangedContentImage(value as Record<string, string>, previous))
             throw new Error("Changed image fields require a valid public path or HTTPS URL");
         }

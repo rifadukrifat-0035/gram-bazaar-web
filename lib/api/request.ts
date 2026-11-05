@@ -1,3 +1,4 @@
+import { ContentConflictError } from "@/lib/content-images";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -77,7 +78,9 @@ export function errorResponse(error: unknown) {
   const e = error as any;
   const msg = e?.message || "Request failed";
   const status =
-    msg === "Forbidden"
+    e instanceof ContentConflictError
+      ? 409
+      : msg === "Forbidden"
       ? 403
       : msg === "Too many requests"
         ? 429

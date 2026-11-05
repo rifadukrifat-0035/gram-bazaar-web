@@ -88,3 +88,12 @@ omits protected gallery data from inventory writes. The product handler validate
 permissions and persists effective galleries atomically. Public catalogue adds
 gallery entries; `ProductGallery` owns localized selection/preview/zoom state.
 Cards and commerce retain the primary image. See R3D_GALLERY_PROPOSAL.md.
+
+## CMS conflict boundary
+
+Content writes require expectedContent and compare semantic JSONB snapshots under
+a row lock before validation/write. ContentConflictError maps to 409; ApiError
+preserves HTTP status for the CMS form. The form owns draft/saved snapshots and
+explicit discard/reload reconciliation. There is no unguarded legacy content
+writer; shipping settings are unchanged. Test-only admin provisioning is gated
+by E2E_ISOLATED and never runs for ordinary setup.

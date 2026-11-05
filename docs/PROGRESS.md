@@ -2,6 +2,22 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R3E CMS optimistic concurrency (current)
+
+- [x] Expected snapshot mandatory on every content-settings write; atomic JSONB
+  comparison under the existing row lock, HTTP 409 on stale saves, 400 if missing.
+- [x] Conflict preserves local drafts; confirmed reload/reconciliation replaces
+  stale content only on explicit approval. No automatic merge/overwrite.
+- [x] All known CMS callers updated; shipping contract unchanged. Added an
+  isolated E2E admin fixture to verify independent owner/admin sessions without
+  weakening login limits or using production credentials.
+- [x] 48 unit/API tests, typecheck, lint and build passed; focused CMS/image
+  browser run passed 4 cases; final reload guard rerun passed 2 cases.
+  The first typecheck caught an unannotated recursive test helper; corrected.
+
+R3E supersedes historical last-writer-wins limitations below. PostgreSQL
+transaction compatibility remains pending isolated PostgreSQL validation.
+
 ## R3D durable galleries (current)
 
 - [x] Repeatable additive gallery column; primary images and existing data preserved.

@@ -934,7 +934,10 @@ export default function Admin() {
                 <button className="button">Save delivery settings</button>
               </form>
               <ContentSettingsForm initialContent={catalog.content}
-                onSave={(value) => save("admin/settings", { key: "content", value })} />
+                onSave={async (value, expectedContent) => {
+                  await api("admin/settings", { key: "content", value, expectedContent });
+                  setError(""); setSuccess("Saved successfully"); await load();
+                }} />
               <div className="panel">
                 <h2>Integrations</h2>
                 <p>
