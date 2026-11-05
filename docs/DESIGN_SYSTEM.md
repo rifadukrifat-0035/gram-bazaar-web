@@ -119,3 +119,13 @@ boundaries.
 8. Treat product imagery as a primary content surface: preserve aspect ratio,
    provide meaningful alt text, and keep availability and package information
    adjacent to the purchase action.
+
+## R4 editorial layer
+
+app/editorial.css is the incremental root-app presentation layer; existing
+selectors and token aliases remain compatibility foundations. Warm paper grain,
+botanical ink, amber focus, responsive gutters and a restrained surface hierarchy
+replace flat defaults. Bengali display text uses natural letter spacing and
+1.42 line height. EditorialMotion uses one-shot IntersectionObserver/WAAPI
+enhancement with visible baseline content; no JS or reduced motion hides content.
+No animation dependency or continuous scroll handler was added.

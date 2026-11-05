@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./editorial.css";
 export const metadata = {
   title: "Gram Bazaar — গ্রাম বাজার",
   description:

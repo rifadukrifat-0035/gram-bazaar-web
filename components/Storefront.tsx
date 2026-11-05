@@ -18,6 +18,7 @@ import {
   Check,
   MapPin,
 } from "lucide-react";
+import EditorialMotion from "./presentation/EditorialMotion";
 import Admin from "./Admin";
 import { randomId } from "@/lib/browser-id";
 import { api, money } from "./client";
@@ -268,6 +269,8 @@ export default function Storefront({
   if (pathname.startsWith("/admin")) return <Admin />;
   return (
     <>
+      <EditorialMotion route={pathname} />
+      <a className="skip-link" href="#main-content">{t("মূল বিষয়ে যান", "Skip to content")}</a>
       <StorefrontHeader
         bn={bn}
         lang={lang}
@@ -280,7 +283,7 @@ export default function Storefront({
         href={href}
         announcement={content["announcement_" + lang]}
       />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {error ? (
           <div className="empty error">
             {error}
