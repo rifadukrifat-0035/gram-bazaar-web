@@ -1751,3 +1751,12 @@ footer {
 .notification-center .pills { margin-block: 20px; flex-wrap: wrap; }
 .notification-center td { overflow-wrap: anywhere; }
 .notification-center td > button { display: block; }
+@media print {
+  .admin-sidebar,.admin-top,.admin-main > .section-title,.order-edit > :not(.invoice){display:none!important}
+  .order-edit{position:absolute;inset:0;background:white;border:0;box-shadow:none}
+  .invoice{display:block!important;color:black}.invoice .table-wrap{overflow:visible}.invoice table{min-width:0;width:100%}
+}
+@media print {
+  .invoice .table-wrap{display:block!important}
+  .admin-main > section[aria-label="Order management"]{display:none!important}
+}

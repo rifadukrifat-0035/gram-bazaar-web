@@ -1,4 +1,11 @@
 import {
+  orderPage,
+  financialReport,
+  exportOrders,
+  customerRecord,
+  trafficAggregates,
+} from "@/lib/reporting";
+import {
   listNotifications,
   acknowledgeNotification,
   operationalSweep,
@@ -30,7 +37,6 @@ import {
   invalidChangedContentImage,
 } from "@/lib/content-images";
 import { listMedia } from "@/lib/media-list";
-import { trafficSummary } from "@/lib/metrics";
 import { getCatalog } from "@/lib/catalog";
 import { randomUUID, randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -44,7 +50,7 @@ import {
   requireRole,
 } from "@/lib/auth";
 import { createOrder, updateOrder, audit } from "@/lib/orders";
-import { productSchema } from "@/lib/domain";
+import { phone, productSchema } from "@/lib/domain";
 import { ApiRequest, json } from "./request";
 
 const staff = ["owner", "admin", "orders", "inventory"];
@@ -211,16 +217,10 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route === "account" && !mut) {
     const u = await requireRole(req, ["customer", ...staff]);
-    return json({
-      user: u,
-      orders: (
-        await query(
-          "SELECT id,items,total,status,payment,history,created_at FROM orders WHERE user_id=$1 ORDER BY created_at DESC",
-          [u.id],
-        )
-      ).rows,
-    });
+    const page = await orderPage(parsed.url, { userId: u.id });
+    return json({ user: u, orders: page.items, nextCursor: page.nextCursor });
   }
+
   if (route === "account" && mut) {
     const u = await requireRole(req, ["customer", ...staff]);
     if (b.accountId !== undefined && b.accountId !== u.id)
@@ -305,13 +305,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     }
     if (route === "admin/customers") {
       await requireRole(req, ["owner", "admin"]);
-      if (!mut)
-        return json(
-          (await query("SELECT phone,note FROM customer_notes")).rows,
-        );
+      if (!mut) {
+        if (parsed.url.searchParams.has("phone"))
+          return json(await customerRecord(parsed.url));
+        return json([]); // Legacy callers receive a bounded empty list; exact contact lookup is required.
+      }
       const v = z
         .object({
-          phone: z.string().regex(/^01[3-9]\d{8}$/),
+          phone,
           note: z.string().max(1500),
         })
         .parse(b);
@@ -319,6 +320,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         "INSERT INTO customer_notes(phone,note) VALUES($1,$2) ON CONFLICT(phone) DO UPDATE SET note=$2",
         [v.phone, v.note],
       );
+      await audit({ query }, u.id, "customer.note_saved", { phone: v.phone });
       return json({ ok: true });
     }
     if (route === "admin/reviews") {
@@ -340,49 +342,67 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       ]);
       return json({ ok: true });
     }
+    if (route === "admin/reports" && !mut) {
+      await requireRole(req, ["owner", "admin"]);
+      return json(await financialReport(parsed.url));
+    }
+    if (route === "admin/orders/export" && !mut) {
+      await requireRole(req, ["owner", "admin"]);
+      await rateLimit("export:" + u.id, 20, 60);
+      const csv = await exportOrders(parsed.url);
+      return new Response(csv, {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": "attachment; filename=gram-bazaar-orders.csv",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     if (route === "admin/overview" && !mut) {
       await requireRole(req, ["owner", "admin"]);
-      const o = (
-        await query(
-          "SELECT id,total,subtotal,shipping,cost,status,payment,created_at FROM orders ORDER BY created_at DESC",
-        )
-      ).rows;
-      const events = (
-        await query(
-          "SELECT (created_at AT TIME ZONE 'Asia/Dhaka')::date::text AS day,count(*) FILTER(WHERE kind='pageview')::int AS views,count(DISTINCT session)::int AS sessions,count(*) FILTER(WHERE kind='cart')::int AS carts,count(*) FILTER(WHERE kind='checkout')::int AS checkouts FROM events WHERE created_at>now()-interval '30 days' GROUP BY day ORDER BY day",
-        )
-      ).rows;
+      const reportUrl = new URL(parsed.url);
+      const days = z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(3650)
+        .parse(parsed.url.searchParams.get("days") ?? 30);
+      const today = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Dhaka",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      const from = new Date(today + "T00:00:00+06:00");
+      from.setUTCDate(from.getUTCDate() - (days - 1));
+      reportUrl.searchParams.set(
+        "from",
+        new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Dhaka",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(from),
+      );
+      const report = await financialReport(reportUrl),
+        traffic = await trafficAggregates();
       return json({
-        traffic: trafficSummary(
-          (
-            await query(
-              "SELECT session,kind,path,source,created_at FROM events WHERE created_at>=$1",
-              [new Date(Date.now() - 31 * 86400000).toISOString()],
-            )
-          ).rows,
-        ),
-        orders: o,
-        events,
-        top: (
-          await query(
-            "SELECT path,count(*)::int AS views FROM events WHERE kind='pageview' GROUP BY path ORDER BY views DESC LIMIT 8",
-          )
-        ).rows,
+        ...traffic,
+        report,
+        orders: [],
         audit: (
           await query(
-            "SELECT action,detail,created_at FROM audit ORDER BY created_at DESC LIMIT 30",
+            "SELECT action,detail,created_at FROM audit ORDER BY created_at DESC,id DESC LIMIT 30",
           )
         ).rows,
       });
     }
     if (route === "admin/orders" && !mut) {
       await requireRole(req, ["owner", "admin", "orders"]);
+      const page = await orderPage(parsed.url);
       return json(
-        (
-          await query(
-            "SELECT id,user_id,customer,items,total,subtotal,shipping,cost,status,payment,method,shipment,history,created_at FROM orders ORDER BY created_at DESC LIMIT 500",
-          )
-        ).rows,
+        parsed.url.searchParams.get("versioned") === "1" ? page : page.items,
       );
     }
     if (route === "admin/order" && !mut) {

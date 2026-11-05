@@ -113,7 +113,7 @@ export async function createOrder(
     )
       throw new Error("Price changed; refresh the order summary");
     await db.query(
-      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history,locale) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
+      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history,locale,cost_items) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
       [
         id,
         hash(v.token),
@@ -129,6 +129,19 @@ export async function createOrder(
         v.method,
         JSON.stringify([{ status: "awaiting", at: new Date().toISOString() }]),
         v.locale ?? "bn",
+        JSON.stringify(
+          v.items.map((i) => {
+            const p = products.get(i.id);
+            return {
+              id: p.id,
+              en: p.en,
+              category: p.category,
+              grams: i.weight * i.quantity,
+              revenue: lineTotal(p.price, i.weight, i.quantity),
+              cost: lineTotal(p.cost, i.weight, i.quantity),
+            };
+          }),
+        ),
       ],
     );
     await enqueueBusinessEvent(db, {

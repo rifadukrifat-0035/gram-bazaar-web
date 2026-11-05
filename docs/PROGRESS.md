@@ -392,3 +392,5 @@ manual geography remains nonblocking. See R5_PROVIDERS.md. R5D–F are not compl
 
 R5D implementation: durable notification outbox and internal center are integrated. External sending remains disabled; only isolated tests inject fake providers. Unit/API 79/79, typecheck, lint and build passed. Browser verification rerun is in progress; R5E/F remain pending at this checkpoint.
 R5D accepted: corrected desktop/mobile browser checks 2/2 passed. No external messages were sent. R5E is next.
+
+R5E accepted: bounded server order/customer history, financial SQL aggregates, private cost breakdown snapshots, PII-minimized filtered CSV, actual invoice and SQL consent analytics. 87 unit/API tests passed; typecheck/lint/build passed; 34 R4/storefront browser regressions and two final financial journeys passed. R5F integrated acceptance and consolidated review remain next.

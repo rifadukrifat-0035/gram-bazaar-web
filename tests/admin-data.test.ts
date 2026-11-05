@@ -31,6 +31,7 @@ test("admin tabs remain scoped to staff roles", () => {
     "Inventory",
     "Notifications",
     "Customers",
+    "Reports",
     "Analytics",
     "Settings",
   ]);

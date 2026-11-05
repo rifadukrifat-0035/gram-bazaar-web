@@ -1,9 +1,11 @@
 "use client";
+import OrderBrowser from "./admin/OrderBrowser";
+import Reports from "./admin/Reports";
+import CustomerDirectory from "./admin/CustomerDirectory";
+import Invoice from "./admin/Invoice";
+
 import { useEffect, useState } from "react";
-import {
-  Plus,
-  Download,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
 import { OverviewSection } from "./admin/OverviewSection";
@@ -22,26 +24,20 @@ import {
   type AdminTab,
   type AdminUser,
   type Catalog,
-  type CustomerNote,
   type EditingProduct,
   type Order,
   type Overview,
   type Product,
   type Review,
-  csvForOrders,
   createProductDraft,
   errorMessage,
-  filterOrders,
   productField,
   tabIcons,
   tabsForRole,
-  sumOrders,
 } from "./admin-data";
 export default function Admin() {
   const [imageUploading, setImageUploading] = useState(false);
-  const [notes, setNotes] = useState<CustomerNote[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [now] = useState(() => Date.now());
   const [user, setUser] = useState<AdminUser | null | undefined>(undefined),
     [tab, setTab] = useState<AdminTab>("Overview"),
     [error, setError] = useState(""),
@@ -52,8 +48,7 @@ export default function Admin() {
     [catalog, setCatalog] = useState<Catalog | null>(null),
     [editing, setEditing] = useState<EditingProduct | null>(null),
     [selected, setSelected] = useState<Order | null>(null),
-    [search, setSearch] = useState(""),
-    [filter, setFilter] = useState("all"),
+    [revision, setRevision] = useState(0),
     [period, setPeriod] = useState("30");
   useEffect(() => {
     api("auth/me").then((d) => setUser(d.user));
@@ -65,17 +60,17 @@ export default function Admin() {
       setProducts(await api("admin/products"));
       if (user?.role !== "inventory") setOrders(await api("admin/orders"));
       if (user && ["owner", "admin"].includes(user.role)) {
-        setOverview(await api("admin/overview"));
-        setNotes(await api("admin/customers"));
+        setOverview(await api("admin/overview?days=" + period));
         setReviews(await api("admin/reviews"));
       }
+      setRevision((n) => n + 1);
     } catch (e: unknown) {
       setError(errorMessage(e));
     }
   }
   useEffect(() => {
     if (user && user.role !== "customer") load();
-  }, [user]);
+  }, [user, period]);
   async function save(path: string, data: any) {
     try {
       await api(path, data);
@@ -91,55 +86,22 @@ export default function Admin() {
   if (user === undefined)
     return <div className="empty">Loading administration…</div>;
   if (!user || user.role === "customer")
-    return <AdminLogin onLogin={(next) => { setUser(next); setError(""); }} />;
+    return (
+      <AdminLogin
+        onLogin={(next) => {
+          setUser(next);
+          setError("");
+        }}
+      />
+    );
   const owner = ["owner", "admin"].includes(user.role);
   const tabs = tabsForRole(user.role);
   const view = tabs.includes(tab) ? tab : tabs[0];
-  const filtered = filterOrders(orders, filter, search);
-  const all = overview?.orders ?? [];
-  const recent = all.filter(
-    (o: any) => now - new Date(o.created_at).getTime() < +period * 86400000,
-  );
-  const delivered = recent.filter((o: any) => o.status === "delivered");
-  const metrics = [
-    ["Orders", recent.length],
-    ["Delivered sales", money(sumOrders(delivered, "subtotal"))],
-    [
-      "Pending COD",
-      money(
-        sumOrders(
-          recent.filter(
-            (o: any) =>
-              !["cancelled", "returned", "refunded"].includes(o.status) &&
-              o.payment === "pending",
-          ),
-          "total",
-        ),
-      ),
-    ],
-    [
-      "Settled COD",
-      money(
-        sumOrders(
-          recent.filter((o: any) => o.payment === "settled"),
-          "total",
-        ),
-      ),
-    ],
-  ];
-  function exportCSV() {
-    const csv = csvForOrders(filtered);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }),
-    );
-    a.download = "gram-bazaar-orders.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
   return (
     <div className="admin-shell" lang="en">
-      <a className="skip-link" href="#workspace-content">Skip to workspace</a>
+      <a className="skip-link" href="#workspace-content">
+        Skip to workspace
+      </a>
       <AdminSidebar
         tabs={tabs}
         view={view}
@@ -183,10 +145,10 @@ export default function Admin() {
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
               >
-                <option value="1">Last 24 hours</option>
+                <option value="1">Today (Dhaka)</option>
                 <option value="7">Last 7 days</option>
                 <option value="30">Last 30 days</option>
-                <option value="3650">All time</option>
+                <option value="3650">Last 10 years</option>
               </select>
             )}
             {view === "Products" && owner && (
@@ -214,96 +176,38 @@ export default function Admin() {
           )}
           {view === "Overview" && (
             <OverviewSection
-              metrics={metrics}
-              recent={recent}
-              all={all}
-              delivered={delivered}
               products={products}
               overview={overview}
               orders={orders}
-              now={now}
               onViewOrders={() => setTab("Orders")}
             />
           )}
-          {view === "Notifications" && <NotificationCenter role={user.role} onOpenOrder={async id=>{setSelected(await api("admin/order?id="+encodeURIComponent(id)));setTab("Orders");}} />}
-          {view === "Inventory" && <InventoryConsole role={user.role} onChanged={load} />}
+          {view === "Reports" && <Reports />}
+          {view === "Notifications" && (
+            <NotificationCenter
+              role={user.role}
+              onOpenOrder={async (id) => {
+                setSelected(
+                  await api("admin/order?id=" + encodeURIComponent(id)),
+                );
+                setTab("Orders");
+              }}
+            />
+          )}
+          {view === "Inventory" && (
+            <InventoryConsole role={user.role} onChanged={load} />
+          )}
           {view === "Orders" && (
             <>
-              <div className="filters">
-                <input
-                  aria-label="Search orders"
-                  placeholder="Search reference, customer or phone"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <select
-                  aria-label="Filter orders by status"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                >
-                  <option value="all">All statuses</option>
-                  {Object.keys(transitions).map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-                <button className="button secondary" onClick={exportCSV}>
-                  <Download size={17} /> Export CSV
-                </button>
-              </div>
-              <div className="panel table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Order</th>
-                      <th>Customer</th>
-                      <th>Destination</th>
-                      <th>Total</th>
-                      <th>Payment</th>
-                      <th>Status</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filtered.map((o) => (
-                      <tr key={o.id}>
-                        <td>
-                          {o.id}
-                          <small>
-                            {new Date(o.created_at).toLocaleDateString(
-                              "en-BD",
-                              { timeZone: "Asia/Dhaka" },
-                            )}
-                          </small>
-                        </td>
-                        <td>
-                          {o.customer.name}
-                          <small>{o.customer.phone}</small>
-                        </td>
-                        <td>
-                          {o.customer.district}
-                          <small>{o.method}</small>
-                        </td>
-                        <td>{money(o.total)}</td>
-                        <td>{o.payment}</td>
-                        <td>
-                          <span className="status">{o.status}</span>
-                        </td>
-                        <td>
-                          <button
-                            className="text-button"
-                            onClick={() => setSelected(o)}
-                          >
-                            Manage ↗
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!filtered.length && (
-                  <p className="empty">No orders match this view.</p>
-                )}
-              </div>
+              <OrderBrowser
+                owner={owner}
+                refresh={revision}
+                onOpen={async (id) =>
+                  setSelected(
+                    await api("admin/order?id=" + encodeURIComponent(id)),
+                  )
+                }
+              />
               {selected && (
                 <div className="panel order-edit">
                   <div className="section-title">
@@ -321,23 +225,7 @@ export default function Admin() {
                       Close
                     </button>
                   </div>
-                  <p>
-                    {selected.customer.name} · {selected.customer.phone}
-                  </p>
-                  <p>
-                    {selected.customer.address || selected.customer.hub},{" "}
-                    {selected.customer.district}
-                  </p>
-                  {selected.items.map((i: any, k: number) => (
-                    <p key={k}>
-                      {i.en} · {i.weight / 1000} kg × {i.quantity} —{" "}
-                      {money(i.total)}
-                    </p>
-                  ))}
-                  <p>
-                    Total: <b>{money(selected.total)}</b> · Payment:{" "}
-                    {selected.payment}
-                  </p>
+                  <Invoice order={selected} />
                   <Timeline history={selected.history} />
                   <div className="pills">
                     {transitions[selected.status]?.map((s) => (
@@ -357,7 +245,11 @@ export default function Admin() {
                       </button>
                     ))}
                   </div>
-                  <ShipmentEditor key={selected.id} order={selected} onSaved={load} />
+                  <ShipmentEditor
+                    key={selected.id}
+                    order={selected}
+                    onSaved={load}
+                  />
                   {owner && (
                     <div className="pills">
                       {(
@@ -450,8 +342,14 @@ export default function Admin() {
                     e.preventDefault();
                     if (imageUploading) return;
                     if (owner) {
-                      const invalidGallery = galleryError(editing.gallery ?? [], editing.image);
-                      if (invalidGallery) { setError(invalidGallery); return; }
+                      const invalidGallery = galleryError(
+                        editing.gallery ?? [],
+                        editing.image,
+                      );
+                      if (invalidGallery) {
+                        setError(invalidGallery);
+                        return;
+                      }
                     }
                     const f: any = Object.fromEntries(
                       new FormData(e.currentTarget),
@@ -467,7 +365,35 @@ export default function Admin() {
                       min_quantity: Number(f.min_quantity),
                       max_quantity: Number(f.max_quantity),
                       quantity_step: Number(f.quantity_step),
-                      ...(owner ? {delivery_rules:{districts:f.delivery_districts?.trim()?f.delivery_districts.split("\n").map((s:string)=>s.trim()).filter(Boolean):undefined,methods:f.delivery_methods?f.delivery_methods.split(",").map((s:string)=>s.trim()).filter(Boolean):undefined,maxGrams:f.delivery_max_kg?Math.round(Number(f.delivery_max_kg)*1000):undefined,couriers:f.delivery_couriers?f.delivery_couriers.split(",").map((s:string)=>s.trim()).filter(Boolean):undefined,packaging_en:f.packaging_en||"",packaging_bn:f.packaging_bn||""}} : {}),
+                      ...(owner
+                        ? {
+                            delivery_rules: {
+                              districts: f.delivery_districts?.trim()
+                                ? f.delivery_districts
+                                    .split("\n")
+                                    .map((s: string) => s.trim())
+                                    .filter(Boolean)
+                                : undefined,
+                              methods: f.delivery_methods
+                                ? f.delivery_methods
+                                    .split(",")
+                                    .map((s: string) => s.trim())
+                                    .filter(Boolean)
+                                : undefined,
+                              maxGrams: f.delivery_max_kg
+                                ? Math.round(Number(f.delivery_max_kg) * 1000)
+                                : undefined,
+                              couriers: f.delivery_couriers
+                                ? f.delivery_couriers
+                                    .split(",")
+                                    .map((s: string) => s.trim())
+                                    .filter(Boolean)
+                                : undefined,
+                              packaging_en: f.packaging_en || "",
+                              packaging_bn: f.packaging_bn || "",
+                            },
+                          }
+                        : {}),
                       featured: f.featured === "on",
                     };
                     if (!owner) delete v.gallery;
@@ -551,15 +477,130 @@ export default function Admin() {
                         required
                       />
                     </label>
-                    {([['min_quantity','Minimum packages per weight',1],['max_quantity','Maximum packages per weight',50],['quantity_step','Package quantity step',1]] as const).map(([key,label,fallback])=><label key={key}>{label}<input name={key} type="number" min="1" max="50" defaultValue={editing[key]??fallback} readOnly={!owner} required/></label>)}
-                    <label>Reason when changing on-hand stock<input name="stock_reason" minLength={8} maxLength={500} placeholder="Explain stock corrections or inspected goods"/></label>
-                    <p className="subtle span2">Package counts apply per product/weight across duplicate lines. Preorders and automatic COD expiry are disabled. Received returns stay quarantined until owner/admin approves resale in Inventory.</p>
-                    {owner && <fieldset className="span2 product-delivery-rules"><legend>Optional delivery restrictions</legend><p className="subtle">Blank restrictions preserve existing delivery behavior. District aliases must be entered in each supported language; no inferred courier coverage or delivery promise.</p><div className="form-grid"><label>Allowed district aliases, one per line<textarea name="delivery_districts" defaultValue={editing.delivery_rules?.districts?.join("\n")??""}/></label><label>Allowed delivery methods (home,hub; blank = both)<input name="delivery_methods" defaultValue={editing.delivery_rules?.methods?.join(",")??""}/></label><label>Maximum shipped weight for this product (kg; optional)<input name="delivery_max_kg" type="number" min="0.001" max="100000" step="0.001" defaultValue={editing.delivery_rules?.maxGrams===undefined?"":editing.delivery_rules.maxGrams/1000}/></label><label>Compatible courier IDs (manual,steadfast,pathao; optional)<input name="delivery_couriers" defaultValue={editing.delivery_rules?.couriers?.join(",")??""}/></label><label>Packaging instructions (English)<textarea name="packaging_en" maxLength={500} defaultValue={editing.delivery_rules?.packaging_en??""}/></label><label>Packaging instructions (Bengali)<textarea name="packaging_bn" lang="bn" maxLength={500} defaultValue={editing.delivery_rules?.packaging_bn??""}/></label></div></fieldset>}
+                    {(
+                      [
+                        ["min_quantity", "Minimum packages per weight", 1],
+                        ["max_quantity", "Maximum packages per weight", 50],
+                        ["quantity_step", "Package quantity step", 1],
+                      ] as const
+                    ).map(([key, label, fallback]) => (
+                      <label key={key}>
+                        {label}
+                        <input
+                          name={key}
+                          type="number"
+                          min="1"
+                          max="50"
+                          defaultValue={editing[key] ?? fallback}
+                          readOnly={!owner}
+                          required
+                        />
+                      </label>
+                    ))}
+                    <label>
+                      Reason when changing on-hand stock
+                      <input
+                        name="stock_reason"
+                        minLength={8}
+                        maxLength={500}
+                        placeholder="Explain stock corrections or inspected goods"
+                      />
+                    </label>
+                    <p className="subtle span2">
+                      Package counts apply per product/weight across duplicate
+                      lines. Preorders and automatic COD expiry are disabled.
+                      Received returns stay quarantined until owner/admin
+                      approves resale in Inventory.
+                    </p>
+                    {owner && (
+                      <fieldset className="span2 product-delivery-rules">
+                        <legend>Optional delivery restrictions</legend>
+                        <p className="subtle">
+                          Blank restrictions preserve existing delivery
+                          behavior. District aliases must be entered in each
+                          supported language; no inferred courier coverage or
+                          delivery promise.
+                        </p>
+                        <div className="form-grid">
+                          <label>
+                            Allowed district aliases, one per line
+                            <textarea
+                              name="delivery_districts"
+                              defaultValue={
+                                editing.delivery_rules?.districts?.join("\n") ??
+                                ""
+                              }
+                            />
+                          </label>
+                          <label>
+                            Allowed delivery methods (home,hub; blank = both)
+                            <input
+                              name="delivery_methods"
+                              defaultValue={
+                                editing.delivery_rules?.methods?.join(",") ?? ""
+                              }
+                            />
+                          </label>
+                          <label>
+                            Maximum shipped weight for this product (kg;
+                            optional)
+                            <input
+                              name="delivery_max_kg"
+                              type="number"
+                              min="0.001"
+                              max="100000"
+                              step="0.001"
+                              defaultValue={
+                                editing.delivery_rules?.maxGrams === undefined
+                                  ? ""
+                                  : editing.delivery_rules.maxGrams / 1000
+                              }
+                            />
+                          </label>
+                          <label>
+                            Compatible courier IDs (manual,steadfast,pathao;
+                            optional)
+                            <input
+                              name="delivery_couriers"
+                              defaultValue={
+                                editing.delivery_rules?.couriers?.join(",") ??
+                                ""
+                              }
+                            />
+                          </label>
+                          <label>
+                            Packaging instructions (English)
+                            <textarea
+                              name="packaging_en"
+                              maxLength={500}
+                              defaultValue={
+                                editing.delivery_rules?.packaging_en ?? ""
+                              }
+                            />
+                          </label>
+                          <label>
+                            Packaging instructions (Bengali)
+                            <textarea
+                              name="packaging_bn"
+                              lang="bn"
+                              maxLength={500}
+                              defaultValue={
+                                editing.delivery_rules?.packaging_bn ?? ""
+                              }
+                            />
+                          </label>
+                        </div>
+                      </fieldset>
+                    )}
                     <ProductImageEditor
                       canBrowse={owner}
                       key={editing.id}
                       value={editing.image}
-                      onChange={(image) => setEditing((current) => current ? { ...current, image } : current)}
+                      onChange={(image) =>
+                        setEditing((current) =>
+                          current ? { ...current, image } : current,
+                        )
+                      }
                       onBusyChange={setImageUploading}
                     />
                     <label className="check">
@@ -571,9 +612,20 @@ export default function Admin() {
                       Featured product
                     </label>
                   </div>
-                  {owner && <ProductGalleryEditor value={editing.gallery ?? []} primary={editing.image}
-                    onChange={(gallery) => setEditing((current) => current ? { ...current, gallery } : current)} />}
-                  <button className="button" disabled={imageUploading}>Save product</button>
+                  {owner && (
+                    <ProductGalleryEditor
+                      value={editing.gallery ?? []}
+                      primary={editing.image}
+                      onChange={(gallery) =>
+                        setEditing((current) =>
+                          current ? { ...current, gallery } : current,
+                        )
+                      }
+                    />
+                  )}
+                  <button className="button" disabled={imageUploading}>
+                    Save product
+                  </button>
                   <p className="subtle">
                     Prices use integer poisha; bulk inventory uses integer
                     grams. Image uploads are limited to PNG, JPEG and WebP, up
@@ -614,58 +666,14 @@ export default function Admin() {
             </>
           )}
           {view === "Customers" && (
-            <div className="panel">
-              <h2>Customers and order history</h2>
-              <p className="subtle">
-                Grouped by the normalized contact number in the latest 500
-                orders.
-              </p>
-              {Array.from(new Set(orders.map((o) => o.customer.phone))).map(
-                (phone) => {
-                  const history = orders.filter(
-                    (o) => o.customer.phone === phone,
-                  );
-                  return (
-                    <details key={phone} className="panel">
-                      <summary>
-                        {history[0].customer.name} · {phone} · {history.length}{" "}
-                        orders
-                      </summary>
-                      {history.map((o) => (
-                        <div key={o.id} className="total">
-                          <span>
-                            {o.id} · {o.status}
-                          </span>
-                          <b>{money(o.total)}</b>
-                        </div>
-                      ))}
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          await save("admin/customers", {
-                            phone,
-                            note: new FormData(e.currentTarget).get("note"),
-                          });
-                        }}
-                      >
-                        <label>
-                          Private staff note
-                          <textarea
-                            name="note"
-                            defaultValue={
-                              notes.find((n) => n.phone === phone)?.note || ""
-                            }
-                            maxLength={1500}
-                          />
-                        </label>
-                        <button className="button">Save note</button>
-                      </form>
-                    </details>
-                  );
-                },
-              )}
-              {!orders.length && <p>No customers with orders yet.</p>}
-            </div>
+            <CustomerDirectory
+              onOpen={async (id) => {
+                setSelected(
+                  await api("admin/order?id=" + encodeURIComponent(id)),
+                );
+                setTab("Orders");
+              }}
+            />
           )}
           {view === "Analytics" && (
             <>
@@ -813,12 +821,23 @@ export default function Admin() {
                   ))
                 )}
               </section>
-              <ShippingSettingsForm initial={catalog.shipping as any} onSaved={load} />
-              <ContentSettingsForm initialContent={catalog.content}
+              <ShippingSettingsForm
+                initial={catalog.shipping as any}
+                onSaved={load}
+              />
+              <ContentSettingsForm
+                initialContent={catalog.content}
                 onSave={async (value, expectedContent) => {
-                  await api("admin/settings", { key: "content", value, expectedContent });
-                  setError(""); setSuccess("Saved successfully"); await load();
-                }} />
+                  await api("admin/settings", {
+                    key: "content",
+                    value,
+                    expectedContent,
+                  });
+                  setError("");
+                  setSuccess("Saved successfully");
+                  await load();
+                }}
+              />
               <div className="panel">
                 <h2>Integrations</h2>
                 <p>

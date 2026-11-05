@@ -18,6 +18,7 @@ export type AdminTab =
   | "Inventory"
   | "Notifications"
   | "Customers"
+  | "Reports"
   | "Analytics"
   | "Settings";
 
@@ -109,6 +110,7 @@ export interface ShippingSettings {
 
 export interface Overview {
   orders: Order[];
+  report?: any;
   traffic?: {
     today?: number;
     week?: number;
@@ -150,6 +152,7 @@ export const tabIcons: Record<AdminTab, ComponentType<{ size?: number }>> = {
   Notifications: Bell,
   Customers: ShoppingBag,
   Analytics: BarChart3,
+  Reports: BarChart3,
   Settings,
 };
 
@@ -162,6 +165,7 @@ export function tabsForRole(role: StaffRole): AdminTab[] {
       "Inventory",
       "Notifications",
       "Customers",
+      "Reports",
       "Analytics",
       "Settings",
     ];
@@ -229,7 +233,7 @@ export function csvForOrders(orders: Order[]): string {
         .map(
           (value) =>
             `"${String(value)
-              .replace(/^[=+@-]/, "'$&")
+              .replace(/^[\s\u0000-\u001f]*[=+@-]/, "'$&")
               .replace(/"/g, '""')}"`,
         )
         .join(","),

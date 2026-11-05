@@ -33,8 +33,12 @@ export default function Account({
     [address, setAddress] = useState(""),
     [editingAddress, setEditingAddress] = useState<number | null>(null),
     [feedback, setFeedback] = useState("");
+  const [pages, setPages] = useState<(string | null)[]>([null]);
   const activeUser = useRef<string | undefined>(undefined);
   const ownedAccount = account?.user?.id === user?.id ? account : null;
+  useEffect(() => {
+    setPages([null]);
+  }, [user?.id]);
   useEffect(() => {
     setRegister(initialRegister);
   }, [initialRegister]);
@@ -46,7 +50,10 @@ export default function Account({
     setEditingAddress(null);
     setAddress("");
     if (user)
-      api("account")
+      api(
+        "account" +
+          (pages.at(-1) ? "?before=" + encodeURIComponent(pages.at(-1)!) : ""),
+      )
         .then((data) => {
           if (active) setAccount(data);
         })
@@ -56,7 +63,7 @@ export default function Account({
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, pages]);
   return (
     <section className="section narrow account-page">
       <p className="eyebrow">
@@ -235,6 +242,28 @@ export default function Account({
               )}
             </details>
           ))}
+          {ownedAccount && (
+            <nav
+              className="pills"
+              aria-label={t("অর্ডারের পৃষ্ঠা", "Account order pages")}
+            >
+              <button
+                className="button secondary"
+                disabled={pages.length === 1}
+                onClick={() => setPages((h) => h.slice(0, -1))}
+              >
+                {t("আগের অর্ডার", "Previous orders")}
+              </button>
+              <span>{t("পৃষ্ঠা ", "Page ") + pages.length}</span>
+              <button
+                className="button secondary"
+                disabled={!ownedAccount.nextCursor}
+                onClick={() => setPages((h) => [...h, ownedAccount.nextCursor])}
+              >
+                {t("পরের অর্ডার", "Next orders")}
+              </button>
+            </nav>
+          )}
           <button
             className="text-button"
             onClick={async () => {

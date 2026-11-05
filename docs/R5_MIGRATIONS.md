@@ -60,3 +60,7 @@ migration is authorized or performed by this task.
 ## 009_notification_outbox.sql
 
 Adds order locale (Bengali legacy default) and private RLS-protected notification outbox. Unique event/channel identity; pending, chronology and order indexes. Disabled external defaults; internal acknowledgment separate. Repeat initialization retains rows and processing state. Production application is owner-controlled and was not performed. Rollback: disable consumers and leave additive table/column in place to preserve event history; do not drop recorded data.
+
+## 010_operations_reporting.sql
+
+Adds nullable private orders.cost_items snapshots; no invented historical backfill. New orders record immutable product/category/revenue/cost/grams separately from public items. Legacy aggregate orders.cost remains valid; missing per-product breakdown is counted explicitly. Adds chronological expression, owned-history and normalized-phone seek indexes. Existing product/media/gallery/customer rows remain unchanged. Building indexes can lock large production tables; production staging/online indexing needs owner review. Rollback application consumers and retain additive data/indexes; no destructive rollback was run.

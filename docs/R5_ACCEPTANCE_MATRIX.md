@@ -19,9 +19,9 @@ This matrix is updated at validated package checkpoints; planned work is not com
 | Configurable delivery restrictions and manual courier histories | Implemented in R5 | Migration 008; 72 unit/API and 32 delivery/inventory/storefront browser checks passed, with typecheck/lint/build. Shared quotes, explicit restrictions, manual histories and private tracking projection. |
 | Verified administrative geography and licensed dataset | Blocked with a specific technical reason | Current authoritative source/license could not be verified in the restricted environment. Manual district/upazila entry is retained; no invented/incomplete blocking dataset. |
 | Live Steadfast/Pathao booking, status and authenticated webhooks | Deferred to R6 production readiness | Official specifications, approved credentials and explicit activation required; never book real parcels in this task. |
-| Durable business events/outbox, retry worker, bilingual templates and admin center | Blocked with a specific technical reason | R5D not implemented yet. |
+| Durable business events/outbox, retry worker, bilingual templates and admin center | Implemented in R5 | Migration 009; 79 unit/API and 2 focused browser cases passed; external providers remain disabled. |
 | Live email/SMS/marketing or payment | Deferred to R6 production readiness | Disabled; no sending, marketing, payment collection or provider activation authorized. |
-| Paginated orders/customers, filtered finance, CSV contents and invoice | Blocked with a specific technical reason | R5E not implemented yet. |
+| Paginated orders/customers, filtered finance, CSV contents and invoice | Implemented in R5 | Migration 010 private cost snapshots, bounded keysets and SQL aggregates; 87 unit/API, 34 related regressions and 2 focused browser cases passed. |
 | Complete expense/refund ledger and audited profit | Requires a business policy decision | Do not infer unavailable expense/refund records. |
 | Consent-based analytics | Already implemented and retained | Sessions/page views are limited measurements, not verified visitors or real-time users. |
 | Integrated six-width bilingual, authorization, PostgreSQL/concurrency and review passes | Blocked with a specific technical reason | R5F follows package implementation; baseline evidence is not R5 acceptance. |

@@ -140,3 +140,9 @@ additive. `components/shopping/useShoppingCart.ts` owns scoped guest/account dra
 request generations, bounded saves and explicit conflict reload. Storefront
 retains shared cart ownership through this hook; API price/stock authority is
 unchanged. Checkout updates saved-cart revisions inside its order transaction.
+
+## R5D/E operations boundaries
+
+Business mutations enqueue internal events and disabled external rows transactionally via `lib/outbox.ts`; external delivery is never called from checkout. Typed test adapters exercise claim/lease/retry behavior without real sends. Unknown outcomes require human/provider reconciliation before any separately reviewed future activation. Admin routes never inject an adapter.
+
+`lib/reporting.ts` owns scoped chronological order keysets, exact-contact customer lookup, repeatable-read financial SQL aggregates, bounded PII-minimized exports and SQL consent metrics. `orders.cost_items` is private immutable reporting data and is deliberately absent from public order items, tracking and customer account projections. Legacy orders retain their aggregate cost and report unavailable per-product breakdown explicitly. Admin loads summaries first and one detail record on demand. Browser navigation stores prior cursors rather than using SQL offsets.
