@@ -389,3 +389,6 @@ Merchant zones and optional product restrictions use shared exact quotes; manual
 shipment events preserve separate order/COD states and private notes/costs. Live
 Pathao/Steadfast contracts remain unverified/disabled after proxy CONNECT 403;
 manual geography remains nonblocking. See R5_PROVIDERS.md. R5D–F are not complete.
+
+R5D implementation: durable notification outbox and internal center are integrated. External sending remains disabled; only isolated tests inject fake providers. Unit/API 79/79, typecheck, lint and build passed. Browser verification rerun is in progress; R5E/F remain pending at this checkpoint.
+R5D accepted: corrected desktop/mobile browser checks 2/2 passed. No external messages were sent. R5E is next.

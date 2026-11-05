@@ -9,17 +9,9 @@ import {
   canTransition,
 } from "./domain";
 import { hash } from "./auth";
-export async function audit(
-  db: DB,
-  actor: string,
-  action: string,
-  detail: any,
-) {
-  await db.query(
-    "INSERT INTO audit(id,actor,action,detail) VALUES($1,$2,$3,$4)",
-    [randomUUID(), actor, action, JSON.stringify(detail)],
-  );
-}
+import { audit } from "./audit";
+export { audit } from "./audit";
+import { enqueueBusinessEvent, lowStockEvent } from "./outbox";
 export async function createOrder(
   input: unknown,
   userId: string | null = null,
@@ -121,7 +113,7 @@ export async function createOrder(
     )
       throw new Error("Price changed; refresh the order summary");
     await db.query(
-      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history,locale) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
       [
         id,
         hash(v.token),
@@ -136,13 +128,29 @@ export async function createOrder(
         cost,
         v.method,
         JSON.stringify([{ status: "awaiting", at: new Date().toISOString() }]),
+        v.locale ?? "bn",
       ],
     );
+    await enqueueBusinessEvent(db, {
+      key: `order:${id}:received`,
+      kind: "received",
+      orderId: id,
+      locale: v.locale ?? "bn",
+      customerNotification: true,
+    });
     for (const [pid, n] of needed) {
       await db.query("UPDATE products SET reserved=reserved+$1 WHERE id=$2", [
         n,
         pid,
       ]);
+      const product = products.get(pid);
+      await lowStockEvent(db, {
+        key: `reservation:${id}:${pid}`,
+        productId: pid,
+        before: product.stock - product.reserved,
+        after: product.stock - product.reserved - n,
+        threshold: product.threshold,
+      });
       await db.query(
         "INSERT INTO inventory(id,product_id,order_id,delta,kind) VALUES($1,$2,$3,$4,$5)",
         [randomUUID(), pid, id, -n, "reservation"],
@@ -247,6 +255,24 @@ export async function updateOrder(id: string, status: string, actor: string) {
       JSON.stringify(history),
       id,
     ]);
+    const kinds = {
+      confirmed: "confirmed",
+      cancelled: "cancelled",
+      ready: "packing_completed",
+      shipped: "dispatched",
+      delivered: "delivered",
+      failed: "delivery_failed",
+      returned: "return_recorded",
+    } as const;
+    const kind = kinds[status as keyof typeof kinds];
+    if (kind)
+      await enqueueBusinessEvent(db, {
+        key: `order:${id}:status:${history.length}:${status}`,
+        kind,
+        orderId: id,
+        locale: o.locale ?? "bn",
+        customerNotification: true,
+      });
     await audit(db, actor, "order.status", { id, status });
     return { ok: true };
   });

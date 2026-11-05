@@ -122,6 +122,7 @@ export default function Checkout({
       sessionStorage.setItem("gram-attempt", JSON.stringify(attempt));
       const r = (await api("orders", {
         ...attempt,
+        locale: lang,
         items: lines.map(({ id, weight, quantity }: any) => ({
           id,
           weight,

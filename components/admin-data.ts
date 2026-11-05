@@ -2,6 +2,7 @@ import type { DeliveryRules } from "@/lib/shipping-rules";
 import type { GalleryImage } from "@/lib/gallery";
 import type { ComponentType } from "react";
 import {
+  Bell,
   BarChart3,
   LayoutDashboard,
   Package,
@@ -11,7 +12,14 @@ import {
 
 export type StaffRole = "owner" | "admin" | "inventory" | "customer" | string;
 export type AdminTab =
-  "Overview" | "Orders" | "Products" | "Inventory" | "Customers" | "Analytics" | "Settings";
+  | "Overview"
+  | "Orders"
+  | "Products"
+  | "Inventory"
+  | "Notifications"
+  | "Customers"
+  | "Analytics"
+  | "Settings";
 
 export interface AdminUser {
   id?: string;
@@ -139,6 +147,7 @@ export const tabIcons: Record<AdminTab, ComponentType<{ size?: number }>> = {
   Orders: ShoppingBag,
   Products: Package,
   Inventory: Package,
+  Notifications: Bell,
   Customers: ShoppingBag,
   Analytics: BarChart3,
   Settings,
@@ -151,11 +160,14 @@ export function tabsForRole(role: StaffRole): AdminTab[] {
       "Orders",
       "Products",
       "Inventory",
+      "Notifications",
       "Customers",
       "Analytics",
       "Settings",
     ];
-  return role === "inventory" ? ["Products", "Inventory"] : ["Orders", "Products"];
+  return role === "inventory"
+    ? ["Products", "Inventory", "Notifications"]
+    : ["Orders", "Products", "Notifications"];
 }
 
 export function filterOrders(

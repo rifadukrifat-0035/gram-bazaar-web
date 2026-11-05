@@ -155,3 +155,13 @@ production build and whitespace checks passed. Actual merchant-zone and manual
 shipment captures under /tmp/gram-r5-C were inspected. R5C is package-accepted
 with explicitly disabled/unverified live-provider and licensed-geography
 boundaries; R5D–F and consolidated final reviews remain outstanding.
+
+### R5D — durable notifications and manual review
+
+Additive migration 009 records transactionally deduplicated business events; the internal record is distinct from disabled email/SMS delivery. Checkout idempotency does not enqueue twice. Order transitions, manual shipment edits and low-stock crossings enqueue within their existing transactions. No provider is called by application routes. Owner/admin may run a bounded manual aging/stock sweep and internal-only worker; no scheduler or automatic COD expiry exists.
+
+The worker contract uses leased claims, SKIP LOCKED, five attempts with exponential backoff only for **confirmed not sent**, and unknown-outcome quarantine after timeout, ambiguous result or expired lease. Tests inject local in-memory adapters; production activation is not implemented. Internal acknowledgment is idempotent and does not mutate delivery state. Recipient contact information is resolved only for injected test delivery and is absent from list/template responses. Role-scoped filters and microsecond keysets are bounded.
+
+Validation: 79/79 unit/API tests, typecheck, lint and production build passed. Initial new tests used an incorrect updateOrder signature and audit table name; fixed fixtures against actual contracts. First browser run timed out on exact getByLabel for a native select whose wrapping label also contains option text; corrected to the actual combobox accessible role/name. Final browser outcome is recorded below after rerun.
+
+R5D final browser verification: **2/2 passed (7.2s)**, desktop and Pixel 7 Chromium. Real disposable order event filtered to SMS/received, disabled zero-attempt status, idempotent acknowledgment, BN/EN actual-data template, internal-only worker and order detail navigation verified. Inspected the captured mobile notification center; tables remain horizontally scrollable within their region.

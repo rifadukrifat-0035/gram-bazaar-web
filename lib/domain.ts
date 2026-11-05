@@ -36,6 +36,7 @@ export const checkoutSchema = z
     accepted: z.literal(true),
     expectedTotal: z.number().int().min(0).optional(),
     analyticsSession: z.string().uuid().optional(),
+    locale: z.enum(["bn","en"]).optional(),
   })
   .superRefine((v, c) => {
     if (v.method === "home" && v.customer.address.length < 8)

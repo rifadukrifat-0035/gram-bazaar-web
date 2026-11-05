@@ -26,3 +26,5 @@ This matrix is updated at validated package checkpoints; planned work is not com
 | Consent-based analytics | Already implemented and retained | Sessions/page views are limited measurements, not verified visitors or real-time users. |
 | Integrated six-width bilingual, authorization, PostgreSQL/concurrency and review passes | Blocked with a specific technical reason | R5F follows package implementation; baseline evidence is not R5 acceptance. |
 | Production identity/MFA, hosted DB/RLS, backup/restore, security/privacy, SEO, CI/deployment and field/device accessibility | Deferred to R6 production readiness | No production database, deployment or merge authorization in R5. |
+
+| D1–D8 | Implemented in R5 (safe local framework); live delivery blocked pending separately reviewed provider activation | Durable deduplicated events, role-scoped center, BN/EN templates, manual review sweeps, bounded leased worker, unknown-outcome quarantine; no actual email/SMS or schedule |

@@ -1,3 +1,4 @@
+import { lowStockEvent } from "./outbox";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { query, transaction, type DB } from "./db";
@@ -144,6 +145,16 @@ export async function adjustInventory(
         fingerprint,
       ],
     );
+    const threshold = (
+      await db.query("SELECT threshold FROM products WHERE id=$1", [p.id])
+    ).rows[0].threshold;
+    await lowStockEvent(db, {
+      key: `adjustment:${v.key}`,
+      productId: p.id,
+      before: p.stock - p.reserved,
+      after: stock - p.reserved,
+      threshold,
+    });
     await audit(db, actor.id, "inventory.adjusted", {
       productId: p.id,
       kind: v.kind,

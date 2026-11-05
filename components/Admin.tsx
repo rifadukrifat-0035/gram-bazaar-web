@@ -11,6 +11,7 @@ import ProductGalleryEditor from "./admin/ProductGalleryEditor";
 import { galleryError } from "@/lib/gallery";
 import ContentSettingsForm from "./admin/ContentSettingsForm";
 import ProductImageEditor from "./admin/ProductImageEditor";
+import NotificationCenter from "./admin/NotificationCenter";
 import ShipmentEditor from "./admin/ShipmentEditor";
 import ShippingSettingsForm from "./admin/ShippingSettingsForm";
 import InventoryConsole from "./admin/InventoryConsole";
@@ -224,6 +225,7 @@ export default function Admin() {
               onViewOrders={() => setTab("Orders")}
             />
           )}
+          {view === "Notifications" && <NotificationCenter role={user.role} onOpenOrder={async id=>{setSelected(await api("admin/order?id="+encodeURIComponent(id)));setTab("Orders");}} />}
           {view === "Inventory" && <InventoryConsole role={user.role} onChanged={load} />}
           {view === "Orders" && (
             <>

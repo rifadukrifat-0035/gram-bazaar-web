@@ -1,11 +1,34 @@
+import {
+  listNotifications,
+  acknowledgeNotification,
+  operationalSweep,
+  processOutboxBatch,
+  previewNotification,
+  lowStockEvent,
+} from "@/lib/outbox";
 import { isDeepStrictEqual } from "node:util";
-import { shipmentSchema, recordShipment, publicShipment, ShipmentConflictError } from "@/lib/shipments";
-import { shippingSettingsSchema, ShippingConflictError } from "@/lib/shipping-rules";
-import { adjustInventory, inventoryOverview, recordProductStockEdit } from "@/lib/inventory";
+import {
+  shipmentSchema,
+  recordShipment,
+  publicShipment,
+  ShipmentConflictError,
+} from "@/lib/shipments";
+import {
+  shippingSettingsSchema,
+  ShippingConflictError,
+} from "@/lib/shipping-rules";
+import {
+  adjustInventory,
+  inventoryOverview,
+  recordProductStockEdit,
+} from "@/lib/inventory";
 import { purchaseRulesSchema } from "@/lib/purchase-rules";
 import { readCart, writeCart, reorderDraft } from "@/lib/cart";
 import { galleryError } from "@/lib/gallery";
-import { ContentConflictError, invalidChangedContentImage } from "@/lib/content-images";
+import {
+  ContentConflictError,
+  invalidChangedContentImage,
+} from "@/lib/content-images";
 import { listMedia } from "@/lib/media-list";
 import { trafficSummary } from "@/lib/metrics";
 import { getCatalog } from "@/lib/catalog";
@@ -113,16 +136,30 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       )
     ).rows[0];
     if (!o) return json({ error: "Order not found / অর্ডার পাওয়া যায়নি" }, 404);
-    return json({...o,shipment:publicShipment(o.shipment)});
+    return json({ ...o, shipment: publicShipment(o.shipment) });
   }
   if (route === "account/cart") {
     const u = await requireRole(req, ["customer", ...staff]);
     if (!mut) {
       const snapshot = await readCart(u.id);
-      return json(parsed.url.searchParams.get("versioned") === "1" ? snapshot : snapshot.items.map(({id,weight,quantity})=>({id,weight,quantity})));
+      return json(
+        parsed.url.searchParams.get("versioned") === "1"
+          ? snapshot
+          : snapshot.items.map(({ id, weight, quantity }) => ({
+              id,
+              weight,
+              quantity,
+            })),
+      );
     }
-    const version = z.number().int().min(0).optional().parse(b.expectedRevision);
-    if (version !== undefined && b.accountId !== u.id) throw new Error("Forbidden");
+    const version = z
+      .number()
+      .int()
+      .min(0)
+      .optional()
+      .parse(b.expectedRevision);
+    if (version !== undefined && b.accountId !== u.id)
+      throw new Error("Forbidden");
     return json(await writeCart(u.id, b.items, version));
   }
   if (route === "account/reorder" && mut) {
@@ -186,7 +223,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route === "account" && mut) {
     const u = await requireRole(req, ["customer", ...staff]);
-    if (b.accountId !== undefined && b.accountId !== u.id) throw new Error("Forbidden");
+    if (b.accountId !== undefined && b.accountId !== u.id)
+      throw new Error("Forbidden");
     const v = z
       .object({ addresses: z.array(z.string().max(500)).max(5) })
       .parse(b);
@@ -214,6 +252,57 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route.startsWith("admin/")) {
     const u = await requireRole(req, staff);
+    if (route === "admin/notifications" && !mut)
+      return json(await listNotifications(parsed.url, u.role));
+    if (route === "admin/notifications/preview" && !mut) {
+      const id = z
+        .string()
+        .min(1)
+        .max(100)
+        .parse(parsed.url.searchParams.get("id"));
+      const locale = z
+        .enum(["bn", "en"])
+        .parse(parsed.url.searchParams.get("locale") ?? "en");
+      return json(await previewNotification(id, u.role, locale));
+    }
+    if (route === "admin/notifications/acknowledge" && mut) {
+      const value = z
+        .object({ id: z.string().min(1).max(100) })
+        .strict()
+        .parse(b);
+      return json(await acknowledgeNotification(value.id, u));
+    }
+    if (route === "admin/notifications/sweep" && mut) {
+      await requireRole(req, ["owner", "admin"]);
+      await rateLimit("outbox:" + u.id, 20, 60);
+      const value = z
+        .object({
+          days: z.number().int().min(1).max(365).optional(),
+          limit: z.number().int().min(1).max(100).optional(),
+        })
+        .strict()
+        .parse(b);
+      const result = await operationalSweep(value.days ?? 7, value.limit ?? 50);
+      await audit({ query }, u.id, "notifications.reviewed", result);
+      return json(result);
+    }
+    if (route === "admin/notifications/process" && mut) {
+      await requireRole(req, ["owner", "admin"]);
+      await rateLimit("outbox:" + u.id, 20, 60);
+      const value = z
+        .object({ limit: z.number().int().min(1).max(50).optional() })
+        .strict()
+        .parse(b);
+      const result = await processOutboxBatch({ limit: value.limit ?? 20 });
+      await audit({ query }, u.id, "notifications.internal_worker", result);
+      return json({ ...result, providersEnabled: false });
+    }
+    if (route === "admin/notifications/retry" && mut) {
+      await requireRole(req, ["owner", "admin"]);
+      throw new Error(
+        "External notification delivery is disabled; nothing was queued.",
+      );
+    }
     if (route === "admin/customers") {
       await requireRole(req, ["owner", "admin"]);
       if (!mut)
@@ -297,11 +386,28 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       );
     }
     if (route === "admin/order" && !mut) {
-      await requireRole(req,["owner","admin","orders"]);
-      const id=z.string().min(1).max(80).parse(parsed.url.searchParams.get("id"));
-      const order=(await query("SELECT id,user_id,customer,items,total,subtotal,shipping,cost,status,payment,method,shipment,history,created_at FROM orders WHERE id=$1",[id])).rows[0];
-      if(!order)return json({error:"Order not found"},404);
-      return json({...order,shipmentEvents:(await query("SELECT id,detail,created_at FROM shipment_events WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",[id])).rows});
+      await requireRole(req, ["owner", "admin", "orders"]);
+      const id = z
+        .string()
+        .min(1)
+        .max(80)
+        .parse(parsed.url.searchParams.get("id"));
+      const order = (
+        await query(
+          "SELECT id,user_id,customer,items,total,subtotal,shipping,cost,status,payment,method,shipment,history,created_at FROM orders WHERE id=$1",
+          [id],
+        )
+      ).rows[0];
+      if (!order) return json({ error: "Order not found" }, 404);
+      return json({
+        ...order,
+        shipmentEvents: (
+          await query(
+            "SELECT id,detail,created_at FROM shipment_events WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",
+            [id],
+          )
+        ).rows,
+      });
     }
     if (route === "admin/order" && mut) {
       await requireRole(req, ["owner", "admin", "orders"]);
@@ -315,7 +421,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             .optional(),
         })
         .parse(b);
-      if([v.status,v.payment,v.shipment].filter(Boolean).length !== 1) throw new Error("Submit one order action at a time");
+      if ([v.status, v.payment, v.shipment].filter(Boolean).length !== 1)
+        throw new Error("Submit one order action at a time");
       if (v.status) return json(await updateOrder(v.id, v.status, u.id));
       await transaction(async (db) => {
         const o = (
@@ -343,11 +450,18 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         }
         if (v.shipment) {
           if (b.expectedShipment !== undefined) {
-            const expected=z.record(z.string().max(50),z.unknown()).parse(b.expectedShipment);
-            const matches=(await db.query("SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",[JSON.stringify(expected),v.id])).rows[0]?.matches;
-            if(!matches)throw new ShipmentConflictError();
+            const expected = z
+              .record(z.string().max(50), z.unknown())
+              .parse(b.expectedShipment);
+            const matches = (
+              await db.query(
+                "SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",
+                [JSON.stringify(expected), v.id],
+              )
+            ).rows[0]?.matches;
+            if (!matches) throw new ShipmentConflictError();
           }
-          await recordShipment(db,o,v.shipment,u.id);
+          await recordShipment(db, o, v.shipment, u.id);
         }
         await audit(db, u.id, "order.details", v);
       });
@@ -390,14 +504,23 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       return json({ url: "/api/media/" + id });
     }
     if (route === "admin/inventory" && !mut) {
-      await requireRole(req,["owner","admin","inventory"]);
-      const days=z.coerce.number().int().min(1).max(365).parse(parsed.url.searchParams.get("days")??7);
-      const productId=z.string().max(80).optional().parse(parsed.url.searchParams.get("product")??undefined);
-      return json(await inventoryOverview(days,productId));
+      await requireRole(req, ["owner", "admin", "inventory"]);
+      const days = z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(365)
+        .parse(parsed.url.searchParams.get("days") ?? 7);
+      const productId = z
+        .string()
+        .max(80)
+        .optional()
+        .parse(parsed.url.searchParams.get("product") ?? undefined);
+      return json(await inventoryOverview(days, productId));
     }
     if (route === "admin/inventory/adjust" && mut) {
-      await requireRole(req,["owner","admin","inventory"]);
-      return json(await adjustInventory(b,u));
+      await requireRole(req, ["owner", "admin", "inventory"]);
+      return json(await adjustInventory(b, u));
     }
     if (route === "admin/products" && !mut)
       return json(
@@ -405,7 +528,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       );
     if (route === "admin/product" && mut) {
       await requireRole(req, ["owner", "admin", "inventory"]);
-      if (u.role === "inventory" && Object.hasOwn(b, "gallery")) throw new Error("Forbidden");
+      if (u.role === "inventory" && Object.hasOwn(b, "gallery"))
+        throw new Error("Forbidden");
       const v = productSchema.parse(b);
       await transaction(async (db) => {
         const old = (
@@ -420,10 +544,31 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           (!old || v.price !== old.price || v.cost !== old.cost)
         )
           throw new Error("Forbidden");
-        if(u.role === "inventory" && v.delivery_rules !== undefined && !isDeepStrictEqual(v.delivery_rules,old?.delivery_rules??{})) throw new Error("Forbidden");
-        const rules = purchaseRulesSchema.parse({min_quantity:v.min_quantity??old?.min_quantity??1,max_quantity:v.max_quantity??old?.max_quantity??50,quantity_step:v.quantity_step??old?.quantity_step??1});
-        if(u.role === "inventory" && old && Object.entries(rules).some(([key,value])=>value!==old[key])) throw new Error("Forbidden");
-        if(old && v.stock!==old.stock && (!v.stock_reason || v.stock_reason.length<8)) throw new Error("Explain the stock change with a reason of at least eight characters");
+        if (
+          u.role === "inventory" &&
+          v.delivery_rules !== undefined &&
+          !isDeepStrictEqual(v.delivery_rules, old?.delivery_rules ?? {})
+        )
+          throw new Error("Forbidden");
+        const rules = purchaseRulesSchema.parse({
+          min_quantity: v.min_quantity ?? old?.min_quantity ?? 1,
+          max_quantity: v.max_quantity ?? old?.max_quantity ?? 50,
+          quantity_step: v.quantity_step ?? old?.quantity_step ?? 1,
+        });
+        if (
+          u.role === "inventory" &&
+          old &&
+          Object.entries(rules).some(([key, value]) => value !== old[key])
+        )
+          throw new Error("Forbidden");
+        if (
+          old &&
+          v.stock !== old.stock &&
+          (!v.stock_reason || v.stock_reason.length < 8)
+        )
+          throw new Error(
+            "Explain the stock change with a reason of at least eight characters",
+          );
         const gallery = v.gallery ?? old?.gallery ?? [];
         const invalidGallery = galleryError(gallery, v.image);
         if (invalidGallery) throw new Error(invalidGallery);
@@ -446,12 +591,40 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             v.image,
             v.featured,
             JSON.stringify(gallery),
-            rules.min_quantity, rules.max_quantity, rules.quantity_step,
-            JSON.stringify(v.delivery_rules??old?.delivery_rules??{}),
+            rules.min_quantity,
+            rules.max_quantity,
+            rules.quantity_step,
+            JSON.stringify(v.delivery_rules ?? old?.delivery_rules ?? {}),
           ],
         );
-        if(old) await recordProductStockEdit(db,u.id,v.id,old.stock,v.stock,old.quarantined,v.stock_reason);
-        else if(v.stock) await recordProductStockEdit(db,u.id,v.id,0,v.stock,0,v.stock_reason||"Initial product stock");
+        if (old)
+          await recordProductStockEdit(
+            db,
+            u.id,
+            v.id,
+            old.stock,
+            v.stock,
+            old.quarantined,
+            v.stock_reason,
+          );
+        else if (v.stock)
+          await recordProductStockEdit(
+            db,
+            u.id,
+            v.id,
+            0,
+            v.stock,
+            0,
+            v.stock_reason || "Initial product stock",
+          );
+        if (old)
+          await lowStockEvent(db, {
+            key: `product:${v.id}:stock:${randomUUID()}`,
+            productId: v.id,
+            before: old.stock - old.reserved,
+            after: v.stock - old.reserved,
+            threshold: v.threshold,
+          });
         await audit(db, u.id, "product.saved", { id: v.id });
       });
       return json({ ok: true });
@@ -478,23 +651,49 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         key === "shipping"
           ? shippingSettingsSchema.parse(b.value)
           : z.record(z.string().max(50), z.string().max(5000)).parse(b.value);
-      const expectedContent = key === "content"
-        ? z.record(z.string().max(50), z.string().max(5000)).parse(b.expectedContent)
-        : undefined;
+      const expectedContent =
+        key === "content"
+          ? z
+              .record(z.string().max(50), z.string().max(5000))
+              .parse(b.expectedContent)
+          : undefined;
       await transaction(async (db) => {
-        if(key === "shipping") {
-          const row=(await db.query("SELECT value,value=$1::jsonb AS matches FROM settings WHERE key='shipping' FOR UPDATE",[JSON.stringify(b.expectedShipping??{})])).rows[0];
-          if(b.expectedShipping!==undefined && !row?.matches) throw new ShippingConflictError();
+        if (key === "shipping") {
+          const row = (
+            await db.query(
+              "SELECT value,value=$1::jsonb AS matches FROM settings WHERE key='shipping' FOR UPDATE",
+              [JSON.stringify(b.expectedShipping ?? {})],
+            )
+          ).rows[0];
+          if (b.expectedShipping !== undefined && !row?.matches)
+            throw new ShippingConflictError();
           // Legacy rate edits retain new restrictions unless explicitly supplied.
-          for(const field of ["zones","allowUnlisted"] as const) if(!Object.hasOwn(b.value,field)&&row?.value[field]!==undefined)(value as any)[field]=row.value[field];
+          for (const field of ["zones", "allowUnlisted"] as const)
+            if (
+              !Object.hasOwn(b.value, field) &&
+              row?.value[field] !== undefined
+            )
+              (value as any)[field] = row.value[field];
           shippingSettingsSchema.parse(value);
         }
         if (key === "content") {
-          const row = (await db.query("SELECT value, value=$1::jsonb AS matches FROM settings WHERE key='content' FOR UPDATE", [JSON.stringify(expectedContent)])).rows[0];
+          const row = (
+            await db.query(
+              "SELECT value, value=$1::jsonb AS matches FROM settings WHERE key='content' FOR UPDATE",
+              [JSON.stringify(expectedContent)],
+            )
+          ).rows[0];
           if (!row?.matches) throw new ContentConflictError();
           const previous = row.value;
-          if (invalidChangedContentImage(value as Record<string, string>, previous))
-            throw new Error("Changed image fields require a valid public path or HTTPS URL");
+          if (
+            invalidChangedContentImage(
+              value as Record<string, string>,
+              previous,
+            )
+          )
+            throw new Error(
+              "Changed image fields require a valid public path or HTTPS URL",
+            );
         }
         await db.query("UPDATE settings SET value=$1 WHERE key=$2", [
           JSON.stringify(value),

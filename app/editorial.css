@@ -1745,3 +1745,9 @@ footer {
 .shipment-editor details { padding-block: 20px; }
 .shipment-editor summary { cursor: pointer; min-height: 44px; }
 .shipment-event { border-inline-start: 2px solid var(--color-accent); padding: 10px 16px; margin-block: 14px; overflow-wrap: anywhere; }
+.notification-center { min-width: 0; margin-top: 24px; }
+.notification-center .filters { align-items: end; margin-block: 22px; }
+.notification-center .filters label { min-width: 150px; flex: 1; }
+.notification-center .pills { margin-block: 20px; flex-wrap: wrap; }
+.notification-center td { overflow-wrap: anywhere; }
+.notification-center td > button { display: block; }

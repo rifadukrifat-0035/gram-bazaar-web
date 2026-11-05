@@ -56,3 +56,7 @@ matched application before migration rollback; do not drop private operational
 history. Legacy applications cannot enforce the new optional restrictions, so
 pause affected product ordering if a future rollback is approved. No production
 migration is authorized or performed by this task.
+
+## 009_notification_outbox.sql
+
+Adds order locale (Bengali legacy default) and private RLS-protected notification outbox. Unique event/channel identity; pending, chronology and order indexes. Disabled external defaults; internal acknowledgment separate. Repeat initialization retains rows and processing state. Production application is owner-controlled and was not performed. Rollback: disable consumers and leave additive table/column in place to preserve event history; do not drop recorded data.

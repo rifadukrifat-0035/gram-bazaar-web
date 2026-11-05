@@ -1,3 +1,4 @@
+import { enqueueBusinessEvent } from "./outbox";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import type { DB } from "./db";
@@ -75,8 +76,15 @@ export async function recordShipment(
     JSON.stringify(value),
     order.id,
   ]);
+  const eventId = randomUUID();
   await db.query(
     "INSERT INTO shipment_events(id,order_id,actor,detail) VALUES($1,$2,$3,$4)",
-    [randomUUID(), order.id, actor, JSON.stringify(value)],
+    [eventId, order.id, actor, JSON.stringify(value)],
   );
+  await enqueueBusinessEvent(db, {
+    key: `shipment:${eventId}`,
+    kind: "shipment_updated",
+    orderId: order.id,
+    locale: order.locale ?? "bn",
+  });
 }
