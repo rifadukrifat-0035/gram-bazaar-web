@@ -2,6 +2,31 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R2 architecture modernization
+
+- [x] R2A shared presentation types and pure formatting helpers extracted with backward-compatible exports.
+- [x] R2B storefront header and product-card presentation extracted without changing cart, wishlist, route, CSS or API ownership.
+- [x] R2C admin login and role-scoped sidebar extracted without changing authorization, API payloads or admin state ownership.
+- [ ] Further extraction of admin product/order/customer/settings views remains deferred until it can be done without broad state or contract changes.
+
+R2 is a behavior-preserving structural milestone, not completion of the
+premium visual, media, automation or production roadmap. `Storefront.tsx` and
+`Admin.tsx` remain client orchestration shells; browser and server
+authorization are unchanged. The R2 package commits are `33e11d3`, `fced4d2`,
+and `df31f51`.
+
+### R2 consolidated audit
+
+- [x] `npm test` — 29 passing Node unit/API tests.
+- [x] `npm run typecheck` — passed.
+- [x] `npm run lint` — passed after creating the ignored `test-results/`
+  directory expected by the existing ESLint glob.
+- [x] `npm run build` — passed with Next.js production compilation.
+- [x] `npm run test:e2e` — 24 passing Playwright tests across desktop and
+  mobile on the final run. One earlier full-suite run had a transient mobile
+  admin timeout; the focused admin rerun and subsequent full rerun passed.
+- [x] `git diff --check` — passed.
+
 ## Completed in code and tested at domain/API level
 
 - [x] Next.js, React, TypeScript, custom responsive design system and original placeholder artwork.

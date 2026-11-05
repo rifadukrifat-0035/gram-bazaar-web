@@ -5,9 +5,16 @@
 Next.js App Router + React + TypeScript. CSS uses a compact custom component system instead of Tailwind/shadcn; Lucide supplies icons. No proprietary UI or AI API dependency. The PostgreSQL-compatible SQL layer is deliberately small and parameterized instead of adding an ORM.
 
 - `app/[[...path]]/page.tsx`: validates localized routes; loads public catalogue on the server; emits localized metadata with indexing disabled.
-- `components/Storefront.tsx`: storefront shell, route selection and shared cart state.
+- `components/Storefront.tsx`: storefront shell, route selection and shared cart/wishlist state.
+- `components/storefront/StorefrontHeader.tsx`: header, navigation, language switch and bag controls.
+- `components/storefront/ProductCard.tsx`: product presentation, package selection and delegated cart/wishlist actions.
+- `components/types/storefront.ts`: canonical storefront presentation types; `components/storefront-types.ts` remains a compatibility re-export.
+- `lib/format.ts`: pure presentation formatting helpers; `components/client.ts` re-exports `money()` for compatibility.
 - `components/Product.tsx`, `components/Checkout.tsx`, `components/Tracking.tsx`, `components/Account.tsx`: focused storefront workflows.
-- `components/Admin.tsx`: authenticated business workspace shell.
+- `components/Admin.tsx`: authenticated business workspace orchestration, data loading and mutation state.
+- `components/admin/AdminLogin.tsx`: staff login presentation and login request boundary.
+- `components/admin/AdminSidebar.tsx`: role-scoped navigation and logout presentation.
+- `components/admin/OverviewSection.tsx`: dashboard overview presentation.
 - `components/admin-data.ts`: typed admin projections, role tabs, filtering and export helpers.
 - `app/api/[...path]/route.ts`: thin request-handler boundary for the catch-all API route.
 - `lib/api/request.ts`: request parsing, same-origin/body checks and safe error responses.
@@ -20,6 +27,22 @@ Next.js App Router + React + TypeScript. CSS uses a compact custom component sys
 - `lib/integrations.ts`: courier/payment/notification interfaces and explicitly unavailable adapters.
 - `migrations/001_initial.sql`: initial tables and indexes.
 - `scripts/setup.ts`: repeatable schema creation and demonstration data.
+
+The UI extractions preserve the existing modular-monolith boundaries. `Storefront`
+and `Admin` remain client-side orchestration owners: cart, wishlist, catalogue,
+session, admin data, authorization-sensitive mutations and business feedback
+state are not duplicated in extracted presentation modules. Extracted modules
+receive typed data and callbacks, while authorization remains enforced by API
+handlers and domain services. No server-only module is imported into a client
+presentation module.
+
+Before R2, the storefront header and product card were embedded in
+`Storefront.tsx`, and the admin login/sidebar were embedded in `Admin.tsx`.
+R2A added shared types and formatting with backward-compatible exports; R2B
+extracted the storefront header and product card; R2C extracted admin login and
+sidebar. Remaining debt is the size of the two orchestration shells and their
+large view switch statements. Further extraction should be incremental and
+must preserve CSS selectors, route semantics and API contracts.
 
 ## Data model
 

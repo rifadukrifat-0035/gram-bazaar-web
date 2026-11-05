@@ -1,4 +1,5 @@
 import {errorLabel} from "@/lib/locale";
+export { money } from "@/lib/format";
 export async function api(path: string, data?: any) {
   const r = await fetch(
     "/api/" + path,
@@ -14,6 +15,3 @@ export async function api(path: string, data?: any) {
   if (!r.ok) throw new Error(errorLabel(body.error || "Request failed",location.pathname.startsWith("/en") || location.pathname.startsWith("/admin") ? "en" : "bn"));
   return body;
 }
-export const money = (n: number) =>
-  "৳" +
-  new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(n / 100);

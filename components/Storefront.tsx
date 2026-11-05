@@ -7,8 +7,6 @@ import {
   ArrowRight,
   ShoppingBag,
   Search,
-  User,
-  Menu,
   X,
   Minus,
   Plus,
@@ -16,7 +14,6 @@ import {
   Truck,
   Package,
   ShieldCheck,
-  Heart,
   Check,
   MapPin,
 } from "lucide-react";
@@ -28,6 +25,8 @@ import Checkout from "./Checkout";
 import Tracking from "./Tracking";
 import Account from "./Account";
 import { isProductPurchaseEligible } from "./storefront-types";
+import ProductCard from "./storefront/ProductCard";
+import StorefrontHeader from "./storefront/StorefrontHeader";
 export default function Storefront({
   initial = null,
   initialError = "",
@@ -189,66 +188,6 @@ export default function Storefront({
           ),
     );
   }
-  function Card({ p }: { p: any }) {
-    const [weight, setWeight] = useState(p.weights[0]);
-    const live = isProductPurchaseEligible(p, weight);
-    return (
-      <article className="product">
-        <div className="product-visual">
-          <Link href={href("products/" + p.id)}>
-            <img src={p.image} alt={p[lang]} loading="lazy" />
-          </Link>
-          <span className={"badge " + (!live ? "muted" : "")}>
-            {live
-              ? t("এখন পাওয়া যাচ্ছে", "Available now")
-              : t("মৌসুমের অপেক্ষায়", "Awaiting the season")}
-          </span>
-          <button
-            className={"heart " + (wishlist.includes(p.id) ? "selected" : "")}
-            aria-label="Wishlist"
-            onClick={() => wish(p.id)}
-          >
-            <Heart size={17} />
-          </button>
-          <small>{p.image.startsWith("/api/media/") ? t("পণ্যের ছবি","Product image") : t("নমুনা চিত্র","Demo image")}</small>
-        </div>
-        <div className="product-body">
-          <p className="eyebrow">
-            {data.categories.find((c: any) => c.id === p.category)?.[lang]}
-          </p>
-          <Link href={href("products/" + p.id)}>
-            <h3>{p[lang]}</h3>
-          </Link>
-          <div className="price-row">
-            <strong>
-              {money(p.price)} <small>/ {t("কেজি", "kg")}</small>
-            </strong>
-            <select
-              aria-label="Package weight"
-              value={weight}
-              onChange={(e) => setWeight(+e.target.value)}
-            >
-              {p.weights.map((w: number) => (
-                <option key={w} value={w}>
-                  {w / 1000} kg
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            className="add"
-            disabled={!live}
-            onClick={() => add(p, weight)}
-          >
-            {live
-              ? t("ব্যাগে যোগ করুন", "Add to bag")
-              : t("এখন পাওয়া যাচ্ছে না", "Currently unavailable")}
-            <Plus size={17} />
-          </button>
-        </div>
-      </article>
-    );
-  }
   const bag = (
     <>
       <div className="section-title">
@@ -340,70 +279,18 @@ export default function Storefront({
   if (pathname.startsWith("/admin")) return <Admin />;
   return (
     <>
-      <div className="announcement">
-        <span>
-          {content["announcement_" + lang] || "GRAM BAZAAR — RAJSHAHI"}
-        </span>
-        <span className="desktop">
-          {t("ঋতুর সাথে, মাটির কাছে", "Seasonal by nature. Bengali at heart.")}
-        </span>
-      </div>
-      <header>
-        <Link className="brand" href={href()}>
-          <span className="brand-icon">
-            <Leaf size={27} />
-          </span>
-          <span>
-            gram bazaar<small>গ্রাম বাজার · RAJSHAHI</small>
-          </span>
-        </Link>
-        <nav className={nav ? "open" : ""}>
-          <Link href={href()}>{t("হোম", "Home")}</Link>
-          <Link href={href("shop")}>{t("সব পণ্য", "Shop all")}</Link>
-          <Link href={href("category/jaggery")}>
-            {t("খেজুরের গুড়", "Date palm jaggery")}
-          </Link>
-          <Link href={href("category/mango")}>
-            {t("মৌসুমি আম", "Seasonal mangoes")}
-          </Link>
-          <Link href={href("about")}>{t("আমাদের গল্প", "Our story")}</Link>
-        </nav>
-        <div className="nav-actions">
-          <Link
-            className="language"
-            href={"/" + (bn ? "en" : "bn") + (slug ? "/" + slug : "")}
-          >
-            {bn ? "EN" : "বাংলা"}
-          </Link>
-          <Link aria-label="Search" href={href("search")}>
-            <Search size={19} />
-          </Link>
-          <Link className="desktop" aria-label="Account" href={href("account")}>
-            <User size={19} />
-          </Link>
-          <button
-            aria-label="Open shopping bag"
-            className="bag-button"
-            onClick={() => setDrawer(true)}
-          >
-            <ShoppingBag size={19} />
-            <span>{count}</span>
-          </button>
-          <button
-            className="mobile"
-            aria-label="Menu"
-            onClick={() => setNav(!nav)}
-          >
-            {nav ? <X /> : <Menu />}
-          </button>
-        </div>
-      </header>
-      <div className="demo-strip">
-        {t(
-          "উন্নয়ন সংস্করণ · নমুনা দাম, স্টক ও চিত্র · শুধুমাত্র পরীক্ষামূলক অর্ডার",
-          "DEVELOPMENT PREVIEW · Demo prices, stock & illustrations · Test orders only",
-        )}
-      </div>
+      <StorefrontHeader
+        bn={bn}
+        lang={lang}
+        slug={slug}
+        count={count}
+        nav={nav}
+        setNav={setNav}
+        setDrawer={setDrawer}
+        t={t}
+        href={href}
+        announcement={content["announcement_" + lang]}
+      />
       <main>
         {error ? (
           <div className="empty error">
@@ -604,7 +491,17 @@ export default function Storefront({
                     {products
                       .filter((p: any) => p.status === "active")
                       .map((p: any) => (
-                        <Card p={p} key={p.id} />
+                        <ProductCard
+                          p={p}
+                          key={p.id}
+                          lang={lang}
+                          href={href}
+                          t={t}
+                          categories={data.categories}
+                          wished={wishlist.includes(p.id)}
+                          onWish={wish}
+                          onAdd={add}
+                        />
                       ))}
                   </div>
                 </section>
@@ -808,7 +705,17 @@ export default function Storefront({
                           : Number(b.featured) - Number(a.featured),
                     )
                     .map((p: any) => (
-                      <Card key={p.id} p={p} />
+                      <ProductCard
+                        key={p.id}
+                        p={p}
+                        lang={lang}
+                        href={href}
+                        t={t}
+                        categories={data.categories}
+                        wished={wishlist.includes(p.id)}
+                        onWish={wish}
+                        onAdd={add}
+                      />
                     ))}
                 </div>
               </section>

@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowUpRight, Leaf, LogOut } from "lucide-react";
+import type { AdminTab } from "../admin-data";
+import { tabIcons } from "../admin-data";
+
+interface AdminSidebarProps {
+  tabs: AdminTab[];
+  view: AdminTab;
+  onTabChange: (tab: AdminTab) => void;
+  onLogout: () => void;
+}
+
+export default function AdminSidebar({
+  tabs,
+  view,
+  onTabChange,
+  onLogout,
+}: AdminSidebarProps) {
+  return (
+    <aside className="admin-sidebar">
+      <Link className="brand" href="/bn">
+        <Leaf />
+        <span>
+          gram bazaar<small>BUSINESS WORKSPACE</small>
+        </span>
+      </Link>
+      <p className="eyebrow">MANAGE YOUR BUSINESS</p>
+      <nav>
+        {tabs.map((name) => {
+          const Icon = tabIcons[name];
+          return (
+            <button
+              key={name}
+              className={view === name ? "active" : ""}
+              onClick={() => onTabChange(name)}
+            >
+              <Icon size={19} />
+              {name}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="sidebar-bottom">
+        <span className="badge">Development edition</span>
+        <p>Demo catalogue · real local records</p>
+        <Link href="/en">
+          Visit storefront <ArrowUpRight size={16} />
+        </Link>
+        <button onClick={onLogout}>
+          <LogOut size={16} /> Sign out
+        </button>
+      </div>
+    </aside>
+  );
+}

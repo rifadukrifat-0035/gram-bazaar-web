@@ -45,13 +45,21 @@ that delegates to `lib/api/request.ts` and `lib/api/handlers.ts`.
 | --- | --- | --- |
 | Document shell and global design | `app/layout.tsx`, `app/globals.css` | HTML shell, metadata defaults, tokens, responsive layout, motion, component selectors |
 | Public routing and initial render | `app/[[...path]]/page.tsx` | Localized route validation, metadata, catalogue loading, product existence check |
-| Storefront shell | `components/Storefront.tsx` | Header/footer, route-to-view selection, catalogue filtering, shared cart/wishlist state, consent, client API calls |
+| Storefront shell | `components/Storefront.tsx`, `components/storefront/StorefrontHeader.tsx`, `components/storefront/ProductCard.tsx` | Route-to-view selection, catalogue filtering, shared cart/wishlist state, consent, client API calls; extracted header and product presentation |
 | Product detail | `components/Product.tsx` | Weight selection, quantity, image zoom, add/buy actions |
 | Checkout | `components/Checkout.tsx` | Delivery form, session draft/idempotency identity, quote display, COD order submission |
 | Account | `components/Account.tsx` | Login/register toggle, orders, reviews, addresses, language preference |
 | Tracking | `components/Tracking.tsx`, `components/Timeline.tsx` | Private token lookup and order history |
-| Admin UI | `components/Admin.tsx`, `components/admin/OverviewSection.tsx` | Staff login, role tabs, products, orders, customers, reports, settings |
+| Admin UI | `components/Admin.tsx`, `components/admin/AdminLogin.tsx`, `components/admin/AdminSidebar.tsx`, `components/admin/OverviewSection.tsx` | Authentication/data orchestration, role-scoped navigation, products, orders, customers, reports and settings; extracted login/sidebar presentation |
 | Admin projections/helpers | `components/admin-data.ts` | Admin types, role tabs, filtering, CSV, product drafts and display helpers |
+
+### R2 implementation map
+
+| Package | Previous location | Resulting module | Ownership |
+| --- | --- | --- | --- |
+| R2A | `components/storefront-types.ts`, `components/client.ts` | `components/types/storefront.ts`, `lib/format.ts` plus compatibility re-exports | Shared presentation types and pure formatting; no business calculations moved |
+| R2B | Embedded header and product card in `components/Storefront.tsx` | `components/storefront/StorefrontHeader.tsx`, `components/storefront/ProductCard.tsx` | Presentation and local package selection; parent retains persistent state and API actions |
+| R2C | Embedded login and sidebar in `components/Admin.tsx` | `components/admin/AdminLogin.tsx`, `components/admin/AdminSidebar.tsx` | Login/navigation presentation; parent retains session, role, data and mutation state |
 | Client transport | `components/client.ts` | JSON API calls, localized error mapping, money formatting |
 
 The storefront is a large client component and currently owns route selection

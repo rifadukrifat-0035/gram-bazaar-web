@@ -1,16 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import {
-  Leaf,
-  LogOut,
-  ArrowUpRight,
   Plus,
   Download,
 } from "lucide-react";
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
 import { OverviewSection } from "./admin/OverviewSection";
+import AdminLogin from "./admin/AdminLogin";
+import AdminSidebar from "./admin/AdminSidebar";
 import { transitions } from "@/lib/domain";
 import {
   type AdminTab,
@@ -84,60 +82,7 @@ export default function Admin() {
   if (user === undefined)
     return <div className="empty">Loading administration…</div>;
   if (!user || user.role === "customer")
-    return (
-      <div className="admin-login">
-        <Link className="brand" href="/bn">
-          <Leaf />
-          <span>
-            gram bazaar<small>OWNER WORKSPACE</small>
-          </span>
-        </Link>
-        <form
-          className="panel"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            try {
-              const d = await api(
-                "auth/login",
-                Object.fromEntries(new FormData(e.currentTarget)),
-              );
-              if (d.user.role === "customer")
-                throw new Error("Staff access required");
-              setUser(d.user);
-              setError("");
-            } catch (e: unknown) {
-              setError(errorMessage(e));
-            }
-          }}
-        >
-          <p className="eyebrow">PRIVATE BUSINESS WORKSPACE</p>
-          <h1>Welcome back.</h1>
-          <p className="subtle">Sign in to manage your seasonal business.</p>
-          <label>
-            Email
-            <input name="email" type="email" required autoComplete="username" />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={10}
-              autoComplete="current-password"
-            />
-          </label>
-          <button className="button full">
-            Sign in securely <ArrowUpRight size={18} />
-          </button>
-          {error && <p className="error">{error}</p>}
-          <small>
-            No default admin password. Create the owner with the setup command.
-          </small>
-        </form>
-        <Link href="/bn">← Back to storefront</Link>
-      </div>
-    );
+    return <AdminLogin onLogin={(next) => { setUser(next); setError(""); }} />;
   const owner = ["owner", "admin"].includes(user.role);
   const tabs = tabsForRole(user.role);
   const view = tabs.includes(tab) ? tab : tabs[0];
@@ -185,51 +130,21 @@ export default function Admin() {
   }
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link className="brand" href="/bn">
-          <Leaf />
-          <span>
-            gram bazaar<small>BUSINESS WORKSPACE</small>
-          </span>
-        </Link>
-        <p className="eyebrow">MANAGE YOUR BUSINESS</p>
-        <nav>
-          {tabs.map((name) => {
-            const Icon = tabIcons[name];
-            return (
-              <button
-                key={name}
-                className={view === name ? "active" : ""}
-                onClick={() => {
-                  setTab(name);
-                  setSelected(null);
-                  setEditing(null);
-                  setError("");
-                  setSuccess("");
-                }}
-              >
-                <Icon size={19} />
-                {name}
-              </button>
-            );
-          })}
-        </nav>
-        <div className="sidebar-bottom">
-          <span className="badge">Development edition</span>
-          <p>Demo catalogue · real local records</p>
-          <Link href="/en">
-            Visit storefront <ArrowUpRight size={16} />
-          </Link>
-          <button
-            onClick={async () => {
-              await api("auth/logout", {});
-              setUser(null);
-            }}
-          >
-            <LogOut size={16} /> Sign out
-          </button>
-        </div>
-      </aside>
+      <AdminSidebar
+        tabs={tabs}
+        view={view}
+        onTabChange={(next) => {
+          setTab(next);
+          setSelected(null);
+          setEditing(null);
+          setError("");
+          setSuccess("");
+        }}
+        onLogout={async () => {
+          await api("auth/logout", {});
+          setUser(null);
+        }}
+      />
       <div className="admin-content">
         <div className="admin-top">
           <span>
