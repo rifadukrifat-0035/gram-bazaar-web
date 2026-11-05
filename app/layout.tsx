@@ -1,3 +1,4 @@
+import "./fonts.css";
 import "./globals.css";
 import "./editorial.css";
 export const metadata = {

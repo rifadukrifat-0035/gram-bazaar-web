@@ -94,8 +94,12 @@ export default function StorefrontHeader({
             </Link>
           ))}
           <Link href={href("about")}>{t("আমাদের গল্প", "Our story")}</Link>
-          <Link className="menu-utility" href={href("search")}>{t("পণ্য খুঁজুন", "Search products")}</Link>
-          <Link className="menu-utility" href={href("account")}>{t("আপনার অ্যাকাউন্ট", "Your account")}</Link>
+          <Link className="menu-utility" href={href("search")}>
+            {t("পণ্য খুঁজুন", "Search products")}
+          </Link>
+          <Link className="menu-utility" href={href("account")}>
+            {t("আপনার অ্যাকাউন্ট", "Your account")}
+          </Link>
         </nav>
         <div className="nav-actions">
           <Link
@@ -111,7 +115,11 @@ export default function StorefrontHeader({
           >
             <Search size={19} />
           </Link>
-          <Link className="desktop" aria-label={t("অ্যাকাউন্ট", "Account")} href={href("account")}>
+          <Link
+            className="desktop"
+            aria-label={t("অ্যাকাউন্ট", "Account")}
+            href={href("account")}
+          >
             <User size={19} />
           </Link>
           <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { randomId } from "@/lib/browser-id";
@@ -42,6 +42,7 @@ export default function Checkout({
   lang,
   onDone,
 }: CheckoutProps) {
+  const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const [copyMessage, setCopyMessage] = useState("");
   const [form, setForm] = useState<CheckoutForm>({
       name: "",
@@ -88,6 +89,11 @@ export default function Checkout({
   useEffect(() => {
     sessionStorage.setItem("gram-checkout", JSON.stringify({ form, method }));
   }, [form, method]);
+  useEffect(() => {
+    if (!result) return;
+    confirmationHeading.current?.focus({ preventScroll: true });
+    confirmationHeading.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [result]);
   const grams = lines.reduce(
     (s: number, i: any) => s + i.weight * i.quantity,
     0,
@@ -132,7 +138,7 @@ export default function Checkout({
         <p className="eyebrow">
           {t("পরীক্ষামূলক অর্ডার গ্রহণ করা হয়েছে", "TEST ORDER RECEIVED")}
         </p>
-        <h1>{t("ধন্যবাদ!", "Thank you!")}</h1>
+        <h1 ref={confirmationHeading} tabIndex={-1}>{t("ধন্যবাদ!", "Thank you!")}</h1>
         <h2>{result.id}</h2><Link className="underline-link" href={"/"+lang+"/tracking"}>{t("অর্ডারের অগ্রগতি দেখুন","Track this order")} →</Link>
         <p>
           {t(

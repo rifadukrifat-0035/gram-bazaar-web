@@ -189,10 +189,11 @@ export default function Storefront({
       && (slug !== "wishlist" || wishlist.includes(p.id));
   }).sort((a: any, b: any) => sort === "low" ? a.price - b.price
     : sort === "high" ? b.price - a.price : Number(b.featured) - Number(a.featured));
+  const BagTitle = slug === "cart" && !drawer ? "h1" : "h2";
   const bag = (
     <>
       <div className="section-title">
-        <h2>{t("আপনার ব্যাগ", "Your shopping bag")}</h2>
+        <BagTitle>{t("আপনার ব্যাগ", "Your shopping bag")}</BagTitle>
         <span>
           {count} {t("টি পণ্য", "items")}
         </span>
@@ -330,15 +331,12 @@ export default function Storefront({
                     </h1>
                     <p className="lead">{content["subtitle_" + lang]}</p>
                     <div className="hero-buttons">
-                      <Link className="button" href={href("category/jaggery")}>
-                        {t(
-                          "গুড়ের সংগ্রহ দেখুন",
-                          "Explore the winter collection",
-                        )}
+                      <Link className="button" href={href("shop")}>
+                        {t("এখনই পণ্য দেখুন", "Shop the harvest")}
                         <ArrowUpRight size={19} />
                       </Link>
-                      <Link className="underline-link" href={href("about")}>
-                        {t("আমাদের গল্প", "Our story")}
+                      <Link className="underline-link" href="#collections">
+                        {t("সংগ্রহ ঘুরে দেখুন", "Explore collections")}
                         <ArrowRight size={17} />
                       </Link>
                     </div>
@@ -396,7 +394,7 @@ export default function Storefront({
                     </span>
                   ))}
                 </div>
-                <section className="section">
+                <section className="section" id="collections">
                   <div className="section-title">
                     <div>
                       <p className="eyebrow">
@@ -496,6 +494,13 @@ export default function Storefront({
                       )}
                     </span>
                   </div>
+                  {!products.some((p: any) => isProductPurchaseEligible(p)) && (
+                    <div className="empty" role="status">
+                      <h3>{t("নতুন মৌসুমের অপেক্ষায়", "Waiting for the next harvest")}</h3>
+                      <p>{t("এখন কোনো পণ্য অর্ডার করা যাচ্ছে না। মৌসুমি সংগ্রহের বর্তমান তথ্য দেখতে সব পণ্য দেখুন।", "No products are currently available to order. Browse the collection for current seasonal information.")}</p>
+                      <Link className="underline-link" href={href("shop")}>{t("সংগ্রহ দেখুন", "Browse the collection")} <ArrowRight size={17} /></Link>
+                    </div>
+                  )}
                   <div className="product-grid">
                     {products
                       .filter((p: any) => isProductPurchaseEligible(p))
@@ -651,7 +656,7 @@ export default function Storefront({
                     />
                   </div>
                   <select
-                    aria-label="Category"
+                    aria-label={t("পণ্যের বিভাগ", "Category")}
                     value={
                       slug.startsWith("category/")
                         ? slug.split("/")[1]
@@ -675,7 +680,7 @@ export default function Storefront({
                     ))}
                   </select>
                   <select
-                    aria-label="Sort"
+                    aria-label={t("সাজানোর ক্রম", "Sort")}
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
                   >

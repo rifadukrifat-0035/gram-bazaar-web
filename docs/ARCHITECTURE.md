@@ -106,3 +106,26 @@ by migration 005's expression index; NULL legacy dates sort last. Client code
 treats tokens as opaque and keeps page history. No blobs are listed. Optional
 scripts/verify-r3-postgres.mjs owns only a fresh network-disabled PostgreSQL
 container and validates migrations/SQL independently of production or pg.Pool.
+
+## R4 presentation boundary
+
+The root application keeps its Next.js routes, custom CSS, commerce state and
+all R3 API/schema contracts. `app/editorial.css` is a presentation override layer
+loaded after legacy globals; semantic token aliases remain compatible. Local
+font faces are declared in `app/fonts.css`. No UI framework, motion package,
+media provider or runtime dependency was introduced.
+
+`components/presentation/` holds focused browser presentation primitives:
+`EditorialMotion`, `EditorialImage`, `HarvestOrnament`, `AccessibleDrawer`.
+Storefront still owns cart/wishlist; Admin still owns product saves; R3 media,
+gallery and CMS editors retain their existing persistence and conflict handling.
+Confirmation heading focus and drawer focus management do not change order or
+authentication APIs. Admin remains an English business workspace; Bengali fields
+and public Bengali/English routes retain their language behavior.
+
+R4 browser acceptance uses the existing guarded disposable PGlite launcher.
+`r4-design.spec.ts` covers interaction/media workspace checks; `r4-audit.spec.ts`
+adds six-width bilingual captures, adversarial content, real disposable checkout,
+font/resource evidence and reduced motion. Screenshots write to
+`/tmp/gram-r4-${R4_CAPTURE_STAGE}`. Representative captures in docs/r4-evidence
+are evidence, never runtime product assets. No production database was accessed.

@@ -129,3 +129,38 @@ replace flat defaults. Bengali display text uses natural letter spacing and
 1.42 line height. EditorialMotion uses one-shot IntersectionObserver/WAAPI
 enhancement with visible baseline content; no JS or reduced motion hides content.
 No animation dependency or continuous scroll handler was added.
+
+### R4 implemented identity and interaction contracts
+
+Rajshahi Harvest Editorial uses warm ivory (#f8f4e9), botanical forest
+(#183a2b), jaggery brown (#845023), restrained gold borders, paper grain and
+original palm/orchard SVG linework. The ornament is decorative, not merchandise
+photography. Light pantry/editorial surfaces alternate with dark trust/story
+sections. Hero, collections, featured index and footer use distinct compositions.
+Owner-controlled CMS and product image references remain authoritative; demo,
+uploaded and unknown content provenance labels remain truthful.
+
+`app/fonts.css` self-hosts unmodified Fontsource 5.3.0 WOFF2 subsets of DM Sans
+400/500/600, Hind Siliguri Bengali 400/500/600 and Libre Caslon Display 400.
+The seven files total 286,432 bytes; original SIL OFL 1.1 licenses and provenance
+are in `public/fonts/`. Fonts use swap and on-demand loading, with no runtime
+Google Fonts request. Bengali ranges preserve Latin fallback in mixed content.
+No runtime dependencies or lockfiles changed.
+
+The primary breakpoints are 1100px (collapsed storefront navigation), 768px
+(stacked editorial/product layout and horizontal admin navigation), 600px
+(single-column checkout and narrow drawer), and 360px (single product-card
+column and compact wordmark). Header actions and wishlist controls retain 44px
+minimum targets. Gallery images keep stable frames; mobile hero frames size to
+content, including captions. Dense admin tables scroll inside their surfaces.
+
+`EditorialImage` adds localized failure feedback and deliberate eager/lazy image
+loading. `AccessibleDrawer` uses native dialog modal inertness, explicit Tab and
+Shift+Tab wrapping, Escape, focus return and scroll restoration. Confirmation
+focus moves to the new heading after a real order response. Motion uses one-shot
+480ms reveals, short hover/focus transitions, gallery zoom, menu/drawer entrance,
+160ms drawer exit, finite skeleton and cart-feedback animations. Reduced motion
+cancels reveals and disables CSS motion. Content is visible without animation.
+
+See [R4_REVIEW.md](R4_REVIEW.md) and [r4-evidence](r4-evidence/README.md) for
+actual browser evidence, review corrections and the limits of acceptance.

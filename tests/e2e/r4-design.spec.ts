@@ -13,12 +13,14 @@ test("R4 rendered foundation and bilingual screenshot evidence", async ({
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.screenshot({
       path: `/tmp/gram-r4-${stage}/${lang}-${width}-top.png`,
-      scale: "css", animations: "disabled",
+      scale: "css",
+      animations: "disabled",
     });
     await page.screenshot({
       path: `/tmp/gram-r4-${stage}/${lang}-${width}-home.png`,
       fullPage: true,
-      scale: "css", animations: "disabled",
+      scale: "css",
+      animations: "disabled",
     });
     expect(
       await page.evaluate(
@@ -66,7 +68,8 @@ test("R4 catalogue and product render with clear empty results", async ({
         ).toBeVisible();
       await page.screenshot({
         path: `/tmp/gram-r4-${stage}/${lang}-${width}-${route.replaceAll("/", "-")}.png`,
-        scale: "css", animations: "disabled",
+        scale: "css",
+        animations: "disabled",
       });
       expect(
         await page.evaluate(
@@ -110,7 +113,8 @@ test("R4 drawer contains focus, returns it on Escape and customer pages remain u
   await expect(dialog.getByRole("button", { name: "Close bag" })).toBeFocused();
   await page.screenshot({
     path: `/tmp/gram-r4-${stage}/en-${width}-drawer.png`,
-    scale: "css", animations: "disabled",
+    scale: "css",
+    animations: "disabled",
   });
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -130,7 +134,8 @@ test("R4 drawer contains focus, returns it on Escape and customer pages remain u
         ).toBeVisible();
       await page.screenshot({
         path: `/tmp/gram-r4-${stage}/${lang}-${width}-${route}.png`,
-        scale: "css", animations: "disabled",
+        scale: "css",
+        animations: "disabled",
       });
       expect(
         await page.evaluate(
@@ -141,49 +146,138 @@ test("R4 drawer contains focus, returns it on Escape and customer pages remain u
   }
 });
 
-test("R4 business workspace keeps real metrics and product media controls usable", async ({ page }, info) => {
+test("R4 business workspace keeps real metrics and product media controls usable", async ({
+  page,
+}, info) => {
   test.setTimeout(90000);
   const width = info.project.name === "mobile" ? 390 : 1440;
   await page.setViewportSize({ width, height: 1000 });
   await mkdir(`/tmp/gram-r4-${stage}`, { recursive: true });
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
-  await page.screenshot({ path: `/tmp/gram-r4-${stage}/admin-${width}-signin.png`, scale: "css", animations: "disabled" });
-  await page.getByLabel("Email", { exact: true }).fill("e2e-admin@example.test");
-  await page.getByLabel("Password", { exact: true }).fill("E2E-staff-password-2026!");
+  await expect(
+    page.getByRole("heading", { name: "Welcome back." }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: `/tmp/gram-r4-${stage}/admin-${width}-signin.png`,
+    scale: "css",
+    animations: "disabled",
+  });
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("e2e-admin@example.test");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill("E2E-staff-password-2026!");
   await page.getByRole("button", { name: "Sign in securely" }).click();
-  await expect(page.getByRole("heading", { name: "Your business, at a glance." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your business, at a glance." }),
+  ).toBeVisible();
   await expect(page.getByLabel("Reporting period")).toHaveValue("30");
   const nav = page.getByRole("navigation", { name: "Business workspace" });
-  for (const tab of ["Overview", "Products", "Orders", "Customers", "Analytics", "Settings"]) {
+  for (const tab of [
+    "Overview",
+    "Products",
+    "Orders",
+    "Customers",
+    "Analytics",
+    "Settings",
+  ]) {
     await nav.getByRole("button", { name: tab, exact: true }).click();
-    await expect(nav.getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
-    await page.screenshot({ path: `/tmp/gram-r4-${stage}/admin-${width}-${tab.toLowerCase()}.png`, scale: "css", animations: "disabled" });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    await expect(
+      nav.getByRole("button", { name: tab, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await page.screenshot({
+      path: `/tmp/gram-r4-${stage}/admin-${width}-${tab.toLowerCase()}.png`,
+      scale: "css",
+      animations: "disabled",
+    });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBeTruthy();
   }
   await nav.getByRole("button", { name: "Products", exact: true }).click();
-  await page.getByRole("row").filter({ hasText: "GB-PATALI" }).getByRole("button", { name: "Edit" }).click();
-  await page.getByRole("heading", { name: "Product editor", exact: true }).scrollIntoViewIfNeeded();
-  await expect.poll(() => page.getByAltText("Product image preview", { exact: true }).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-  await page.screenshot({ path: `/tmp/gram-r4-${stage}/admin-${width}-editor.png`, scale: "css", animations: "disabled" });
-  await page.getByRole("button", { name: "Choose from media library", exact: true }).click();
-  const library = page.getByRole("region", { name: "Media library", exact: true });
+  await page
+    .getByRole("row")
+    .filter({ hasText: "GB-PATALI" })
+    .getByRole("button", { name: "Edit" })
+    .click();
+  await page
+    .getByRole("heading", { name: "Product editor", exact: true })
+    .scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      page
+        .getByAltText("Product image preview", { exact: true })
+        .evaluate((img: HTMLImageElement) => img.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await page.screenshot({
+    path: `/tmp/gram-r4-${stage}/admin-${width}-editor.png`,
+    scale: "css",
+    animations: "disabled",
+  });
+  await page
+    .getByRole("button", { name: "Choose from media library", exact: true })
+    .click();
+  const library = page.getByRole("region", {
+    name: "Media library",
+    exact: true,
+  });
   await library.scrollIntoViewIfNeeded();
-  await expect(library.getByRole("heading", { name: "Media library" })).toBeVisible();
-  await page.screenshot({ path: `/tmp/gram-r4-${stage}/admin-${width}-media.png`, scale: "css", animations: "disabled" });
-  await page.getByRole("button", { name: "Add image reference", exact: true }).click();
-  const gallery = page.getByRole("region", { name: "Additional product images", exact: true });
+  await expect(
+    library.getByRole("heading", { name: "Media library" }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: `/tmp/gram-r4-${stage}/admin-${width}-media.png`,
+    scale: "css",
+    animations: "disabled",
+  });
+  await page
+    .getByRole("button", { name: "Add image reference", exact: true })
+    .click();
+  const gallery = page.getByRole("region", {
+    name: "Additional product images",
+    exact: true,
+  });
   await gallery.getByLabel("Image URL", { exact: true }).fill("/mango.svg");
   await gallery.getByLabel("Bengali alt text").fill("আমের মৌসুমি ছবি");
-  await gallery.getByLabel("English alt text").fill("Seasonal mango illustration");
+  await gallery
+    .getByLabel("English alt text")
+    .fill("Seasonal mango illustration");
   await gallery.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `/tmp/gram-r4-${stage}/admin-${width}-gallery.png`, scale: "css", animations: "disabled" });
+  await page.screenshot({
+    path: `/tmp/gram-r4-${stage}/admin-${width}-gallery.png`,
+    scale: "css",
+    animations: "disabled",
+  });
   // Draft visual inspection must not persist product references.
   const rows = await (await page.request.get("/api/admin/products")).json();
-  expect(rows.find((p: { id: string }) => p.id === "patali").gallery).not.toEqual([{ url: "/mango.svg", alt_bn: "আমের মৌসুমি ছবি", alt_en: "Seasonal mango illustration" }]);
+  expect(
+    rows.find((p: { id: string }) => p.id === "patali").gallery,
+  ).not.toEqual([
+    {
+      url: "/mango.svg",
+      alt_bn: "আমের মৌসুমি ছবি",
+      alt_en: "Seasonal mango illustration",
+    },
+  ]);
   await nav.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("heading", { name: "Storefront content & translations" }).scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `/tmp/gram-r4-${stage}/admin-${width}-cms.png`, scale: "css", animations: "disabled" });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await page
+    .getByRole("heading", { name: "Storefront content & translations" })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: `/tmp/gram-r4-${stage}/admin-${width}-cms.png`,
+    scale: "css",
+    animations: "disabled",
+  });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBeTruthy();
+  await expect(
+    page.getByRole("button", { name: "Sign out", exact: true }),
+  ).toBeVisible();
 });
