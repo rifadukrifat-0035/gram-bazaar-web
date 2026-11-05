@@ -60,6 +60,16 @@ currently has no dedicated explanatory message; the test verifies the safe
 zero-card state and this remains a small UX follow-up rather than a commerce
 defect.
 
+## R1.2C admin-flow verification
+
+The isolated browser suite now exercises synthetic owner authentication,
+disposable order transitions through delivery, invoice printing, CSV export,
+product creation, raster image upload and assignment, customer notes,
+analytics, CMS settings, logout, and inventory/orders staff role-scoped
+navigation on desktop and mobile. COD payment controls and courier-detail
+editing remain covered by API/unit tests and are explicitly not claimed as
+browser-verified.
+
 ## R0 verification method
 
 Verified against the **root application** on

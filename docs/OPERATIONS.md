@@ -32,7 +32,11 @@ search, category and availability filtering, sorting, empty result rendering,
 browser-local wishlist persistence and zero-card empty state, cart weight/quantity/
 subtotal/removal/refresh behavior, English COD checkout, and Bengali COD
 checkout with a private order token. Account-authenticated customer workflows and tracking form submission are now
-verified with disposable users and orders. Full admin workflows remain
-unverified in a browser.
+verified with disposable users and orders. Owner and inventory/orders staff
+browser workflows now cover sign-in, role-scoped navigation, order transitions,
+product creation, image upload/assignment, customer notes, analytics, CMS
+settings, CSV export and invoice printing on desktop and mobile. COD payment
+state controls and courier-detail editing remain API/unit verified rather than
+browser verified.
 
 Staff roles exist at the API boundary (`owner`, `admin`, `orders`, `inventory`). The UI for provisioning/revoking staff does not yet exist. Do not give a customer a staff role manually without a verified business requirement and an audit process.

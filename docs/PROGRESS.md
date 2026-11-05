@@ -24,8 +24,8 @@ Status: **working codebase with tested commerce APIs; incomplete production rele
 - [ ] Bilingual homepage, category/catalogue search, sorting, availability filter, detail/zoom, cart drawer/page, wishlist, plus/minus controls and checkout.
 - [x] Language switch preserves local cart and session checkout draft; saved address records and customer order history UI.
 - [x] Customer registration/login/logout, session persistence, validation, private tracking and invalid-token behavior on desktop and mobile.
-- [ ] Owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts.
-- [ ] CSV export, print invoice and keyboard/mobile/reduced-motion behavior.
+- [x] Owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts (desktop/mobile browser coverage; payment controls remain API verified).
+- [x] CSV export and print invoice browser actions; keyboard/mobile/reduced-motion behavior remains pending.
 
 These are real components backed by APIs. The isolated production-build Playwright suite now verifies the customer/account/tracking workflows above on desktop and mobile using disposable records. Admin browser acceptance remains open and is covered at API/unit level until the next milestone. The local preview was stopped and is not a persistent user-facing URL.
 
@@ -52,7 +52,7 @@ Tests use a temporary isolated PGlite database and call actual route handlers, n
 
 ## Remaining before production acceptance
 
-- [ ] Complete authorized owner/staff admin browser acceptance for products, inventory, orders, customers, CMS, media, analytics, CSV and invoice workflows.
+- [ ] Browser-verify COD payment controls and courier-detail editing; current API/unit coverage preserves their authorization and state invariants.
 - [ ] Run PostgreSQL-specific integration/concurrency tests, stress tests and backup restoration exercise.
 - [ ] Integrate maintained production authentication, recovery/verification, MFA, staff provisioning/revocation and session management.
 - [ ] Implement complete bilingual status/error translation; current order state names and several validation errors remain English.

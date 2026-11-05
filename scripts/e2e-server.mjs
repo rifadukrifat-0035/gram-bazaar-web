@@ -29,6 +29,7 @@ const setupEnv = {
   ...env,
   ADMIN_EMAIL: "e2e-owner@example.test",
   ADMIN_PASSWORD: "E2E-owner-password-2026!",
+  E2E_STAFF_PASSWORD: "E2E-staff-password-2026!",
 };
 
 function cleanup() {

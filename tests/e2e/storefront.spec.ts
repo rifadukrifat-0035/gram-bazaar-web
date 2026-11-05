@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 // Use a disposable, freshly seeded demo database.
 // Run locally against a disposable seeded database.
 test("English storefront, weight selection and cart survive language switch", async ({
@@ -265,4 +266,110 @@ test("Bengali account validation and customer authorization boundary", async ({
   await expect(page.locator(".error")).toBeVisible();
   await page.goto("/admin");
   await expect(page.getByRole("button", { name: "Sign in securely" })).toBeVisible();
+});
+
+test("owner and staff can perform authorized admin workflows", async ({ page }) => {
+  const key = randomUUID();
+  const orderResponse = await page.request.post("/api/orders", {
+    headers: { Origin: "http://127.0.0.1:4173" },
+    data: {
+      key,
+      token: randomUUID() + randomUUID(),
+      items: [{ id: "patali", weight: 500, quantity: 1 }],
+      customer: {
+        name: "Admin Disposable Customer",
+        phone: "01700000000",
+        division: "Rajshahi",
+        district: "Rajshahi",
+        upazila: "Boalia",
+        address: "Admin test road",
+      },
+      method: "home",
+      accepted: true,
+      expectedTotal: 37000,
+    },
+  });
+  expect(orderResponse.ok()).toBeTruthy();
+  const order = await orderResponse.json();
+
+  await page.goto("/admin");
+  await page.getByLabel("Email").fill("e2e-owner@example.test");
+  await page.getByLabel("Password").fill("E2E-owner-password-2026!");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page.getByRole("heading", { name: "Your business, at a glance." })).toBeVisible();
+
+  await page.getByRole("button", { name: "Orders" }).click();
+  await page.getByPlaceholder("Search reference, customer or phone").fill(order.id);
+  const row = page.getByRole("row").filter({ hasText: order.id });
+  await expect(row).toBeVisible();
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  await row.getByRole("button", { name: /Manage/ }).click();
+  await expect(page.getByRole("button", { name: "Print invoice" })).toBeVisible();
+  await page.getByRole("button", { name: "Print invoice" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  const move = async (next: string) => {
+    await page.getByRole("row").filter({ hasText: order.id }).getByRole("button", { name: /Manage/ }).click();
+    await expect(page.getByRole("button", { name: `Move to ${next}` })).toBeVisible();
+    await page.getByRole("button", { name: `Move to ${next}` }).click();
+    await expect(page.getByRole("status")).toContainText("Saved successfully");
+    await expect(page.getByRole("row").filter({ hasText: order.id })).toContainText(next);
+  };
+  await move("confirmed");
+  for (const next of ["packing", "ready", "shipped", "delivered"]) await move(next);
+
+  await page.getByRole("button", { name: "Products" }).click();
+  await page.getByRole("button", { name: "Add product" }).click();
+  await page.getByLabel("Product ID").fill(`e2e-product-${Date.now()}`);
+  await page.getByLabel("SKU").fill(`E2E-${Date.now()}`);
+  await page.locator('input[name="en"]').first().fill("Disposable Admin Product");
+  await page.locator('input[name="bn"]').first().fill("পরীক্ষার প্রশাসনিক পণ্য");
+  await page.locator('input[name="description_en"]').first().fill("Disposable browser test product");
+  await page.locator('input[name="description_bn"]').first().fill("ব্রাউজার পরীক্ষার অস্থায়ী পণ্য");
+  await page.locator('input[name="price"]').first().fill("700");
+  await page.locator('input[name="cost"]').first().fill("400");
+  await page.locator('input[name="stock"]').first().fill("12");
+  await page.locator('input[name="threshold"]').first().fill("2");
+  await page.locator('input[name="weights"]').first().fill("500,1000");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "e2e.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"),
+  });
+  await expect(page.getByText("Photo uploaded. Save the product to apply it.")).toBeVisible();
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(page.getByText("Disposable Admin Product")).toBeVisible();
+
+  await page.getByRole("button", { name: "Customers" }).click();
+  await expect(page.getByText("Admin Disposable Customer")).toBeVisible();
+  await page.getByText("Admin Disposable Customer").click();
+  await page.getByLabel("Private staff note").fill("Disposable customer note");
+  await page.getByRole("button", { name: "Save note" }).click();
+
+  await page.getByRole("button", { name: "Analytics" }).click();
+  await expect(page.getByText("Daily traffic")).toBeVisible();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Save website content" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved successfully");
+
+  await page.request.post("/api/auth/logout", {
+    headers: { Origin: "http://127.0.0.1:4173" },
+    data: {},
+  });
+  await page.reload();
+  await page.getByLabel("Email").fill("e2e-inventory@example.test");
+  await page.getByLabel("Password").fill("E2E-staff-password-2026!");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page.getByRole("button", { name: "Products" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Orders" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add product" })).toHaveCount(0);
+  await page.request.post("/api/auth/logout", {
+    headers: { Origin: "http://127.0.0.1:4173" },
+    data: {},
+  });
+  await page.reload();
+  await page.getByLabel("Email").fill("e2e-orders@example.test");
+  await page.getByLabel("Password").fill("E2E-staff-password-2026!");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page.getByRole("button", { name: "Orders" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Customers" })).toHaveCount(0);
 });
