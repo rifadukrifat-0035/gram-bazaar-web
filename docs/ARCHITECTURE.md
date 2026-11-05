@@ -12,6 +12,9 @@ Next.js App Router + React + TypeScript. CSS uses a compact custom component sys
 - `lib/format.ts`: pure presentation formatting helpers; `components/client.ts` re-exports `money()` for compatibility.
 - `components/Product.tsx`, `components/Checkout.tsx`, `components/Tracking.tsx`, `components/Account.tsx`: focused storefront workflows.
 - `components/Admin.tsx`: authenticated business workspace orchestration, data loading and mutation state.
+- `components/admin/MediaLibrary.tsx`: reusable owner/admin inline media picker with bounded pagination; selection never persists product data.
+- `components/admin/ProductImageEditor.tsx`: draft reference, upload, actual preview and optional media reuse; Admin owns product saves.
+- `lib/media-list.ts`: primary-key keyset metadata listing without blob transfer or schema changes; API handler enforces owner/admin access.
 - `components/admin/AdminLogin.tsx`: staff login presentation and login request boundary.
 - `components/admin/AdminSidebar.tsx`: role-scoped navigation and logout presentation.
 - `components/admin/OverviewSection.tsx`: dashboard overview presentation.

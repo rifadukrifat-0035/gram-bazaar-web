@@ -1,5 +1,35 @@
 # Maintenance, Media, Creative UI, and README Plan
 
+## R3B implementation (current)
+
+`GET /api/admin/media?limit=12&before=<last-id>` is an additive metadata-only
+endpoint. Owner/admin roles only; anonymous, customer, inventory and orders-only
+roles receive 403. Limits are 1–48 (default 12), invalid values receive 400.
+The response is `{items:[{id,mime,created_at,size_bytes,url}],nextCursor}`.
+`nextCursor` is null at the end. SQL uses the existing media primary key for
+stable descending-ID keyset pagination, not offset/count or chronological
+ordering. A query returns at most limit+1 rows. Date and byte count are displayed;
+base64 is never transferred to the listing client. Byte counts are derived in SQL
+from the stored base64 alphabet before padding, including tolerated whitespace.
+No schema/index changes were made. Media URLs, POST uploads and public serving
+remain compatible. Uploads retain the 2,000,000-byte raster/signature limit.
+
+Owner workflow: Products → Edit (or Add product) → Choose from media library.
+The inline, keyboard-accessible picker displays thumbnails, MIME/date/bytes,
+copyable URL fields, copy/select buttons and previous/next pages. Copy failures
+leave a selectable URL; thumbnail, empty, loading and listing errors have text
+feedback and failed lists can be retried. Choosing an image closes the picker,
+returns focus to its button and updates only the draft preview. **Save product**
+is still required; reopening/reloading shows the saved reference. The picker is
+hidden for non-owner/admin users; the server independently enforces permissions.
+No media is deleted or replaced. A URL alone does not establish authenticity.
+
+Module ownership: `lib/media-list.ts` owns bounded metadata queries;
+`components/admin/MediaLibrary.tsx` owns picker pagination and transient feedback;
+`ProductImageEditor` retains draft-reference/upload/preview behavior. The parent
+admin product form owns persistence. The historical R0 findings below describe
+the starting point, not the updated R3B workflow.
+
 ## R0 scope
 
 This document separates what the current root application can do today from

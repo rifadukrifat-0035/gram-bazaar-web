@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import MediaLibrary from "./MediaLibrary";
 import { api } from "../client";
 import { validImageReference } from "@/lib/product-image";
 
@@ -33,11 +34,15 @@ export default function ProductImageEditor({
   value,
   onChange,
   onBusyChange,
+  canBrowse = false,
 }: {
+  canBrowse?: boolean;
   value: string;
   onChange: (value: string) => void;
   onBusyChange: (busy: boolean) => void;
 }) {
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const libraryButton = useRef<HTMLButtonElement>(null);
   const [local, setLocal] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -140,6 +145,29 @@ export default function ProductImageEditor({
           }}
         />
       </label>
+      {canBrowse && (
+        <>
+          <button
+            type="button"
+            ref={libraryButton}
+            disabled={busy}
+            aria-expanded={libraryOpen}
+            onClick={() => setLibraryOpen((open) => !open)}
+          >
+            {libraryOpen ? "Close media library" : "Choose from media library"}
+          </button>
+          {libraryOpen && (
+            <MediaLibrary
+              onSelect={(url) => {
+                onChange(url);
+                setMessage("Image selected. Save the product to apply it.");
+                setLibraryOpen(false);
+                libraryButton.current?.focus();
+              }}
+            />
+          )}
+        </>
+      )}
       <p role="status" aria-live="polite">
         {message}
       </p>

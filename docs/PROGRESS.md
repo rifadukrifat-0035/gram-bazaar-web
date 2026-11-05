@@ -2,6 +2,21 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R3B secure admin media library
+
+- [x] Owner/admin metadata listing with server-side role checks, bounded
+  primary-key keyset pagination, timestamps, decoded byte counts and existing URLs.
+- [x] Responsive inline library with thumbnails, copy/select actions, pagination,
+  retry/empty/loading/error feedback and focus return after selection.
+- [x] Product picker reuses existing media without re-upload or automatic save;
+  saved reference persists after reload. Existing upload/serving contracts remain.
+- [x] Focused verification: 36 unit/API tests, typecheck, lint and build passed;
+  6 desktop/mobile R3B and R3A browser cases passed. An initial missing query
+  result type and an alert selector collision with Next's route announcer were
+  corrected before the passing runs. No assertions were disabled.
+
+No schemas, migrations, dependencies, media deletions or production data changes.
+
 ## R3A product image previews and provenance
 
 Implemented in the root application only:

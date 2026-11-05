@@ -1,3 +1,4 @@
+import { listMedia } from "@/lib/media-list";
 import { trafficSummary } from "@/lib/metrics";
 import { getCatalog } from "@/lib/catalog";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -344,6 +345,10 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         await audit(db, u.id, "order.details", v);
       });
       return json({ ok: true });
+    }
+    if (route === "admin/media" && !mut) {
+      await requireRole(req, ["owner", "admin"]);
+      return json(await listMedia(parsed.url));
     }
     if (route === "admin/media" && mut) {
       await requireRole(req, ["owner", "admin"]);

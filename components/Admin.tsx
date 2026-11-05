@@ -576,6 +576,7 @@ export default function Admin() {
                       />
                     </label>
                     <ProductImageEditor
+                      canBrowse={owner}
                       key={editing.id}
                       value={editing.image}
                       onChange={(image) => setEditing((current) => current ? { ...current, image } : current)}
