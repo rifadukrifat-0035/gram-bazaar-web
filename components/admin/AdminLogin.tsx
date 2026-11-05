@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Leaf } from "lucide-react";
+import HarvestOrnament from "../presentation/HarvestOrnament";
 import { api } from "../client";
 import { errorMessage } from "../admin-data";
 import type { AdminUser } from "../admin-data";
@@ -27,13 +28,19 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
     }
   };
   return (
-    <div className="admin-login">
+    <main className="admin-login" lang="en">
       <Link className="brand" href="/bn">
         <Leaf />
         <span>
           gram bazaar<small>OWNER WORKSPACE</small>
         </span>
       </Link>
+      <section className="admin-welcome" aria-label="Gram Bazaar workspace">
+        <HarvestOrnament />
+        <p className="eyebrow">THE BUSINESS BEHIND THE HARVEST</p>
+        <h2>Good seasons start with careful work.</h2>
+        <p>Products, orders and the stories you share. A considered space to keep your business growing.</p>
+      </section>
       <form className="panel" onSubmit={submit}>
         <p className="eyebrow">PRIVATE BUSINESS WORKSPACE</p>
         <h1>Welcome back.</h1>
@@ -57,10 +64,10 @@ export default function AdminLogin({ onLogin }: AdminLoginProps) {
         </button>
         {error && <p className="error" role="alert">{error}</p>}
         <small>
-          No default admin password. Create the owner with the setup command.
+          Access is limited to authorized business staff.
         </small>
       </form>
       <Link href="/bn">← Back to storefront</Link>
-    </div>
+    </main>
   );
 }

@@ -27,12 +27,13 @@ export default function AdminSidebar({
         </span>
       </Link>
       <p className="eyebrow">MANAGE YOUR BUSINESS</p>
-      <nav>
+      <nav aria-label="Business workspace">
         {tabs.map((name) => {
           const Icon = tabIcons[name];
           return (
             <button
               key={name}
+              aria-current={view === name ? "page" : undefined}
               className={view === name ? "active" : ""}
               onClick={() => onTabChange(name)}
             >
