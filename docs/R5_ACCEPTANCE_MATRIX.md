@@ -1,0 +1,28 @@
+# R5 requirements and completion matrix
+
+Baseline: merged R4 `bfb11a3993ba7cfd05f31e7e59e249a3339cc4e8`.
+The original 34-section specification and R4 presentation remain authoritative.
+This matrix is updated at validated package checkpoints; planned work is not completion.
+
+| Requirement | Classification | Implementation / evidence / remaining action |
+| --- | --- | --- |
+| Bilingual storefront, COD, authoritative prices, bulk reservations, private tracking | Already implemented and retained | Existing unit/API and browser regressions; R4 editorial presentation retained. |
+| Media library, primary/gallery save, CMS conflict protection | Already implemented and retained | Existing R3 suites retained; no media deletion or provider replacement. |
+| Customer accounts, legacy saved-address strings, order history, manual shipment and COD states | Already implemented and retained | R5 extends rather than duplicates these APIs. |
+| Deterministic guest/account merge, revisioned replacement, account isolation | Implemented in R5 | Migration 006, cart service, scoped browser drafts, explicit conflict reload; max quantity per product/weight, never additive login merges. |
+| Cart reconciliation and current-price owned-order reorder | Implemented in R5 | Current public catalogue checks; never creates orders automatically; missing/changed items require review. |
+| Legacy address edit/select/manual override, bilingual search suggestions and related products | Implemented in R5 | Native controls; text addresses preserved; current metadata only, no invented rankings. |
+| Recently viewed products | Implemented in R5 | Eight bounded public product IDs stored only in this browser; visible catalogue references only; explicit clear action; no analytics or account data. |
+| Product quantity configuration, inventory adjustments, quarantine and aging visibility | Blocked with a specific technical reason | R5B not implemented yet. |
+| Preorder fulfillment/stock/COD policy | Requires a business policy decision | Disabled by default; no unbacked preorder promises. |
+| Automatic COD reservation expiry | Requires a business policy decision | OFF; no automatic cancellation or release. |
+| Configurable delivery restrictions and manual courier histories | Blocked with a specific technical reason | R5C not implemented yet. |
+| Verified administrative geography and licensed dataset | Blocked with a specific technical reason | Source/license verification pending; manual text remains usable. |
+| Live Steadfast/Pathao booking, status and authenticated webhooks | Deferred to R6 production readiness | Official specifications, approved credentials and explicit activation required; never book real parcels in this task. |
+| Durable business events/outbox, retry worker, bilingual templates and admin center | Blocked with a specific technical reason | R5D not implemented yet. |
+| Live email/SMS/marketing or payment | Deferred to R6 production readiness | Disabled; no sending, marketing, payment collection or provider activation authorized. |
+| Paginated orders/customers, filtered finance, CSV contents and invoice | Blocked with a specific technical reason | R5E not implemented yet. |
+| Complete expense/refund ledger and audited profit | Requires a business policy decision | Do not infer unavailable expense/refund records. |
+| Consent-based analytics | Already implemented and retained | Sessions/page views are limited measurements, not verified visitors or real-time users. |
+| Integrated six-width bilingual, authorization, PostgreSQL/concurrency and review passes | Blocked with a specific technical reason | R5F follows package implementation; baseline evidence is not R5 acceptance. |
+| Production identity/MFA, hosted DB/RLS, backup/restore, security/privacy, SEO, CI/deployment and field/device accessibility | Deferred to R6 production readiness | No production database, deployment or merge authorization in R5. |

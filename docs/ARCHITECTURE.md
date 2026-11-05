@@ -129,3 +129,14 @@ adds six-width bilingual captures, adversarial content, real disposable checkout
 font/resource evidence and reduced motion. Screenshots write to
 `/tmp/gram-r4-${R4_CAPTURE_STAGE}`. Representative captures in docs/r4-evidence
 are evidence, never runtime product assets. No production database was accessed.
+
+## R5A cart and customer boundary
+
+`lib/cart-domain.ts` owns bounded cart normalization, deterministic maximum merge
+and reconciliation messages. `lib/cart.ts` owns authenticated revisioned storage
+and owned-order reorder drafts. Cart replacement locks the account then compares
+its expected revision; read/write identity is session-derived. Migration 006 is
+additive. `components/shopping/useShoppingCart.ts` owns scoped guest/account drafts,
+request generations, bounded saves and explicit conflict reload. Storefront
+retains shared cart ownership through this hook; API price/stock authority is
+unchanged. Checkout updates saved-cart revisions inside its order transaction.

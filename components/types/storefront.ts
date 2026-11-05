@@ -23,6 +23,7 @@ export interface CartItem {
   id: string;
   weight: number;
   quantity: number;
+  seenPrice?: number;
 }
 
 export interface CartLine extends CartItem {

@@ -1,6 +1,10 @@
 "use client";
+import RecentlyViewed from "./shopping/RecentlyViewed";
+import { useShoppingCart } from "./shopping/useShoppingCart";
+import CartReview from "./shopping/CartReview";
+import { cartIssues, mergeCarts } from "@/lib/cart-domain";
 import { imageProvenance, productImageLabel } from "@/lib/product-image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -48,33 +52,43 @@ export default function Storefront({
   const href = (s = "") => "/" + lang + (s ? "/" + s : "");
   const [data, setData] = useState<any>(initial),
     [error, setError] = useState(initialError),
-    [cart, setCart] = useState<any[]>([]),
     [ready, setReady] = useState(false),
     [drawer, setDrawer] = useState(false),
     [nav, setNav] = useState(false),
     [toast, setToast] = useState(""),
-    [user, setUser] = useState<any>(null),
+    [user, setUser] = useState<any>(undefined),
     [search, setSearch] = useState(""),
     [category, setCategory] = useState("all"),
     [sort, setSort] = useState("featured"),
     [available, setAvailable] = useState(false),
     [consent, setConsent] = useState<string | null>(null),
     [wishlist, setWishlist] = useState<string[]>([]);
+  const authSequence = useRef(0);
+  const { cart, setCart, status: cartStatus, conflict: cartConflict, reload: reloadCart, legacy: legacyCart, restoreLegacy } = useShoppingCart(user);
   useEffect(() => {
     api("catalog")
       .then(setData)
       .catch((e) => setError(e.message));
-    api("auth/me").then((d) => setUser(d.user));
+    let active = true;
+    const refreshAuth = (event?: Event) => {
+      if (event?.type === "gram-auth-updated" || event?.type === "storage") setUser(undefined);
+      const sequence = ++authSequence.current;
+      api("auth/me").then(d => {if(active && sequence === authSequence.current)setUser(d.user);}).catch(()=>{if(active && sequence === authSequence.current)setUser(null);});
+    };
+    const changedAuth = (event: StorageEvent) => {if(event.key === "gram-auth-event")refreshAuth(event);};
+    refreshAuth();
+    window.addEventListener("gram-auth-updated", refreshAuth);
+    window.addEventListener("storage", changedAuth);
+    window.addEventListener("focus", refreshAuth);
     try {
-      setCart(JSON.parse(localStorage.getItem("gram-cart") || "[]"));
       setWishlist(JSON.parse(localStorage.getItem("gram-wish") || "[]"));
     } catch {}
     setConsent(localStorage.getItem("gram-consent"));
     setReady(true);
+    return () => {active=false;window.removeEventListener("gram-auth-updated",refreshAuth);window.removeEventListener("storage",changedAuth);window.removeEventListener("focus",refreshAuth);};
   }, []);
   useEffect(() => {
     if (ready) {
-      localStorage.setItem("gram-cart", JSON.stringify(cart));
       localStorage.setItem("gram-wish", JSON.stringify(wishlist));
     }
   }, [cart, wishlist, ready]);
@@ -90,9 +104,6 @@ export default function Storefront({
       return () => clearTimeout(id);
     }
   }, [toast]);
-  const [syncedAccount,setSyncedAccount]=useState("");
-  useEffect(()=>{setSyncedAccount("");if(!user?.id||!ready)return;let active=true;api("account/cart").then(remote=>{if(!active)return;setCart(local=>{const merged=new Map(remote.map((i:any)=>[i.id+":"+i.weight,i]));for(const i of local){const key=i.id+":"+i.weight;const previous=merged.get(key) as any;merged.set(key,{...i,quantity:Math.max(i.quantity,previous?.quantity||0)});}return Array.from(merged.values()) as any[];});setSyncedAccount(user.id);}).catch(()=>{});return()=>{active=false}},[user?.id,ready]);
-  useEffect(()=>{if(!user?.id||syncedAccount!==user.id)return;const timer=setTimeout(()=>{api("account/cart",{items:cart}).catch(()=>{});},180);return()=>clearTimeout(timer)},[cart,syncedAccount,user?.id]);
   function event(kind: string) {
     if (localStorage.getItem("gram-consent") !== "yes") return;
     let session = sessionStorage.getItem("gram-analytics");
@@ -109,7 +120,7 @@ export default function Storefront({
     api("events", { kind, session, path: pathname, source }).catch(() => {});
   }
   function add(p: any, weight: number, quantity = 1) {
-    setCart((c) => {
+    try { setCart((c) => {
       const same = c.find((i) => i.id === p.id && i.weight === weight);
       return same
         ? c.map((i) =>
@@ -117,10 +128,12 @@ export default function Storefront({
               ? { ...i, quantity: Math.min(50, i.quantity + quantity) }
               : i,
           )
-        : [...c, { id: p.id, weight, quantity }];
+        : [...c, { id: p.id, weight, quantity, seenPrice: p.price }];
     });
+    } catch { setToast(t("ব্যাগে সর্বোচ্চ ৩০টি প্যাকেট রাখা যাবে।", "A bag can contain at most 30 packages.")); return false; }
     setToast(t("ব্যাগে যোগ হয়েছে", "Added to your bag"));
     event("cart");
+    return true;
   }
   function wish(id: string) {
     setWishlist((w) =>
@@ -185,13 +198,23 @@ export default function Storefront({
     const cat = slug.startsWith("category/") ? slug.split("/")[1] : category;
     return (cat === "all" || p.category === cat)
       && (!available || isProductPurchaseEligible(p))
-      && (p.en + " " + p.bn).toLowerCase().includes(search.toLowerCase())
+      && (p.en + " " + p.bn).normalize("NFKC").toLowerCase().includes(search.normalize("NFKC").toLowerCase())
       && (slug !== "wishlist" || wishlist.includes(p.id));
   }).sort((a: any, b: any) => sort === "low" ? a.price - b.price
     : sort === "high" ? b.price - a.price : Number(b.featured) - Number(a.featured));
+  const reviewIssues = cartIssues(cart, products);
+  const cartFeedback = <>
+    {(cartConflict || ["loading", "saving", "error", "storage"].includes(cartStatus)) && <div className="cart-feedback" role="status">
+      {cartStatus === "loading" ? t("সংরক্ষিত ব্যাগ লোড হচ্ছে…", "Loading saved bag…") : cartStatus === "saving" ? t("ব্যাগ সংরক্ষণ হচ্ছে…", "Saving your bag…") : cartStatus === "storage" ? t("ব্রাউজারে ব্যাগ সংরক্ষণ করা যায়নি।", "Browser storage is unavailable; your bag may not persist.") : t("সংরক্ষিত ব্যাগ বদলেছে বা সংরক্ষণ হয়নি। স্থানীয় খসড়া রাখা আছে।", "The saved bag changed or could not save. Your local draft is retained.")}
+      {cartConflict && <button type="button" className="text-button" onClick={reloadCart}>{t("সংরক্ষিত ব্যাগ নিন (স্থানীয় পরিবর্তন বাদ দিন)", "Reload saved bag (discard local edits)")}</button>}
+    </div>}
+    {legacyCart && <div className="cart-feedback" role="status"><p>{t("আগের সংস্করণের একটি ব্যাগ রাখা আছে। আপনার নিজের হলে পুনরুদ্ধার করুন।", "A bag from an earlier version is preserved. Restore it only if it is yours.")}</p><button type="button" onClick={restoreLegacy}>{t("আগের ব্যাগ পুনরুদ্ধার করুন", "Restore previous bag")}</button></div>}
+    <CartReview items={cart} products={products} lang={lang} onAcceptPrices={() => setCart(cart.map(i=>({...i,seenPrice:products.find((p:any)=>p.id===i.id)?.price??i.seenPrice})))} />
+  </>;
   const BagTitle = slug === "cart" && !drawer ? "h1" : "h2";
   const bag = (
     <>
+      {cartFeedback}
       <div className="section-title">
         <BagTitle>{t("আপনার ব্যাগ", "Your shopping bag")}</BagTitle>
         <span>
@@ -651,10 +674,12 @@ export default function Storefront({
                         "পণ্য খুঁজুন…",
                         "Find something delicious…",
                       )}
+                      list="catalogue-suggestions"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                     />
                   </div>
+                  <datalist id="catalogue-suggestions">{catalogProducts.slice(0,8).map((p:any)=><option key={p.id} value={p[lang]}/>)}</datalist>
                   <select
                     aria-label={t("পণ্যের বিভাগ", "Category")}
                     value={
@@ -725,6 +750,7 @@ export default function Storefront({
             )}
             {slug.startsWith("products/") && (
               <Product
+                related={products.filter((p:any)=>p.id!==slug.split("/")[1]&&p.category===products.find((item:any)=>item.id===slug.split("/")[1])?.category).slice(0,4)}
                 p={products.find((p: any) => p.id === slug.split("/")[1])}
                 add={add}
                 t={t}
@@ -737,13 +763,15 @@ export default function Storefront({
             )}
             {slug === "checkout" && (
               <Checkout
+                bagReview={cartFeedback}
+                canSubmit={reviewIssues.length === 0 && !cartConflict && !(user?.id && cartStatus === "loading")}
                 data={data}
                 lines={lines}
                 subtotal={subtotal}
                 savedAddresses={user?.addresses || []}
                 t={t}
                 lang={lang}
-                onDone={() => setCart([])}
+                onDone={() => {setCart([]); void reloadCart();}}
               />
             )}
             {slug === "tracking" && <Tracking t={t} lang={lang} />}
@@ -754,6 +782,7 @@ export default function Storefront({
                 t={t}
                 lang={lang}
                 href={href}
+                onReorder={(items) => setCart(current => mergeCarts(current, items))}
                 initialRegister={slug === "register"}
               />
             )}
@@ -849,6 +878,7 @@ export default function Storefront({
               )}
           </>
         )}
+        <RecentlyViewed products={products} currentId={products.some((p:any)=>slug === "products/"+p.id) ? slug.split("/")[1] : undefined} show={slug === "shop"} lang={lang} href={href}/>
       </main>
       <footer>
         <div className="footer-signature"><p>{t("ঋতু বদলায়। স্বাদ থেকে যায়।", "Seasons change. Some flavours stay.")}</p><Link href={href("shop")}>{t("সংগ্রহে চলুন", "Explore the pantry")} <ArrowUpRight size={24}/></Link></div>

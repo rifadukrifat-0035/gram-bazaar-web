@@ -31,6 +31,8 @@ interface CheckoutProps {
   t: Translator;
   lang: "bn" | "en";
   onDone: () => void;
+  bagReview?: React.ReactNode;
+  canSubmit?: boolean;
 }
 
 export default function Checkout({
@@ -41,6 +43,8 @@ export default function Checkout({
   t,
   lang,
   onDone,
+  bagReview,
+  canSubmit = true,
 }: CheckoutProps) {
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const [copyMessage, setCopyMessage] = useState("");
@@ -101,7 +105,7 @@ export default function Checkout({
   const fee = data.shipping[method]?.enabled ? shippingFee(data.shipping, method, grams, form.district) : 0;
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!identity) return;
+    if (!identity || !canSubmit) return;
     const attempt = identity;
     setBusy(true);
     setError("");
@@ -184,6 +188,7 @@ export default function Checkout({
         {t("ব্যাগ → ডেলিভারি → নিশ্চিতকরণ", "BAG → DELIVERY → CONFIRMATION")}
       </p>
       <h1>{t("অর্ডার সম্পন্ন করুন", "A few details, then you’re done.")}</h1>
+      {bagReview}
       <form className="checkout-grid" onSubmit={submit}>
         <div className="panel">
           <h2>01 · {t("আপনার তথ্য", "Your details")}</h2>
@@ -203,7 +208,7 @@ export default function Checkout({
             ))}
           </div>
           <h2>02 · {t("ডেলিভারি", "Delivery")}</h2>
-          {savedAddresses?.length>0 && <label>{t("সংরক্ষিত ঠিকানা ব্যবহার করুন","Use a saved address")}<select defaultValue="" onChange={e=>setForm({...form,address:e.target.value})}><option value="">{t("বেছে নিন","Choose an address")}</option>{savedAddresses.map((a:string,i:number)=><option key={i}>{a}</option>)}</select></label>}
+          {savedAddresses?.length>0 && <label>{t("সংরক্ষিত ঠিকানা ব্যবহার করুন","Use a saved address")}<select value={savedAddresses.includes(form.address) ? form.address : ""} onChange={e=>{if(e.target.value)setForm({...form,address:e.target.value})}}><option value="">{t("বেছে নিন","Choose an address")}</option>{savedAddresses.map((a:string,i:number)=><option key={i}>{a}</option>)}</select></label>}
           <div className="pills">
             {["home", "hub"]
               .filter((m) => data.shipping[m].enabled)
@@ -348,7 +353,7 @@ export default function Checkout({
               {error}
             </p>
           )}
-          <button className="button full" disabled={busy || !identity || !data.shipping[method]?.enabled}>
+          <button className="button full" disabled={!canSubmit || busy || !identity || !data.shipping[method]?.enabled}>
             {busy
               ? t("জমা হচ্ছে…", "Submitting…")
               : t("অর্ডার নিশ্চিত করুন", "Place test order")}

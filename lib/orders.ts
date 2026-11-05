@@ -28,15 +28,16 @@ export async function createOrder(
     await db.query("SELECT pg_advisory_xact_lock(42175)");
     const prior = (
       await db.query(
-        "SELECT id,request_hash,total FROM orders WHERE request_key=$1",
+        "SELECT id,request_hash,total,user_id FROM orders WHERE request_key=$1",
         [v.key],
       )
     ).rows[0];
     if (prior) {
-      if (prior.request_hash !== fingerprint)
+      if (prior.request_hash !== fingerprint || prior.user_id !== userId)
         throw new Error("Submission key already used");
       return { id: prior.id, total: prior.total };
     }
+    if (userId) await db.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
     const settings = (
       await db.query("SELECT value FROM settings WHERE key='shipping'")
     ).rows[0].value;
@@ -98,6 +99,18 @@ export async function createOrder(
       );
     }
     if(v.analyticsSession)await db.query("INSERT INTO events(id,session,kind,path,source) VALUES($1,$2,$3,$4,$5)",[randomUUID(),v.analyticsSession,"completed","/checkout","checkout"]);
+    if (userId) {
+      const saved = (await db.query("SELECT items FROM carts WHERE user_id=$1 FOR UPDATE", [userId])).rows[0];
+      if (saved) {
+        const purchased = new Map(v.items.map(i=>[i.id+":"+i.weight,0]));
+        for(const i of v.items) purchased.set(i.id+":"+i.weight,(purchased.get(i.id+":"+i.weight)??0)+i.quantity);
+        const remaining = saved.items.map((i:any)=>({...i,quantity:Math.max(0,i.quantity-(purchased.get(i.id+":"+i.weight)??0))})).filter((i:any)=>i.quantity>0);
+        await db.query("UPDATE carts SET items=$1,revision=revision+1,updated_at=now() WHERE user_id=$2", [JSON.stringify(remaining), userId]);
+      } else {
+        // Even an empty/unsaved cart advances: a delayed pre-checkout write must not resurrect it.
+        await db.query("INSERT INTO carts(user_id,items,revision) VALUES($1,'[]',1)",[userId]);
+      }
+    }
     await audit(db, userId || "guest", "order.created", { id });
     return { id, total: subtotal + shipping };
   });

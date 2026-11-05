@@ -349,3 +349,13 @@ Tests use a temporary isolated PGlite database and call actual route handlers, n
 - [ ] GitHub remote/CI and authorized hosting/deployment.
 
 Optional wishlist exists locally. Coupons, reviews and stock-notification signup were not added; no fake reviews, urgency or ratings appear. This report intentionally does not mark the user's complete 34-section production specification as finished.
+
+## R5 implementation in progress
+
+Verified merged R4 base `bfb11a3993ba7cfd05f31e7e59e249a3339cc4e8`.
+R5A is implemented and package-verified: 59 unit/API tests, typecheck, lint,
+build and 18 focused R5A/R4 browser checks passed; the corrected existing
+commerce/R5A run passed 30 checks. R5B–F remain in progress/not implemented. See R5_ACCEPTANCE_MATRIX.md and R5_REVIEW.md for precise status,
+cart policy, defects and test evidence. Baseline passed 52 unit/API and 58 browser
+tests (six intentional width/project skips), typecheck, lint and build. No R5
+production readiness, migration, external provider activation or merge is claimed.

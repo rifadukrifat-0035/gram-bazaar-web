@@ -1,3 +1,4 @@
+import { readCart, writeCart, reorderDraft } from "@/lib/cart";
 import { galleryError } from "@/lib/gallery";
 import { ContentConflictError, invalidChangedContentImage } from "@/lib/content-images";
 import { listMedia } from "@/lib/media-list";
@@ -111,27 +112,20 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route === "account/cart") {
     const u = await requireRole(req, ["customer", ...staff]);
-    if (!mut)
-      return json(
-        (await query("SELECT items FROM carts WHERE user_id=$1", [u.id]))
-          .rows[0]?.items || [],
-      );
-    const items = z
-      .array(
-        z.object({
-          id: z.string().max(80),
-          weight: z.number().int().positive().max(50000),
-          quantity: z.number().int().min(1).max(50),
-        }),
-      )
-      .max(30)
-      .parse(b.items);
-    await query(
-      "INSERT INTO carts(user_id,items) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET items=$2",
-      [u.id, JSON.stringify(items)],
-    );
-    return json({ ok: true });
+    if (!mut) {
+      const snapshot = await readCart(u.id);
+      return json(parsed.url.searchParams.get("versioned") === "1" ? snapshot : snapshot.items.map(({id,weight,quantity})=>({id,weight,quantity})));
+    }
+    const version = z.number().int().min(0).optional().parse(b.expectedRevision);
+    if (version !== undefined && b.accountId !== u.id) throw new Error("Forbidden");
+    return json(await writeCart(u.id, b.items, version));
   }
+  if (route === "account/reorder" && mut) {
+    const u = await requireRole(req, ["customer", ...staff]);
+    const id = z.string().min(1).max(80).parse(b.orderId);
+    return json(await reorderDraft(u.id, id));
+  }
+
   if (route === "account/preferences") {
     const u = await requireRole(req, ["customer", ...staff]);
     if (!mut)
@@ -187,6 +181,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route === "account" && mut) {
     const u = await requireRole(req, ["customer", ...staff]);
+    if (b.accountId !== undefined && b.accountId !== u.id) throw new Error("Forbidden");
     const v = z
       .object({ addresses: z.array(z.string().max(500)).max(5) })
       .parse(b);

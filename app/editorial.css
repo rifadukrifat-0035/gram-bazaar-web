@@ -1720,3 +1720,15 @@ footer {
 .confirmation h1 {
   scroll-margin-top: 124px;
 }
+
+/* R5 shopping feedback reuses the editorial palette and ordinary native controls. */
+.cart-feedback { padding: 16px; margin-block: 16px; border: 1px solid var(--color-border); background: #f0ead9; border-radius: 8px; font-size: 13px; line-height: 1.7; }
+.cart-review { margin-block: 20px; padding: 22px; border-inline-start: 4px solid var(--color-accent); }
+.cart-review h2 { font-size: 24px; }
+.cart-review ul { padding-inline-start: 20px; }
+.cart-review li { margin-block: 10px; font-size: 14px; }
+.cart-review .underline-link { margin: 12px; min-height: 44px; }
+.related-products { border-top: 1px solid var(--color-border); padding-top: 28px; margin-top: 36px; }
+.related-products h2 { font-size: 28px; }
+.related-products > a { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--color-border); min-height: 52px; }
+.related-products small { margin-left: auto; white-space: nowrap; }

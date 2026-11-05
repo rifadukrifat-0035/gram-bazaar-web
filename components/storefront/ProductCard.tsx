@@ -18,7 +18,7 @@ interface ProductCardProps {
   categories: Array<{ id: string; en: string; bn: string }>;
   wished: boolean;
   onWish: (id: string) => void;
-  onAdd: (product: Product, weight: number) => void;
+  onAdd: (product: Product, weight: number) => void | boolean;
 }
 
 export default function ProductCard({
@@ -97,8 +97,7 @@ export default function ProductCard({
           className="add"
           disabled={!live}
           onClick={() => {
-            onAdd(p, weight);
-            setAdded(true);
+            if (onAdd(p, weight) !== false) setAdded(true);
           }}
         >
           {live

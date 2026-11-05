@@ -25,6 +25,7 @@ async function main() {
       ["e2e-inventory@example.test", "inventory"],
       ["e2e-orders@example.test", "orders"],
       ["e2e-admin@example.test", "admin"],
+      ...["a", "b", "c", "d", "e", "f"].map(part => ["r5" + part + "-admin@example.test", "admin"]),
     ]) {
       await query(
         "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO UPDATE SET password=EXCLUDED.password,role=EXCLUDED.role",

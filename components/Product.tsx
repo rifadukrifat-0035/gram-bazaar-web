@@ -22,14 +22,22 @@ import type {
 } from "./storefront-types";
 
 interface ProductProps {
+  related?: ProductData[];
   p?: ProductData;
-  add: (product: ProductData, weight: number, quantity?: number) => void;
+  add: (product: ProductData, weight: number, quantity?: number) => void | boolean;
   t: Translator;
   lang: "bn" | "en";
   href: Href;
 }
 
-export default function Product({ p, add, t, lang, href }: ProductProps) {
+export default function Product({
+  p,
+  add,
+  t,
+  lang,
+  href,
+  related = [],
+}: ProductProps) {
   const router = useRouter();
   const [weight, setWeight] = useState(0),
     [q, setQ] = useState(1);
@@ -115,8 +123,7 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
           className="button secondary full buy-now"
           disabled={p.status !== "active" || p.stock < w * q}
           onClick={() => {
-            add(p, w, q);
-            router.push(href("checkout"));
+            if (add(p, w, q) !== false) router.push(href("checkout"));
           }}
         >
           {t("এখনই কিনুন", "Buy now")}
@@ -150,6 +157,20 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
           {t("ডেলিভারির বিস্তারিত", "Delivery details")}
           <ArrowRight size={16} />
         </Link>
+        {related.length > 0 && (
+          <aside className="related-products">
+            <h2>{t("একই সংগ্রহ থেকে", "From the same collection")}</h2>
+            {related.map((item) => (
+              <Link key={item.id} href={href("products/" + item.id)}>
+                <span>{item[lang]}</span>
+                <small>
+                  {money(item.price)} / {t("কেজি", "kg")}
+                </small>
+                <ArrowRight size={16} />
+              </Link>
+            ))}
+          </aside>
+        )}
       </div>
     </section>
   );

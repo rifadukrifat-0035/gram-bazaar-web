@@ -80,7 +80,7 @@ test("R4 catalogue and product render with clear empty results", async ({
   }
   await page.goto("/en/shop");
   await page
-    .getByRole("textbox", { name: "Search products" })
+    .getByRole("combobox", { name: "Search products" })
     .fill("no-such-harvest");
   await expect(
     page.getByRole("heading", { name: "Nothing in this corner of the pantry" }),
