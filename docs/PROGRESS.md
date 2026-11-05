@@ -359,3 +359,8 @@ commerce/R5A run passed 30 checks. R5B–F remain in progress/not implemented. S
 cart policy, defects and test evidence. Baseline passed 52 unit/API and 58 browser
 tests (six intentional width/project skips), typecheck, lint and build. No R5
 production readiness, migration, external provider activation or merge is claimed.
+
+R5B package-verified: 66 unit/API tests and 14 focused inventory/shopping/gallery
+browser checks passed, with typecheck/lint/build. Migration 007 retains legacy
+quantity defaults and separates quarantine. Preorders and automatic COD expiry
+remain OFF. Inventory adjustments require explanations and preserve reservations.

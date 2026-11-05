@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { purchaseRules, nextQuantity } from "@/lib/purchase-rules";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -24,7 +25,11 @@ import type {
 interface ProductProps {
   related?: ProductData[];
   p?: ProductData;
-  add: (product: ProductData, weight: number, quantity?: number) => void | boolean;
+  add: (
+    product: ProductData,
+    weight: number,
+    quantity?: number,
+  ) => void | boolean;
   t: Translator;
   lang: "bn" | "en";
   href: Href;
@@ -40,12 +45,18 @@ export default function Product({
 }: ProductProps) {
   const router = useRouter();
   const [weight, setWeight] = useState(0),
-    [q, setQ] = useState(1);
+    [quantity, setQ] = useState(0);
+  useEffect(() => {
+    setWeight(0);
+    setQ(0);
+  }, [p?.id]);
   if (!p)
     return (
       <div className="empty">{t("পণ্য পাওয়া যায়নি", "Product not found")}</div>
     );
   const w = weight || p.weights[0];
+  const rules = purchaseRules(p),
+    q = quantity || rules.min_quantity;
   return (
     <section className="section product-detail">
       <ProductGallery
@@ -93,18 +104,24 @@ export default function Product({
             </button>
           ))}
         </div>
+        <p className="subtle">
+          {t(
+            `প্রতি ওজনে ${rules.min_quantity}–${rules.max_quantity}টি প্যাকেট, ধাপ ${rules.quantity_step}।`,
+            `${rules.min_quantity}–${rules.max_quantity} packages per weight, step ${rules.quantity_step}.`,
+          )}
+        </p>
         <div className="purchase">
           <div className="quantity">
             <button
               aria-label={t("পরিমাণ কমান", "Decrease quantity")}
-              onClick={() => setQ(Math.max(1, q - 1))}
+              onClick={() => setQ(nextQuantity(p, q, -1))}
             >
               <Minus size={16} />
             </button>
             {q}
             <button
               aria-label={t("পরিমাণ বাড়ান", "Increase quantity")}
-              onClick={() => setQ(Math.min(50, q + 1))}
+              onClick={() => setQ(nextQuantity(p, q, 1))}
             >
               <Plus size={16} />
             </button>

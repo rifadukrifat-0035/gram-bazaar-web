@@ -11,6 +11,7 @@ import ProductGalleryEditor from "./admin/ProductGalleryEditor";
 import { galleryError } from "@/lib/gallery";
 import ContentSettingsForm from "./admin/ContentSettingsForm";
 import ProductImageEditor from "./admin/ProductImageEditor";
+import InventoryConsole from "./admin/InventoryConsole";
 import AdminLogin from "./admin/AdminLogin";
 import AdminSidebar from "./admin/AdminSidebar";
 import { transitions } from "@/lib/domain";
@@ -221,6 +222,7 @@ export default function Admin() {
               onViewOrders={() => setTab("Orders")}
             />
           )}
+          {view === "Inventory" && <InventoryConsole role={user.role} onChanged={load} />}
           {view === "Orders" && (
             <>
               <div className="filters">
@@ -504,6 +506,9 @@ export default function Admin() {
                       stock: Math.round(+f.stock * 1000),
                       threshold: Math.round(+f.threshold * 1000),
                       weights: f.weights.split(",").map(Number),
+                      min_quantity: Number(f.min_quantity),
+                      max_quantity: Number(f.max_quantity),
+                      quantity_step: Number(f.quantity_step),
                       featured: f.featured === "on",
                     };
                     if (!owner) delete v.gallery;
@@ -587,6 +592,9 @@ export default function Admin() {
                         required
                       />
                     </label>
+                    {([['min_quantity','Minimum packages per weight',1],['max_quantity','Maximum packages per weight',50],['quantity_step','Package quantity step',1]] as const).map(([key,label,fallback])=><label key={key}>{label}<input name={key} type="number" min="1" max="50" defaultValue={editing[key]??fallback} readOnly={!owner} required/></label>)}
+                    <label>Reason when changing on-hand stock<input name="stock_reason" minLength={8} maxLength={500} placeholder="Explain stock corrections or inspected goods"/></label>
+                    <p className="subtle span2">Package counts apply per product/weight across duplicate lines. Preorders and automatic COD expiry are disabled. Received returns stay quarantined until owner/admin approves resale in Inventory.</p>
                     <ProductImageEditor
                       canBrowse={owner}
                       key={editing.id}

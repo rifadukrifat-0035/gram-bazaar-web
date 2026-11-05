@@ -13,7 +13,7 @@ This matrix is updated at validated package checkpoints; planned work is not com
 | Cart reconciliation and current-price owned-order reorder | Implemented in R5 | Current public catalogue checks; never creates orders automatically; missing/changed items require review. |
 | Legacy address edit/select/manual override, bilingual search suggestions and related products | Implemented in R5 | Native controls; text addresses preserved; current metadata only, no invented rankings. |
 | Recently viewed products | Implemented in R5 | Eight bounded public product IDs stored only in this browser; visible catalogue references only; explicit clear action; no analytics or account data. |
-| Product quantity configuration, inventory adjustments, quarantine and aging visibility | Blocked with a specific technical reason | R5B not implemented yet. |
+| Product quantity configuration, inventory adjustments, quarantine and aging visibility | Implemented in R5 | Migration 007; 66 unit/API and 14 focused browser checks passed; shared bulk grams, explained/idempotent movements, capped returned receipts and owner-approved resale. |
 | Preorder fulfillment/stock/COD policy | Requires a business policy decision | Disabled by default; no unbacked preorder promises. |
 | Automatic COD reservation expiry | Requires a business policy decision | OFF; no automatic cancellation or release. |
 | Configurable delivery restrictions and manual courier histories | Blocked with a specific technical reason | R5C not implemented yet. |

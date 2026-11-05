@@ -28,11 +28,12 @@ test("admin tabs remain scoped to staff roles", () => {
     "Overview",
     "Orders",
     "Products",
+    "Inventory",
     "Customers",
     "Analytics",
     "Settings",
   ]);
-  assert.deepEqual(tabsForRole("inventory"), ["Products"]);
+  assert.deepEqual(tabsForRole("inventory"), ["Products", "Inventory"]);
   assert.deepEqual(tabsForRole("orders"), ["Orders", "Products"]);
 });
 

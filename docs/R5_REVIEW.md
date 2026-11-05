@@ -67,3 +67,27 @@ projects). Failures were diagnosed, not hidden by longer timeouts. R5A final pac
 R5B–F are not yet complete. Two consolidated adversarial review/fix passes and
 the final complete suite will follow the implemented packages. No production
 readiness or live-provider success is claimed. See R5_ACCEPTANCE_MATRIX.md.
+
+## R5B implementation and package review
+
+Migration 007 adds backward-compatible package defaults, separate unsellable
+quarantine and append-only ledger metadata. Server checkout aggregates duplicate
+product/weight counts and enforces min/max/step under the existing stock locks.
+Cancellation/dispatch aggregate products and lock them in sorted order. The
+Inventory workspace shows real balances, explained movements and awaiting-order
+aging. Preorders and automatic COD expiry remain disabled; no reservation is
+freed merely because it is old.
+
+Damage moves available stock to quarantine; spoiled stock leaves sellable balance;
+received returns are capped by their immutable returned-order quantities. Resale
+requires owner/admin approval. Adjustment keys and request hashes make exact
+retries idempotent and reject changed replays. Reasons, actors, deltas and known
+new balances are retained; historical unknown balances are not invented.
+
+Review/test corrections: retained exact tab-role assertions while adding the new
+Inventory permission; the legacy-client configuration test now truly omits the
+new fields rather than explicitly resetting them. Old gallery fixtures provide
+an explicit stock-change reason while preserving all association assertions.
+Native select tests use accessible combobox names; cross-project fixture names
+are unique rather than selecting the first of duplicate records. Initial focused
+browser run passed 12/14 cases; the final corrected run passed **14/14** R5B/shopping/gallery cases (desktop/mobile, 53.8s). **66 unit/API tests**, typecheck, lint and build passed. Rendered desktop/mobile inventory and quantity captures were inspected.

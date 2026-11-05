@@ -1732,3 +1732,8 @@ footer {
 .related-products h2 { font-size: 28px; }
 .related-products > a { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--color-border); min-height: 52px; }
 .related-products small { margin-left: auto; white-space: nowrap; }
+.inventory-workspace { display: grid; gap: 24px; margin-top: 24px; min-width: 0; }
+.inventory-workspace .panel { margin: 0; }
+.inventory-workspace label { max-width: 100%; }
+.inventory-workspace td { overflow-wrap: anywhere; max-width: 300px; }
+.inventory-workspace .table-wrap { max-width: 100%; }

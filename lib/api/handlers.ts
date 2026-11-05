@@ -1,3 +1,5 @@
+import { adjustInventory, inventoryOverview, recordProductStockEdit } from "@/lib/inventory";
+import { purchaseRulesSchema } from "@/lib/purchase-rules";
 import { readCart, writeCart, reorderDraft } from "@/lib/cart";
 import { galleryError } from "@/lib/gallery";
 import { ContentConflictError, invalidChangedContentImage } from "@/lib/content-images";
@@ -379,6 +381,16 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       });
       return json({ url: "/api/media/" + id });
     }
+    if (route === "admin/inventory" && !mut) {
+      await requireRole(req,["owner","admin","inventory"]);
+      const days=z.coerce.number().int().min(1).max(365).parse(parsed.url.searchParams.get("days")??7);
+      const productId=z.string().max(80).optional().parse(parsed.url.searchParams.get("product")??undefined);
+      return json(await inventoryOverview(days,productId));
+    }
+    if (route === "admin/inventory/adjust" && mut) {
+      await requireRole(req,["owner","admin","inventory"]);
+      return json(await adjustInventory(b,u));
+    }
     if (route === "admin/products" && !mut)
       return json(
         (await query("SELECT * FROM products ORDER BY created_at,id")).rows,
@@ -400,11 +412,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           (!old || v.price !== old.price || v.cost !== old.cost)
         )
           throw new Error("Forbidden");
+        const rules = purchaseRulesSchema.parse({min_quantity:v.min_quantity??old?.min_quantity??1,max_quantity:v.max_quantity??old?.max_quantity??50,quantity_step:v.quantity_step??old?.quantity_step??1});
+        if(u.role === "inventory" && old && Object.entries(rules).some(([key,value])=>value!==old[key])) throw new Error("Forbidden");
+        if(old && v.stock!==old.stock && (!v.stock_reason || v.stock_reason.length<8)) throw new Error("Explain the stock change with a reason of at least eight characters");
         const gallery = v.gallery ?? old?.gallery ?? [];
         const invalidGallery = galleryError(gallery, v.image);
         if (invalidGallery) throw new Error(invalidGallery);
         await db.query(
-          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16",
+          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16,min_quantity=$17,max_quantity=$18,quantity_step=$19",
           [
             v.id,
             v.sku,
@@ -422,12 +437,11 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             v.image,
             v.featured,
             JSON.stringify(gallery),
+            rules.min_quantity, rules.max_quantity, rules.quantity_step,
           ],
         );
-        await db.query(
-          "INSERT INTO inventory(id,product_id,delta,kind,actor) VALUES($1,$2,$3,$4,$5)",
-          [randomUUID(), v.id, v.stock - (old?.stock || 0), "adjustment", u.id],
-        );
+        if(old) await recordProductStockEdit(db,u.id,v.id,old.stock,v.stock,old.quarantined,v.stock_reason);
+        else if(v.stock) await recordProductStockEdit(db,u.id,v.id,0,v.stock,0,v.stock_reason||"Initial product stock");
         await audit(db, u.id, "product.saved", { id: v.id });
       });
       return json({ ok: true });

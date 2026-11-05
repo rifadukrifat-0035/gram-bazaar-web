@@ -101,4 +101,8 @@ export const productSchema = z.object({
     .max(1000),
   featured: z.boolean(),
   gallery: gallerySchema.optional(),
+  min_quantity: z.number().int().min(1).max(50).optional(),
+  max_quantity: z.number().int().min(1).max(50).optional(),
+  quantity_step: z.number().int().min(1).max(50).optional(),
+  stock_reason: z.string().trim().max(500).optional(),
 });

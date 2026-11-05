@@ -2,7 +2,7 @@ import { query } from "./db";
 export async function getCatalog() {
   const products = (
     await query(
-      "SELECT id,sku,en,bn,description_en,description_bn,category,price,stock-reserved AS stock,threshold,status,weights,image,featured,gallery FROM products WHERE status NOT IN ('draft','discontinued') ORDER BY created_at,id",
+      "SELECT id,sku,en,bn,description_en,description_bn,category,price,stock-reserved AS stock,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step FROM products WHERE status NOT IN ('draft','discontinued') ORDER BY created_at,id",
     )
   ).rows;
   const settings = (await query("SELECT * FROM settings WHERE key IN ('shipping','content')")).rows;

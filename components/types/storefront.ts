@@ -14,6 +14,10 @@ export interface Product {
   stock: number;
   price: number;
   weights: number[];
+  min_quantity?: number;
+  max_quantity?: number;
+  quantity_step?: number;
+  threshold?: number;
   featured?: boolean;
   description_en?: string;
   description_bn?: string;

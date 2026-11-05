@@ -1,5 +1,6 @@
 "use client";
 import RecentlyViewed from "./shopping/RecentlyViewed";
+import { purchaseRules, nextQuantity, quantityAllowed } from "@/lib/purchase-rules";
 import { useShoppingCart } from "./shopping/useShoppingCart";
 import CartReview from "./shopping/CartReview";
 import { cartIssues, mergeCarts } from "@/lib/cart-domain";
@@ -119,16 +120,19 @@ export default function Storefront({
     } catch {}
     api("events", { kind, session, path: pathname, source }).catch(() => {});
   }
-  function add(p: any, weight: number, quantity = 1) {
+  function add(p: any, weight: number, quantity?: number) {
+    const current = cart.find(i=>i.id===p.id&&i.weight===weight);
+    const count = quantity ?? (current ? purchaseRules(p).quantity_step : purchaseRules(p).min_quantity);
+    if(!quantityAllowed(p,(current?.quantity??0)+count)) {setToast(t("পণ্যের অনুমোদিত পরিমাণ অনুযায়ী ব্যাগ সংশোধন করুন।", "Choose a quantity within the product's minimum, maximum and step."));return false;}
     try { setCart((c) => {
       const same = c.find((i) => i.id === p.id && i.weight === weight);
       return same
         ? c.map((i) =>
             i === same
-              ? { ...i, quantity: Math.min(50, i.quantity + quantity) }
+              ? { ...i, quantity: Math.min(50, i.quantity + count) }
               : i,
           )
-        : [...c, { id: p.id, weight, quantity, seenPrice: p.price }];
+        : [...c, { id: p.id, weight, quantity: count, seenPrice: p.price }];
     });
     } catch { setToast(t("ব্যাগে সর্বোচ্চ ৩০টি প্যাকেট রাখা যাবে।", "A bag can contain at most 30 packages.")); return false; }
     setToast(t("ব্যাগে যোগ হয়েছে", "Added to your bag"));
@@ -255,14 +259,14 @@ export default function Storefront({
                 <div className="quantity">
                   <button
                     aria-label={t("পরিমাণ কমান", "Decrease")}
-                    onClick={() => update(j, i.quantity - 1)}
+                    onClick={() => update(j, i.p ? nextQuantity(i.p,i.quantity,-1) : i.quantity-1)}
                   >
                     <Minus size={13} />
                   </button>
                   <span>{i.quantity}</span>
                   <button
                     aria-label={t("পরিমাণ বাড়ান", "Increase")}
-                    onClick={() => update(j, i.quantity + 1)}
+                    onClick={() => update(j, i.p ? nextQuantity(i.p,i.quantity,1) : i.quantity+1)}
                   >
                     <Plus size={13} />
                   </button>

@@ -17,3 +17,26 @@ PostgreSQL multi-connection validation is scheduled for R5F. Roll back applicati
 code first and retain new columns and cart data. Do not drop/truncate carts or
 addresses. Old unversioned clients add/max-merge instead of replacing a newer
 cart and should reload the updated client before cart removal/replacement.
+
+## 007_inventory_rules.sql
+
+Adds minimum/maximum/step package rules with defaults 1/50/1, quarantine grams
+(default 0), and explanatory/balance/hash metadata on the existing inventory
+ledger. Sellable stock/reservations and historical movements are not rewritten.
+New constraints enforce valid quantity ranges; indexes support per-product
+movement/return lookup and awaiting-order aging. Schema locks and index builds
+must be evaluated on disposable PostgreSQL before future production approval.
+
+Quantity rules apply to package count per product/weight; duplicate request lines
+are aggregated before enforcing them. All weights still draw from shared grams.
+Quarantine is outside sellable on-hand stock; received returns do not automatically
+replenish it. A returned-order receipt cannot exceed its immutable order snapshot.
+Only owner/admin may approve resale; inventory staff may record explained stock
+movements. Existing product stock edits now require an eight-character reason
+when the balance changes. Old callers omitting quantity rules preserve configured
+values; old images/galleries/addresses remain unchanged.
+
+Rollback the application while retaining the additive columns and ledger. A
+legacy app does not understand quarantine or new constraints: pause adjustments
+and do not automatically transfer quarantine into sellable stock. Retain all
+movement reasons and snapshots for reconciliation; never drop ledger data.

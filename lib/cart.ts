@@ -18,7 +18,7 @@ async function projection(db: DB, items: ShoppingItem[]) {
   const products: CartProduct[] = ids.length
     ? (
         await db.query(
-          "SELECT id,en,bn,status,weights,price,stock-reserved AS stock FROM products WHERE id=ANY($1::text[]) AND status NOT IN ('draft','discontinued')",
+          "SELECT id,en,bn,status,weights,price,stock-reserved AS stock,min_quantity,max_quantity,quantity_step FROM products WHERE id=ANY($1::text[]) AND status NOT IN ('draft','discontinued')",
           [ids],
         )
       ).rows

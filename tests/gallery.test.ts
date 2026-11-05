@@ -25,6 +25,7 @@ const product = {
   price: 50000,
   cost: 30000,
   stock: 10000,
+  stock_reason: "Gallery test stock adjustment",
   threshold: 1000,
   status: "active",
   weights: [500, 1000],

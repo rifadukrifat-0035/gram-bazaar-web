@@ -10,7 +10,7 @@ import {
 
 export type StaffRole = "owner" | "admin" | "inventory" | "customer" | string;
 export type AdminTab =
-  "Overview" | "Orders" | "Products" | "Customers" | "Analytics" | "Settings";
+  "Overview" | "Orders" | "Products" | "Inventory" | "Customers" | "Analytics" | "Settings";
 
 export interface AdminUser {
   id?: string;
@@ -67,6 +67,10 @@ export interface Product {
   cost: number;
   stock: number;
   reserved: number;
+  quarantined?: number;
+  min_quantity?: number;
+  max_quantity?: number;
+  quantity_step?: number;
   threshold: number;
   status: string;
   weights: number[];
@@ -132,6 +136,7 @@ export const tabIcons: Record<AdminTab, ComponentType<{ size?: number }>> = {
   Overview: LayoutDashboard,
   Orders: ShoppingBag,
   Products: Package,
+  Inventory: Package,
   Customers: ShoppingBag,
   Analytics: BarChart3,
   Settings,
@@ -143,11 +148,12 @@ export function tabsForRole(role: StaffRole): AdminTab[] {
       "Overview",
       "Orders",
       "Products",
+      "Inventory",
       "Customers",
       "Analytics",
       "Settings",
     ];
-  return role === "inventory" ? ["Products"] : ["Orders", "Products"];
+  return role === "inventory" ? ["Products", "Inventory"] : ["Orders", "Products"];
 }
 
 export function filterOrders(
