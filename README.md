@@ -1,6 +1,6 @@
 # Gram Bazaar — গ্রাম বাজার
 
-A runnable bilingual seasonal-commerce development edition for a Rajshahi business. **This is not yet a production-ready release.** Core commerce and administrative APIs are implemented and tested; full browser acceptance remains unverified. See [docs/PROGRESS.md](docs/PROGRESS.md) for the explicit acceptance checklist.
+A runnable bilingual seasonal-commerce development edition for a Rajshahi business. **This is not yet a production-ready release.** Core commerce and administrative APIs are implemented and tested, with focused customer/admin browser workflows verified in the isolated E2E suite. See [docs/PROGRESS.md](docs/PROGRESS.md) for the explicit acceptance checklist.
 
 ## Quick start
 
@@ -63,14 +63,14 @@ against a hosted or public URL.
 - Server-rendered Bengali/English storefront, editable hero text and announcement, category pages, searchable/filterable products, details, package selection, cart, wishlist and policy pages.
 - Guest COD order creation, shared bulk-weight stock reservation, duplicate-request protection and token-protected tracking.
 - Customer registration/login, secure session cookies, saved address records and account order history.
-- Staff authentication and role checks; product/category editing, PNG/JPEG/WebP photo upload, availability and stock editing, orders, manual courier reference, separate COD collection/settlement states, CSV export and print invoice view.
+- Staff authentication and role checks; product/category editing, PNG/JPEG/WebP photo upload, availability and stock editing, orders, manual courier reference, separate COD collection/settlement states, CSV export and print invoice view. Focused browser coverage exercises owner/staff navigation, order transitions, product/media workflows, CMS, analytics, CSV export and invoice-print actions; generated CSV contents/print output, COD settlement controls and courier-detail editing still need browser verification.
 - Consent-based first-party page/cart/checkout event recording and administrative summaries; genuine local data rather than fabricated sales.
 - PostgreSQL-compatible relational schema and local PGlite fallback; production connection selected through `DATABASE_URL`.
 - Explicitly disabled courier, email/SMS and online-payment adapter contracts. No external notifications or bookings are simulated.
 
 ## Important limits
 
-The private hosted demo is available at https://gram-bazaar-rajshahi-demo.foxymole1.chatgpt.site and requires the owner's ChatGPT sign-in. Hosted API checks verified guest COD creation, idempotent retry, token-protected tracking and unauthenticated admin rejection. Full browser acceptance remains incomplete: Playwright could not launch Chromium in the execution environment (socket permission error). The PostgreSQL driver path has not been integration-tested.
+The private hosted demo is available at https://gram-bazaar-rajshahi-demo.foxymole1.chatgpt.site and requires the owner's ChatGPT sign-in. Hosted API checks verified guest COD creation, idempotent retry, token-protected tracking and unauthenticated admin rejection. The isolated local evidence is 29 passing Node unit/API tests and 24 passing Playwright tests across desktop and mobile; this is focused browser acceptance, not complete product acceptance. The PostgreSQL driver path has not been integration-tested.
 
 Product images include AI-generated demonstration images and original SVG placeholders. Prices, stocks, hubs, policies and unconfirmed product names are demo content. Verify them before real sales. Courier, SMS/email and online payments remain disabled.
 

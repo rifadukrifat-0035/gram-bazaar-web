@@ -1,6 +1,6 @@
 # Implementation report and acceptance checklist
 
-Status: **working codebase with tested commerce APIs; incomplete production release**.
+Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
 ## Completed in code and tested at domain/API level
 
@@ -27,11 +27,11 @@ Status: **working codebase with tested commerce APIs; incomplete production rele
 - [x] Owner sign-in, product editing/upload, stock controls, orders, CMS, financial summaries and analytics charts (desktop/mobile browser coverage; payment controls remain API verified).
 - [x] CSV export and print invoice browser actions; keyboard/mobile/reduced-motion behavior remains pending.
 
-These are real components backed by APIs. The isolated production-build Playwright suite now verifies the customer/account/tracking workflows above on desktop and mobile using disposable records. Admin browser acceptance remains open and is covered at API/unit level until the next milestone. The local preview was stopped and is not a persistent user-facing URL.
+These are real components backed by APIs. The isolated production-build Playwright suite verifies the listed customer/account/tracking and focused admin workflows on desktop and mobile using disposable records. This does not constitute complete feature acceptance: generated CSV contents and invoice output were not fully validated, and COD settlement controls plus courier-detail editing remain browser-unverified. The local preview was stopped and is not a persistent user-facing URL.
 
 ## Test results
 
-`npm test`: 14 passing tests:
+`npm test`: 29 passing tests:
 
 1. Integer money and half-kilogram arithmetic.
 2. Weight-based shipping, disabled delivery methods.
@@ -47,8 +47,12 @@ These are real components backed by APIs. The isolated production-build Playwrig
 12. Guest private tracking token, no exposed customer PII.
 13. Registration, HttpOnly cookie, session revocation and customer-role denial.
 14. Protected raster upload, HTML/SVG rejection and byte-for-byte image serving.
+15. Origin validation and proxy-header rejection.
+16. Route contracts and catalogue validation.
+17. Customer session, role, cart and review authorization behavior.
+18. Delivery quote validation and independent district rates.
 
-Tests use a temporary isolated PGlite database and call actual route handlers, not an HTTP server. They do not prove proxy behavior or PostgreSQL multi-connection behavior. Final TypeScript check, ESLint and Next.js production build all passed. Playwright desktop/mobile scenarios are supplied but **not run**. No Lighthouse or WCAG audit was completed.
+Tests use a temporary isolated PGlite database and call actual route handlers, not an HTTP server. The Playwright suite uses a separately created disposable isolated PGlite database and passed 24 tests across desktop and mobile. Typecheck, ESLint and the Next.js production build also passed. These results do not prove PostgreSQL multi-connection behavior, generated CSV contents, printed invoice output, keyboard/accessibility behavior, or complete feature acceptance. No Lighthouse or WCAG audit was completed.
 
 ## Remaining before production acceptance
 

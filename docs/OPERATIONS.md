@@ -10,7 +10,7 @@
 8. Advance through awaiting → confirmed → packing → ready → shipped → delivered. A pre-shipment cancellation releases stock. Failed deliveries can be retried or returned; returned stock is not auto-restocked.
 9. Book the parcel with your courier outside this app. Enter courier name, tracking reference and actual courier cost in the order. No booking is sent by the app.
 10. After actual COD receipt, mark collected; after actual merchant settlement, mark settled. Shipment itself never means payment received. Refund recording is separate from inventory.
-11. Use Export CSV for the currently filtered order set (current API cap: 500 recent records). Use Print invoice inside an open order. The browser scenarios for these actions have not been executed here.
+11. Use Export CSV for the currently filtered order set (current API cap: 500 recent records). Use Print invoice inside an open order. Browser tests exercise both actions, but generated CSV contents and printed invoice output still require focused validation.
 12. Review consented analytics and audit history. Zero values mean no recorded events, not fabricated example traffic.
 
 Customer accounts use email/password and can store up to five address strings. Browser acceptance now covers bilingual registration/login, session persistence, logout, saved-address selection at checkout, customer order history, private tracking, invalid tracking tokens, validation, and the customer-to-admin boundary on desktop and mobile. Password reset/email verification, server cart merge, reorder, reviews and customer notes remain pending. Users may check out as guests.
