@@ -47,8 +47,12 @@ test("R5D actual order events filter acknowledge and preview without sending mes
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByRole("combobox", { name: "Channel", exact: true }).selectOption("sms");
-  await page.getByRole("combobox", { name: "Event", exact: true }).selectOption("received");
+  await page
+    .getByRole("combobox", { name: "Channel", exact: true })
+    .selectOption("sms");
+  await page
+    .getByRole("combobox", { name: "Event", exact: true })
+    .selectOption("received");
   const row = page.getByRole("row").filter({ hasText: order.id });
   await expect(row).toContainText("disabled");
   await expect(row).toContainText("0 attempts");
@@ -57,7 +61,9 @@ test("R5D actual order events filter acknowledge and preview without sending mes
   await expect(
     row.getByRole("button", { name: "Acknowledged", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("combobox", { name: "Template language", exact: true }).selectOption("bn");
+  await page
+    .getByRole("combobox", { name: "Template language", exact: true })
+    .selectOption("bn");
   await row
     .getByRole("button", { name: "Preview template", exact: true })
     .click();
@@ -67,13 +73,47 @@ test("R5D actual order events filter acknowledge and preview without sending mes
   await expect(page.locator('[lang="bn"][role="status"]')).toContainText(
     "অর্ডার গ্রহণ",
   );
-  await page.getByRole("combobox", { name: "Template language", exact: true }).selectOption("en");
+  await page
+    .getByRole("combobox", { name: "Template language", exact: true })
+    .selectOption("en");
   await row
     .getByRole("button", { name: "Preview template", exact: true })
     .click();
   await expect(page.locator('[lang="en"][role="status"]')).toContainText(
     "Order received",
   );
+  // Delay an old-language response to prove it cannot replace the new selection.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/admin/notifications/preview?**", async (route) => {
+    await held;
+    await route.fulfill({ json: { message: "STALE_ENGLISH_PREVIEW" } });
+  });
+  const pending = page.waitForRequest("**/api/admin/notifications/preview?**");
+  await row
+    .getByRole("button", { name: "Preview template", exact: true })
+    .click();
+  await pending;
+  await page
+    .getByRole("combobox", { name: "Template language", exact: true })
+    .selectOption("bn");
+  const finished = page.waitForResponse(
+    "**/api/admin/notifications/preview?**",
+  );
+  release();
+  await finished;
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  await expect(
+    page.getByText("STALE_ENGLISH_PREVIEW", { exact: true }),
+  ).toHaveCount(0);
+  await page.unroute("**/api/admin/notifications/preview?**");
   await page
     .getByRole("button", { name: "Run internal-only worker", exact: true })
     .click();

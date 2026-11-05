@@ -175,3 +175,53 @@ CSV is bounded to 1,000 filtered rows, rejects overflow instead of truncating, u
 Focused tests: eight new cases passed, including 605 orders, null/tied microsecond cursors, combined filters/ownership, >1,000 export rejection, financial definitions and Dhaka boundary, private snapshots and actual SQL consent metrics. Initial typecheck found two implicit callback parameters; annotated them. Existing browser customer workflows now explicitly search normalized contact rather than silently rendering recent customers.
 
 R5E accepted: 87/87 unit/API tests, typecheck/lint/build passed; 34 affected R4/storefront regressions passed and final two financial browser journeys passed (10.4s). Browser fixtures initially assumed wrong seeded cost/shipping values; fixed against actual immutable catalogue cost and actual 250/120 BDT subtotal/shipping. Second mobile case exposed prefilled textarea exact-label matching; added an explicit accessible name and actual textbox-role assertion. Print verification now asserts the actual product cell is visible under print media; old global CSS needed a scoped invoice-table override.
+
+### Consolidated adversarial review — pass 1 (R5F)
+
+Reviewed combined A–E business transitions, SQL/report privacy and async UI independently of package fixtures.
+
+- **High:** payment refund may be recorded while order status remains delivered. The initial revenue/product breakdown predicates only excluded refunded order statuses, so payment-marked refunds could remain in sales. Corrected gross/delivered/cost/date/product predicates and customer delivered-value summaries; added a distinct delivered+refunded-payment test. Cash refund amounts remain unavailable, not guessed.
+- **Medium:** an old notification template request could resolve after a language switch and restore the previous language. Added request-generation invalidation and a browser test that deliberately releases the old response after changing language.
+- **Low:** account paging could retain an earlier request error after a successful refresh. Clear it when beginning the next owned fetch.
+
+Local PostgreSQL 17.11: fresh/repeated migrations, legacy image/gallery/stock/default preservation, microsecond/null seek indexes, CMS stale-writer locking, two independent outbox SKIP LOCKED claims, competing reservation locks and repeatable-read Dhaka aggregate SQL passed in a network-disabled tmpfs container. Container cleanup completed. This is SQL/multi-connection evidence, not a claim that production Supabase or app pg.Pool was tested.
+
+### Consolidated adversarial review — pass 2 (R5F)
+
+Used different scenarios: older >500 order histories with null dates, payment refunds without return transitions, delayed language responses, existing customer notes, unknown shipping costs and malicious CSV prefixes.
+
+- **Medium:** changing customer pages/search would discard an edited private note. Added explicit save/discard guard before record changes and a discard action; saved state updates after successful persistence. Drafts remain in memory and are not copied into browser storage. Leaving the tab follows the existing admin in-memory editor behavior.
+- **Low:** numeric-looking product identifiers/names must not be converted by generic aggregate result parsing. Explicitly excluded identifier/text fields; counters/money alone use safe numeric conversion (corrected during package preparation).
+- Confirmed unknown provider outcomes never automatically retry, acknowledgment does not claim delivery, production adapters are unreachable from HTTP worker actions, and manual shipping does not collect COD. No verified live webhook specification exists, so no webhook handler is exposed.
+
+Affected tests and final integrated acceptance follow below; these reviews were self-reviews, not independent external approval.
+
+R5F targeted browser correction: the six-width test found desktop Chromium's native date/filter controls overflowing the 320px Orders form. Replaced that form's flex sizing with a scoped auto-fitting grid and bounded label/control widths; no global overflow hiding. The deliberately delayed preview test first failed because invalidation was missing on the select's actual change handler; added it there and retained the failing scenario as a regression. Corrected integrated run: **8/8 passed (38.6s)** on desktop and mobile Chromium, including hub COD/track/reorder and every 320/360/390/768/1024/1440 width in both browser projects. Inspected actual narrow Orders, wide Reports and Bengali product captures. These checks supplement, not replace, final full regression.
+
+### Final targeted boundary correction
+
+A separately configured `America/New_York` database session reproduced a Dhaka date-window defect: adding SQL `interval '1 day'` crossed a DST boundary and counted two boundary orders instead of one. Replaced day-based timestamptz arithmetic with fixed 24-hour durations (Bangladesh has no DST). Analytics also needed an explicit timestamp-valued Dhaka midnight (`date_trunc` before AT TIME ZONE); an implicit date overload failed the outside-window session test. Eleven reporting tests then passed, including date pagination/report consistency and inside/outside consent-session boundaries under the alternate database timezone. PostgreSQL 17.11 independently passed the same explicit-midnight/fixed-duration assertions.
+
+Customer status counts preserve actual delivered orders; delivered financial value alone excludes payment refunds. Tests distinguish those facts. Added a coherent browser merchant journey from confirmation/packing/manual cost through dispatch, failure, return, received quarantine, internal event acknowledgment, real-cost/no-revenue reporting and audit visibility. Its first run completed every business assertion but used an exact text locator for an audit label whose element also includes details; scoped the assertion to the actual audit panel. New note-guard tests also use a project-specific draft and a scoped alert because Next.js has its own route announcer. Superseded final runs were explicitly interrupted and cleaned up; they are not reported as passing full runs.
+
+## Final R5 release audit — accepted
+
+Final corrected code passed the complete sequence:
+
+| Command / evidence | Actual result |
+| --- | --- |
+| npm test | 90/90 passed, zero failures, 12.224s |
+| npm run typecheck | PASS |
+| npm run lint | PASS |
+| NEXT_TELEMETRY_DISABLED=1 npm run build | PASS |
+| CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e | 84 passed, 6 intentional duplicate width/input-project skips, zero failures; 5.2m |
+| node scripts/verify-r5-postgres.mjs | PostgreSQL 17.11 isolated SQL/multi-connection checks PASS |
+| git diff --check | PASS |
+
+Release logs: `/tmp/gram-r5-release-{unit,typecheck,lint,build,browser}.log` and `/tmp/gram-r5-final-postgres.log`. The six skips belong only to the retained R4 width matrix divided across desktop/mobile projects; every required width is exercised, and new R5 integration additionally exercises all six widths in both projects. New merchant return/quarantine, stale-language response, dirty-note save/discard, private snapshots, refunds and DST-session regressions passed. R3 images/galleries/CMS and R4 commerce/design/role regressions remain enabled and passed.
+
+Inspected real 320px Orders, 1440px Reports and Bengali 390px product captures. R5 screenshots: `/tmp/gram-r5-{A,B,C,D,E,F}`; final R4 captures/resources remain `/tmp/gram-r4-audit`. Observed desktop home JS encoded transfer was 213,202 bytes with seven local font resources in the retained resource test; this is a local browser observation, not a Lighthouse score or complete application bundle measurement. No dependency additions or performance-score claims.
+
+Diff inventory: 73 files, exactly matching R5_FILE_INVENTORY.md. No changes to hosting-preview, design-studies, dependency manifests, original requirements or original design specification. Targeted private-key/service-key pattern scan returned no changed-file matches. No production secrets, Supabase data, setup, migrations, messages, bookings, charges, merge or deploy were used.
+
+No known unresolved critical/high in-scope defect remains after the self-reviews and targeted correction. External independent review is still required. Live providers, authoritative licensed geography, expense/refund accounting policy and all R6 production gates remain explicitly incomplete/disabled. GitHub branch/PR confirmation is reported separately after the feature push; this commit does not claim a merge, deployment or provider activation.

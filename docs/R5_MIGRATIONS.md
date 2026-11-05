@@ -13,7 +13,7 @@ the first insert, and compare expectedRevision. Normal orders keep integer money
 and bulk-gram reservations unchanged.
 
 Fresh and repeated migration initialization is tested in disposable PGlite;
-PostgreSQL multi-connection validation is scheduled for R5F. Roll back application
+PostgreSQL 17.11 multi-connection SQL validation passed in R5F. Roll back application
 code first and retain new columns and cart data. Do not drop/truncate carts or
 addresses. Old unversioned clients add/max-merge instead of replacing a newer
 cart and should reload the updated client before cart removal/replacement.
@@ -42,14 +42,14 @@ and do not automatically transfer quarantine into sellable stock. Retain all
 movement reasons and snapshots for reconciliation; never drop ledger data.
 
 
-## 008_delivery_workflows.sql — partial R5C, not accepted
+## 008_delivery_workflows.sql — accepted in R5C
 
 Adds optional delivery_rules JSONB (default {}) and shipment_events with order
 foreign key, actor, private detail and timestamps. Existing products retain normal
 shipping by default; existing shipment JSON is preserved. The event table has an
 order/time index, RLS enabled and public/anon/authenticated access revoked.
 Fresh/repeated initialization is covered by the 72-test disposable PGlite run;
-PostgreSQL verification and C browser acceptance remain pending.
+PostgreSQL 17.11 verification and 32 delivery/inventory/storefront browser checks passed.
 
 Retain columns, shipment records and audit events during rollback. Revert the
 matched application before migration rollback; do not drop private operational
@@ -64,3 +64,7 @@ Adds order locale (Bengali legacy default) and private RLS-protected notificatio
 ## 010_operations_reporting.sql
 
 Adds nullable private orders.cost_items snapshots; no invented historical backfill. New orders record immutable product/category/revenue/cost/grams separately from public items. Legacy aggregate orders.cost remains valid; missing per-product breakdown is counted explicitly. Adds chronological expression, owned-history and normalized-phone seek indexes. Existing product/media/gallery/customer rows remain unchanged. Building indexes can lock large production tables; production staging/online indexing needs owner review. Rollback application consumers and retain additive data/indexes; no destructive rollback was run.
+
+## Final compatibility evidence
+
+`node scripts/verify-r5-postgres.mjs` passed on PostgreSQL 17.11, including fresh/repeated/legacy initialization, new defaults, outbox event uniqueness, independent SKIP LOCKED claims, competing stock-reservation row locks, customer/order chronology indexes and Dhaka DST-independent boundaries. It creates only its own UUID-named, network-disabled, tmpfs container with no published ports and removes it in finally. It never reads production DATABASE_URL or .env files. PGlite unit suites independently validate actual service/API behavior; native PostgreSQL evidence remains SQL-level rather than app pg.Pool or Supabase production certification.

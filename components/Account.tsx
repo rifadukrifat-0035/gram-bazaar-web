@@ -46,6 +46,7 @@ export default function Account({
     let active = true;
     activeUser.current = user?.id;
     setAccount(null);
+    setError("");
     setFeedback("");
     setEditingAddress(null);
     setAddress("");

@@ -48,9 +48,10 @@ export default function Reports() {
           Date range selects order creation dates in Asia/Dhaka; figures reflect
           current recorded states, not historical cash-flow dates. Gross product
           sales exclude cancelled, returned and refunded orders. Delivered
-          revenue and cost include only delivered orders. Collected and settled
-          COD are separate balances. Estimated product margin excludes courier
-          costs, tax and overhead; it is not audited profit.
+          revenue and cost include only delivered orders whose payment is not
+          marked refunded. Collected and settled COD are separate balances.
+          Estimated product margin excludes courier costs, tax and overhead; it
+          is not audited profit.
         </p>
         {error && (
           <p role="alert" className="error">

@@ -1760,3 +1760,11 @@ footer {
   .invoice .table-wrap{display:block!important}
   .admin-main > section[aria-label="Order management"]{display:none!important}
 }
+/* Bounded R5 operational filters retain readable native controls at narrow widths. */
+.admin-main section[aria-label="Order management"] .filters {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+  align-items:end;
+}
+.admin-main .filters label { min-width:0; margin-bottom:0; }
+.admin-main .filters label input,.admin-main .filters label select { width:100%;min-width:0; }

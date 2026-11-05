@@ -5,6 +5,7 @@ const origin = "http://127.0.0.1:4173";
 test("R5E owner filters real orders, prints actual invoice, collects and settles COD, exports financial data and saves private notes", async ({
   page,
 }, info) => {
+  const note = "Private R5 operational note " + info.project.name;
   await page.addInitScript(() => localStorage.setItem("gram-consent", "no"));
   const created = await page.request.post("/api/orders", {
     headers: { Origin: origin },
@@ -36,8 +37,12 @@ test("R5E owner filters real orders, prints actual invoice, collects and settles
       })
     ).ok(),
   ).toBeTruthy();
-  const fixtureProducts=await (await page.request.get("/api/admin/products")).json();
-  const expectedProductCost=Math.round(fixtureProducts.find((p:any)=>p.id==="patali").cost/2);
+  const fixtureProducts = await (
+    await page.request.get("/api/admin/products")
+  ).json();
+  const expectedProductCost = Math.round(
+    fixtureProducts.find((p: any) => p.id === "patali").cost / 2,
+  );
   await page.goto("/admin");
   await page.getByRole("button", { name: "Orders", exact: true }).click();
   await page
@@ -130,7 +135,21 @@ test("R5E owner filters real orders, prints actual invoice, collects and settles
   ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Private staff note", exact: true })
-    .fill("Private R5 operational note");
+    .fill(note);
+  await page
+    .getByRole("button", { name: "Find customer", exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "Save or discard the private note" }),
+  ).toContainText("Save or discard the private note");
+  await page
+    .getByRole("button", { name: "Discard note changes", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", { name: "Private staff note", exact: true })
+    .fill(note);
   await page.getByRole("button", { name: "Save note", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(
     "Private staff note saved",

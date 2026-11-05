@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../client";
 import {
   notificationKinds,
@@ -24,6 +24,7 @@ export default function NotificationCenter({
     [history, setHistory] = useState<(string | null)[]>([null]),
     [refresh, setRefresh] = useState(0),
     [busy, setBusy] = useState(false);
+  const previewGeneration = useRef(0);
   const owner = ["owner", "admin"].includes(role),
     cursor = history.at(-1);
   useEffect(() => {
@@ -227,16 +228,15 @@ export default function NotificationCenter({
                         className="text-button"
                         onClick={async () => {
                           try {
-                            setPreview(
-                              (
-                                await api(
-                                  "admin/notifications/preview?id=" +
-                                    encodeURIComponent(event.id) +
-                                    "&locale=" +
-                                    locale,
-                                )
-                              ).message,
+                            const generation = ++previewGeneration.current;
+                            const result = await api(
+                              "admin/notifications/preview?id=" +
+                                encodeURIComponent(event.id) +
+                                "&locale=" +
+                                locale,
                             );
+                            if (generation === previewGeneration.current)
+                              setPreview(result.message);
                           } catch (e: any) {
                             setError(e.message);
                           }
@@ -281,6 +281,7 @@ export default function NotificationCenter({
           <select
             value={locale}
             onChange={(e) => {
+              previewGeneration.current++;
               setLocale(e.target.value);
               setPreview("");
             }}

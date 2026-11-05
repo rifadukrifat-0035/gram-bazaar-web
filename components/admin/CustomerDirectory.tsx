@@ -14,6 +14,10 @@ export default function CustomerDirectory({
     [busy, setBusy] = useState(false),
     [note, setNote] = useState("");
   async function load(contact: string, cursors: (string | null)[] = [null]) {
+    if (data && note !== data.note) {
+      setError("Save or discard the private note before changing records.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
@@ -121,6 +125,7 @@ export default function CustomerDirectory({
               setError("");
               try {
                 await api("admin/customers", { phone: data.phone, note });
+                setData((old: any) => ({ ...old, note }));
                 setMessage("Private staff note saved");
               } catch (e: any) {
                 setError(e.message);
@@ -140,6 +145,17 @@ export default function CustomerDirectory({
             </label>
             <button className="button" disabled={busy}>
               Save note
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy || note === data.note}
+              onClick={() => {
+                setNote(data.note);
+                setError("");
+              }}
+            >
+              Discard note changes
             </button>
           </form>
         </>

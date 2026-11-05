@@ -269,3 +269,110 @@ test("SQL analytics counts consenting pageview sessions and matching completed s
   assert.equal(result.traffic.conversion, 100);
   assert.equal(result.traffic.sources[0][1], 2);
 });
+
+test("adversarial delivered orders with refunded payment never remain in sales or product breakdown", async () => {
+  await query(
+    "INSERT INTO orders(id,token_hash,request_key,request_hash,customer,items,subtotal,shipping,total,cost,status,payment,method,cost_items) VALUES('GB-REFUND-PAYMENT','x','payment-refund','x','{}','[]',10000,2000,12000,6000,'delivered','refunded','home',$1)",
+    [
+      JSON.stringify([
+        {
+          id: "numeric",
+          category: "test",
+          en: "Numeric",
+          grams: 500,
+          revenue: 10000,
+          cost: 6000,
+        },
+      ]),
+    ],
+  );
+  const r = await financialReport(url("search=GB-REFUND-PAYMENT"));
+  assert.equal(r.totals.orders, 1);
+  assert.equal(r.totals.gross_product_sales, 0);
+  assert.equal(r.totals.delivered_product_revenue, 0);
+  assert.equal(r.totals.delivered_product_cost, 0);
+  assert.equal(r.totals.refund_marked_orders, 1);
+  assert.equal(r.products.length, 0);
+  assert.equal(r.daily[0].delivered_product_revenue, 0);
+  await query("UPDATE orders SET customer=$1 WHERE id='GB-REFUND-PAYMENT'", [
+    JSON.stringify({ phone: "01900000000" }),
+  ]);
+  const customer = await customerRecord(url("phone=01900000000"));
+  assert.equal(customer.summary.delivered, 1);
+  assert.equal(customer.summary.delivered_value, 0);
+});
+
+test("numeric-looking product snapshot text remains text and actual CSV export protects courier formulas", async () => {
+  await query(
+    "INSERT INTO orders(id,token_hash,request_key,request_hash,customer,items,subtotal,shipping,total,cost,status,payment,method,cost_items,shipment) VALUES('GB-NUMERIC','x','numeric','x','{}','[]',100,20,120,60,'delivered','pending','home',$1,$2)",
+    [
+      JSON.stringify([
+        {
+          id: "123",
+          category: "789",
+          en: "456",
+          grams: 500,
+          revenue: 100,
+          cost: 60,
+        },
+      ]),
+      JSON.stringify({ courier: ' \t=HYPERLINK("unsafe")' }),
+    ],
+  );
+  const report = await financialReport(url("search=GB-NUMERIC"));
+  assert.equal(report.products[0].product_id, "123");
+  assert.equal(report.products[0].name, "456");
+  assert.equal(report.products[0].category, "789");
+  assert.equal(report.products[0].snapshotted_product_cost, 60);
+  const csv = await exportOrders(url("search=GB-NUMERIC"));
+  assert(csv.includes('"\' \t=HYPERLINK(""unsafe"")"'));
+});
+
+test("Dhaka date filters are independent of a daylight-saving database session timezone", async () => {
+  for (const [id, time] of [
+    ["GB-TZ-IN", "2026-11-01T17:59:59Z"],
+    ["GB-TZ-OUT", "2026-11-01T18:00:00Z"],
+  ])
+    await query(
+      "INSERT INTO orders(id,token_hash,request_key,request_hash,customer,items,subtotal,shipping,total,status,method,created_at) VALUES($1,'x',$1,'x','{}','[]',100,20,120,'awaiting','home',$2)",
+      [id, time],
+    );
+  await query("SET TIME ZONE 'America/New_York'");
+  try {
+    const report = await financialReport(
+      url("search=GB-TZ-&from=2026-11-01&to=2026-11-01"),
+    );
+    assert.equal(report.totals.orders, 1);
+    const page = await orderPage(
+      url("search=GB-TZ-&from=2026-11-01&to=2026-11-01"),
+    );
+    assert.deepEqual(
+      page.items.map((r: any) => r.id),
+      ["GB-TZ-IN"],
+    );
+  } finally {
+    await query("SET TIME ZONE 'UTC'");
+  }
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const start = new Date(today + "T00:00:00+06:00").getTime() - 29 * 86400000;
+  await query("SET TIME ZONE 'America/New_York'");
+  try {
+    const count = (await trafficAggregates()).traffic.month;
+    for (const [id, time] of [
+      ["tz-in", start],
+      ["tz-out", start - 1],
+    ] as const)
+      await query(
+        "INSERT INTO events(id,session,kind,path,source,created_at) VALUES($1,$1,'pageview','/en','direct',$2)",
+        [id, new Date(time).toISOString()],
+      );
+    assert.equal((await trafficAggregates()).traffic.month, count + 1);
+  } finally {
+    await query("SET TIME ZONE 'UTC'");
+  }
+});

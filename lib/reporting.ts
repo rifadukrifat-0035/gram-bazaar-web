@@ -72,7 +72,7 @@ export function orderWhere(
     clauses.push(
       "created_at<(" +
         bind(filters.to + "T00:00:00+06:00") +
-        "::timestamptz+interval '1 day')",
+        "::timestamptz+interval '24 hours')",
     );
   if (extra.userId) clauses.push("user_id=" + bind(extra.userId));
   if (extra.phone) clauses.push("customer->>'phone'=" + bind(extra.phone));
@@ -140,7 +140,7 @@ export async function financialReport(url: URL) {
     const totals = numberRow(
       (
         await db.query(
-          `SELECT count(*) AS orders,COALESCE(sum(subtotal) FILTER(WHERE status NOT IN ('cancelled','returned','refunded')),0) AS gross_product_sales,COALESCE(sum(subtotal) FILTER(WHERE status='delivered'),0) AS delivered_product_revenue,COALESCE(sum(shipping) FILTER(WHERE status='delivered'),0) AS delivered_shipping_charged,COALESCE(sum(cost) FILTER(WHERE status='delivered'),0) AS delivered_product_cost,COALESCE(sum(total) FILTER(WHERE payment='pending' AND status NOT IN ('cancelled','returned','refunded')),0) AS pending_cod,COALESCE(sum(total) FILTER(WHERE payment='collected'),0) AS collected_cod,COALESCE(sum(total) FILTER(WHERE payment='settled'),0) AS settled_cod,count(*) FILTER(WHERE status='returned') AS returned_orders,count(*) FILTER(WHERE status='refunded' OR payment='refunded') AS refund_marked_orders,COALESCE(sum(CASE WHEN shipment->>'costRecorded'='true' AND shipment->>'cost' ~ '^[0-9]{1,10}$' THEN (shipment->>'cost')::bigint ELSE 0 END),0) AS recorded_shipping_cost,count(*) FILTER(WHERE shipment->>'costRecorded'='true' AND shipment->>'cost' ~ '^[0-9]{1,10}$') AS shipping_cost_known_orders,count(*) FILTER(WHERE NOT COALESCE(shipment->>'costRecorded'='true' AND shipment->>'cost' ~ '^[0-9]{1,10}$',false)) AS shipping_cost_unknown_orders,count(*) FILTER(WHERE status='delivered' AND cost_items IS NULL) AS legacy_product_cost_breakdown_unknown FROM orders ${where}`,
+          `SELECT count(*) AS orders,COALESCE(sum(subtotal) FILTER(WHERE status NOT IN ('cancelled','returned','refunded') AND payment<>'refunded'),0) AS gross_product_sales,COALESCE(sum(subtotal) FILTER(WHERE status='delivered' AND payment<>'refunded'),0) AS delivered_product_revenue,COALESCE(sum(shipping) FILTER(WHERE status='delivered' AND payment<>'refunded'),0) AS delivered_shipping_charged,COALESCE(sum(cost) FILTER(WHERE status='delivered' AND payment<>'refunded'),0) AS delivered_product_cost,COALESCE(sum(total) FILTER(WHERE payment='pending' AND status NOT IN ('cancelled','returned','refunded') AND payment<>'refunded'),0) AS pending_cod,COALESCE(sum(total) FILTER(WHERE payment='collected'),0) AS collected_cod,COALESCE(sum(total) FILTER(WHERE payment='settled'),0) AS settled_cod,count(*) FILTER(WHERE status='returned') AS returned_orders,count(*) FILTER(WHERE status='refunded' OR payment='refunded') AS refund_marked_orders,COALESCE(sum(CASE WHEN shipment->>'costRecorded'='true' AND shipment->>'cost' ~ '^[0-9]{1,10}$' THEN (shipment->>'cost')::bigint ELSE 0 END),0) AS recorded_shipping_cost,count(*) FILTER(WHERE shipment->>'costRecorded'='true' AND shipment->>'cost' ~ '^[0-9]{1,10}$') AS shipping_cost_known_orders,count(*) FILTER(WHERE NOT COALESCE(shipment->>'costRecorded'='true' AND shipment->>'cost' ~ '^[0-9]{1,10}$',false)) AS shipping_cost_unknown_orders,count(*) FILTER(WHERE status='delivered' AND payment<>'refunded' AND cost_items IS NULL) AS legacy_product_cost_breakdown_unknown FROM orders ${where}`,
           args,
         )
       ).rows[0],
@@ -153,13 +153,13 @@ export async function financialReport(url: URL) {
     ).rows;
     const daily = (
       await db.query(
-        `SELECT (created_at AT TIME ZONE 'Asia/Dhaka')::date::text AS day,count(*) AS orders,COALESCE(sum(subtotal) FILTER(WHERE status='delivered'),0) AS delivered_product_revenue FROM orders ${where} GROUP BY day ORDER BY day DESC NULLS LAST LIMIT 90`,
+        `SELECT (created_at AT TIME ZONE 'Asia/Dhaka')::date::text AS day,count(*) AS orders,COALESCE(sum(subtotal) FILTER(WHERE status='delivered' AND payment<>'refunded'),0) AS delivered_product_revenue FROM orders ${where} GROUP BY day ORDER BY day DESC NULLS LAST LIMIT 90`,
         args,
       )
     ).rows.map(numberRow);
     const products = (
       await db.query(
-        `SELECT i->>'id' AS product_id,i->>'category' AS category,i->>'en' AS name,sum((i->>'revenue')::bigint) AS delivered_product_revenue,sum((i->>'cost')::bigint) AS snapshotted_product_cost,sum((i->>'grams')::bigint) AS grams FROM orders CROSS JOIN LATERAL jsonb_array_elements(COALESCE(cost_items,'[]')) i ${where ? where + " AND" : "WHERE"} status='delivered' GROUP BY i->>'id',i->>'category',i->>'en' ORDER BY delivered_product_revenue DESC,product_id LIMIT 100`,
+        `SELECT i->>'id' AS product_id,i->>'category' AS category,i->>'en' AS name,sum((i->>'revenue')::bigint) AS delivered_product_revenue,sum((i->>'cost')::bigint) AS snapshotted_product_cost,sum((i->>'grams')::bigint) AS grams FROM orders CROSS JOIN LATERAL jsonb_array_elements(COALESCE(cost_items,'[]')) i ${where ? where + " AND" : "WHERE"} status='delivered' AND payment<>'refunded' GROUP BY i->>'id',i->>'category',i->>'en' ORDER BY delivered_product_revenue DESC,product_id,category,name LIMIT 100`,
         args,
       )
     ).rows.map(numberRow);
@@ -233,7 +233,7 @@ export async function customerRecord(url: URL) {
   const page = await orderPage(url, { phone: normalized });
   const summary = (
     await query(
-      "SELECT count(*)::int AS orders,count(*) FILTER(WHERE status='delivered')::int AS delivered,count(*) FILTER(WHERE status='returned')::int AS returned,COALESCE(sum(total) FILTER(WHERE status='delivered'),0)::text AS delivered_value FROM orders WHERE customer->>'phone'=$1",
+      "SELECT count(*)::int AS orders,count(*) FILTER(WHERE status='delivered')::int AS delivered,count(*) FILTER(WHERE status='returned')::int AS returned,COALESCE(sum(total) FILTER(WHERE status='delivered' AND payment<>'refunded'),0)::text AS delivered_value FROM orders WHERE customer->>'phone'=$1",
       [normalized],
     )
   ).rows[0];
@@ -247,11 +247,11 @@ export async function customerRecord(url: URL) {
 }
 export async function trafficAggregates() {
   const cutoff =
-    "(now() AT TIME ZONE 'Asia/Dhaka')::date AT TIME ZONE 'Asia/Dhaka'";
-  const window = `created_at>=(${cutoff})-interval '29 days'`;
+    "date_trunc('day',now() AT TIME ZONE 'Asia/Dhaka') AT TIME ZONE 'Asia/Dhaka'";
+  const window = `created_at>=(${cutoff})-interval '696 hours'`;
   const row = (
     await query(
-      `SELECT count(DISTINCT session) FILTER(WHERE kind='pageview' AND created_at>=(${cutoff}))::int AS today,count(DISTINCT session) FILTER(WHERE kind='pageview' AND created_at>=(${cutoff})-interval '6 days')::int AS week,count(DISTINCT session) FILTER(WHERE kind='pageview')::int AS month,count(*) FILTER(WHERE kind='pageview' AND created_at>=(${cutoff}))::int AS "todayViews",count(*) FILTER(WHERE kind='completed')::int AS completed FROM events WHERE ${window}`,
+      `SELECT count(DISTINCT session) FILTER(WHERE kind='pageview' AND created_at>=(${cutoff}))::int AS today,count(DISTINCT session) FILTER(WHERE kind='pageview' AND created_at>=(${cutoff})-interval '144 hours')::int AS week,count(DISTINCT session) FILTER(WHERE kind='pageview')::int AS month,count(*) FILTER(WHERE kind='pageview' AND created_at>=(${cutoff}))::int AS "todayViews",count(*) FILTER(WHERE kind='completed')::int AS completed FROM events WHERE ${window}`,
     )
   ).rows[0];
   const converted = (

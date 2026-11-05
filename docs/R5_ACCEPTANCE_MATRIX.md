@@ -24,7 +24,9 @@ This matrix is updated at validated package checkpoints; planned work is not com
 | Paginated orders/customers, filtered finance, CSV contents and invoice | Implemented in R5 | Migration 010 private cost snapshots, bounded keysets and SQL aggregates; 87 unit/API, 34 related regressions and 2 focused browser cases passed. |
 | Complete expense/refund ledger and audited profit | Requires a business policy decision | Do not infer unavailable expense/refund records. |
 | Consent-based analytics | Already implemented and retained | Sessions/page views are limited measurements, not verified visitors or real-time users. |
-| Integrated six-width bilingual, authorization, PostgreSQL/concurrency and review passes | Blocked with a specific technical reason | R5F follows package implementation; baseline evidence is not R5 acceptance. |
+| Integrated six-width bilingual, authorization, PostgreSQL/concurrency and review passes | Implemented in R5 | Two consolidated self-reviews plus targeted timezone correction; 90 unit/API, 84 browser cases with six intentional project/width skips, static/build/diff gates and PostgreSQL 17.11 checks passed. |
 | Production identity/MFA, hosted DB/RLS, backup/restore, security/privacy, SEO, CI/deployment and field/device accessibility | Deferred to R6 production readiness | No production database, deployment or merge authorization in R5. |
 
 | D1–D8 | Implemented in R5 (safe local framework); live delivery blocked pending separately reviewed provider activation | Durable deduplicated events, role-scoped center, BN/EN templates, manual review sweeps, bounded leased worker, unknown-outcome quarantine; no actual email/SMS or schedule |
+
+Final boundary evidence: both delivered/refunded-payment financial exclusion and physical delivered counts are tested; Dhaka reporting/analytics cutoffs pass under a DST-observing database timezone. Full release unit/API run: 90/90 passed. Final complete browser run: 84 passed, six intentional duplicate project/width skips, zero failures (5.2m). GitHub delivery confirmation is recorded in the final task handoff.
