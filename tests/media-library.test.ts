@@ -1,3 +1,4 @@
+import { encodeMediaCursor, decodeMediaCursor } from "../lib/media-cursor";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -99,7 +100,14 @@ test("media pagination is bounded, stable, has no overlap and uses a keyset", as
   } while (cursor);
   assert.equal(ids.length, 53);
   assert.equal(new Set(ids).size, 53);
-  assert.deepEqual(ids, [...ids].sort().reverse());
+  assert.deepEqual(
+    ids,
+    (
+      await query(
+        "SELECT id FROM media ORDER BY COALESCE(created_at,'-infinity'::timestamptz) DESC,id DESC",
+      )
+    ).rows.map((row: { id: string }) => row.id),
+  );
   assert.equal(
     (await (await request("admin/media?limit=48", "owner")).json()).items
       .length,
@@ -110,7 +118,13 @@ test("media pagination is bounded, stable, has no overlap and uses a keyset", as
     12,
   );
   assert.deepEqual(
-    await (await request("admin/media?before=0", "owner")).json(),
+    await (
+      await request(
+        "admin/media?before=" +
+          encodeMediaCursor("1970-01-01T00:00:00.000000Z", "zero"),
+        "owner",
+      )
+    ).json(),
     { items: [], nextCursor: null },
   );
 });
@@ -137,4 +151,103 @@ test("metadata byte counts match tolerated legacy base64 whitespace and padding"
   const page = await (await request("admin/media?limit=1", "owner")).json();
   assert.equal(page.items[0].id, "zz-legacy");
   assert.equal(page.items[0].size_bytes, Buffer.from(data, "base64").length);
+});
+
+test("chronological cursors preserve microseconds, timestamp ties and null legacy dates", async () => {
+  await query("DELETE FROM media");
+  for (const [id, time] of [
+    ["z-old", "2026-01-01T00:00:00.000001Z"],
+    ["a-new", "2026-01-01T00:00:00.000003Z"],
+    ["b-tie", "2026-01-01T00:00:00.000002Z"],
+    ["c-tie", "2026-01-01T00:00:00.000002Z"],
+    ["z-null", null],
+    ["a-null", null],
+  ])
+    await query(
+      "INSERT INTO media(id,mime,data,created_at) VALUES($1,'image/png',$2,$3)",
+      [id, png, time],
+    );
+  const ids: string[] = [];
+  let cursor: string | null = null;
+  do {
+    const result = await (
+      await request(
+        "admin/media?limit=1" + (cursor ? "&before=" + cursor : ""),
+        "owner",
+      )
+    ).json();
+    ids.push(...result.items.map((m: { id: string }) => m.id));
+    cursor = result.nextCursor;
+    if (ids.length === 1) {
+      assert.equal(
+        decodeMediaCursor(cursor!).time,
+        "2026-01-01T00:00:00.000003Z",
+      );
+    }
+  } while (cursor);
+  assert.deepEqual(ids, [
+    "a-new",
+    "c-tie",
+    "b-tie",
+    "z-old",
+    "z-null",
+    "a-null",
+  ]);
+  assert.equal(new Set(ids).size, 6);
+  await initialize();
+  assert.equal(
+    (
+      await query(
+        "SELECT indexname FROM pg_indexes WHERE tablename='media' AND indexname='media_created_id_idx'",
+      )
+    ).rows.length,
+    1,
+  );
+});
+test("cursor round-trip is versioned, strict and rejects malformed or injected input", async () => {
+  const token = encodeMediaCursor("2026-01-01T00:00:00.123456Z", "some-id");
+  assert.deepEqual(decodeMediaCursor(token), {
+    v: 1,
+    time: "2026-01-01T00:00:00.123456Z",
+    id: "some-id",
+  });
+  assert.equal(
+    decodeMediaCursor(encodeMediaCursor(null, "null-id")).time,
+    null,
+  );
+  for (const bad of [
+    "",
+    "0",
+    "%%",
+    token + "=",
+    "a".repeat(513),
+    Buffer.from(JSON.stringify({ v: 2, time: null, id: "id" })).toString(
+      "base64url",
+    ),
+    Buffer.from(
+      JSON.stringify({ v: 1, time: "2026-02-30T00:00:00.123456Z", id: "id" }),
+    ).toString("base64url"),
+    Buffer.from(JSON.stringify({ v: 1, time: null, id: "' OR 1=1" })).toString(
+      "base64url",
+    ),
+  ]) {
+    assert.throws(() => decodeMediaCursor(bad));
+    assert.equal(
+      (await request("admin/media?before=" + encodeURIComponent(bad), "owner"))
+        .status,
+      400,
+    );
+  }
+});
+test("chronological page seeks can use the additive composite expression index", async () => {
+  await query("SET enable_seqscan=off");
+  try {
+    const plan = await query(
+      "EXPLAIN SELECT id FROM media WHERE (COALESCE(created_at,'-infinity'::timestamptz),id)<($1::timestamptz,$2) ORDER BY COALESCE(created_at,'-infinity'::timestamptz) DESC,id DESC LIMIT 12",
+      ["2026-01-01T00:00:00.000002Z", "c-tie"],
+    );
+    assert.match(JSON.stringify(plan.rows), /media_created_id_idx/);
+  } finally {
+    await query("RESET enable_seqscan");
+  }
 });

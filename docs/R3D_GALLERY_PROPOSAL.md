@@ -50,10 +50,14 @@ fallback preserve Concept A. No fabricated gallery or browser-only persistence.
 See PROGRESS.md for actual focused and final integrated results. Migration,
 validation, authorization, omission/clear semantics, save/order/reload, bilingual
 selection, image failures and mobile framing are tested with disposable PGlite.
-No PostgreSQL server executable is installed in this cloud machine, so independent
-PostgreSQL migration/concurrency/performance validation is **pending**. No real
-Supabase/PostgreSQL database was accessed. Production migration readiness is not
-claimed.
+No native PostgreSQL server executable is installed, but the managed Docker
+runtime allowed isolated PostgreSQL 17.11 verification. The reproducible
+`node scripts/verify-r3-postgres.mjs` checks passed for fresh/repeated migrations,
+legacy image/stock/reservation/gallery preservation, metadata/keyset expressions
+and two-session CMS row locking. Its container had no network access and was
+removed. No real Supabase/PostgreSQL database was accessed. Application pg.Pool,
+hosted roles/RLS and production-version/load validation remain separate gates;
+production migration/deployment approval is not claimed.
 
 ## Deployment and non-destructive rollback
 

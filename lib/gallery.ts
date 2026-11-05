@@ -13,10 +13,21 @@ export function galleryReferenceKey(value: string) {
 }
 export function validGalleryReference(value: string) {
   if (!validImageReference(value)) return false;
-  if (value.startsWith("/api/"))
-    return /^\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      value,
-    );
+  if (value.startsWith("/")) {
+    try {
+      const path = decodeURIComponent(
+        new URL(value, "https://gallery.local").pathname,
+      );
+      if (path.includes("\\") || path.startsWith("//")) return false;
+      const normalized = new URL(path, "https://gallery.local").pathname;
+      if (normalized === "/api" || normalized.startsWith("/api/"))
+        return /^\/api\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          value,
+        );
+    } catch {
+      return false;
+    }
+  }
   return true;
 }
 export const gallerySchema = z

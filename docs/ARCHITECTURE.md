@@ -97,3 +97,12 @@ preserves HTTP status for the CMS form. The form owns draft/saved snapshots and
 explicit discard/reload reconciliation. There is no unguarded legacy content
 writer; shipping settings are unchanged. Test-only admin provisioning is gated
 by E2E_ISOLATED and never runs for ordinary setup.
+
+## Chronological media cursor
+
+lib/media-cursor.ts validates a versioned timestamp+ID token. lib/media-list.ts
+uses UTC microsecond text for the cursor and matching tuple order/seeks backed
+by migration 005's expression index; NULL legacy dates sort last. Client code
+treats tokens as opaque and keeps page history. No blobs are listed. Optional
+scripts/verify-r3-postgres.mjs owns only a fresh network-disabled PostgreSQL
+container and validates migrations/SQL independently of production or pg.Pool.

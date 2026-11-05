@@ -121,6 +121,9 @@ test("gallery validates count, duplicates, translated alt text and safe supporte
     "/api/media/id",
     "/api/media/",
     "/api/admin/products",
+    "/photos/../api/admin/products",
+    "/%61pi/admin/products",
+    "/%2f%2fexample.test/photo",
     "/\\example.test/a",
   ]) {
     assert.ok(!gallerySchema.safeParse([{ ...item, url }]).success, url);

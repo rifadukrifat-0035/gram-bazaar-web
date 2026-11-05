@@ -1,5 +1,48 @@
 # Maintenance, Media, Creative UI, and README Plan
 
+## R3F chronological media pagination (current)
+
+The library now displays newest uploads first with deterministic ID tie-breaking.
+Legacy NULL dates sort last. The internal before cursor is opaque, versioned
+base64url JSON containing the complete timestamp and ID; raw-ID cursors are now
+rejected with 400, so refresh old open pickers. Limits remain 1–48/default 12.
+Cursor parsing is bounded/strict and queries use parameters. No blob responses,
+offset paging or full-collection application loading were added.
+
+`lib/media-cursor.ts` preserves six timestamp fractional digits. SQL emits UTC
+cursor text directly; using JS Date would truncate microseconds and skip rows at
+page boundaries. SQL order/seeks use `(COALESCE(created_at,'-infinity'),id)` DESC,
+equivalent to created_at DESC NULLS LAST, id DESC. Migration 005 adds a matching
+composite expression index without rewriting media data. Previous/next UI history,
+copy/select/retry/empty/thumbnail behavior remains intact. New uploads preceding
+the current cursor appear when reopening/restarting from page 1.
+
+PGlite tests cover chronology, equal timestamps, microseconds, nulls, page bounds,
+malformed cursors and index capability (with seqscan disabled solely to verify
+that the indexed path exists, not to claim production planner/performance results).
+`node scripts/verify-r3-postgres.mjs` also passed on isolated PostgreSQL 17.11:
+fresh/repeated migrations, legacy data preservation, chronology/metadata/keysets,
+index capability and two-session CMS row-lock/snapshot semantics. Its temporary
+network-disabled container was removed. No real database or production credentials
+were used. The application's pg.Pool path, hosted permissions/RLS, production
+volume/performance and target-version deployment still need validation/approval.
+
+Final integration also verifies upload/preview → newest-library primary reuse →
+additional gallery selection/order/translated alt text → explicit save/reload →
+Bengali/English selection → guided CMS image reuse/save/render → stale-save 409.
+An executable guard test proves remote URLs and unsafe directories are rejected
+before the isolated E2E database opens. Normal production authentication, limits
+and test assertions were not weakened.
+
+Deploy migration 004 and 005 before the application. Back up data/media and test
+on disposable PostgreSQL matching the production version/permissions first.
+The portable non-concurrent index build may block writes on a large media table;
+review duration and schedule a maintenance window. Roll back the matched app
+client/server first, retaining gallery data, columns, media and the index. Older
+content clients cannot save against the new server without expectedContent;
+rolling back to old server behavior also removes optimistic concurrency, so
+review that tradeoff explicitly. Never automatically drop gallery data or media.
+
 ## R3E CMS concurrency (current)
 
 All `POST /api/admin/settings` writes with `key: "content"` now require

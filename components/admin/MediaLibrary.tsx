@@ -73,7 +73,7 @@ export default function MediaLibrary({
     <section className="media-library" aria-labelledby={id}>
       <h3 id={id}>Media library</h3>
       <p className="subtle">
-        Choose an existing upload. Selection does not save your changes.
+        Newest uploads first. Choose an existing upload. Selection does not save your changes.
       </p>
       {!data && !error && <p role="status">Loading media library…</p>}
       {error && (

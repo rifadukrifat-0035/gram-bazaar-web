@@ -2,6 +2,70 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## Final R3A–F integrated verification
+
+The requested functional R3 workflow is implemented and verified in isolated
+development: upload/preview, newest-first media reuse, primary/gallery selection,
+translated alt text/order, explicit product save/reload, Bengali/English gallery
+switching, guided CMS replacement/rendering, stale CMS rejection and reconciliation.
+Earlier gallery deferrals and last-writer-wins limitations below are historical.
+This is **not** a production-ready website or production migration approval.
+
+| Final command | Actual result |
+| --- | --- |
+| `npm test` | 52 passed, 0 failed/skipped |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build` | Passed, Next.js 16.4.3 |
+| `CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e` | 36 passed, 0 failed/skipped; desktop Chromium + Pixel 7; about 1 minute |
+| `node scripts/verify-r3-postgres.mjs` | PostgreSQL 17.11 fresh/repeated migrations, data preservation, chronology/keysets/metadata/index capability and two-session lock/snapshot checks passed |
+| `git diff --check e0fe2a0be246c1d0b4ec38fe05f1b446895454a0 HEAD` | Passed |
+
+The final consolidated run passed without retries. Focused development runs
+caught two TypeScript issues: productField's expanded array return type and an
+unannotated snapshot-aware test helper; corrected before final verification.
+No failing assertion, authorization or production rate limit was disabled.
+The E2E-only admin fixture supplies independent owner/admin sessions and keeps
+the expanded suite within existing per-user login limits.
+
+Database-mutating tests used disposable PGlite or a new network-disabled Docker
+PostgreSQL container. The executable E2E guard rejected fake remote database URLs
+and unsafe paths before opening a connection. Production variables were absent;
+no real Supabase/PostgreSQL connection, credentials, media or business data were
+used. Each PostgreSQL container was removed. Docker image TLS/checksum validation
+and cloud network policy were preserved. No source/dependency changes were made
+in hosting-preview or design-studies; no new application dependencies/provider.
+
+Covered regressions include COD/cart/checkout, customers/sessions, role checks,
+pricing/stock/reservations/order state/tracking, media upload restrictions, R3A/B/C
+previews/copy/select/CMS preservation, keyboard access, reduced-motion and mobile
+image framing. Index tests verify an available indexed path, not production load
+performance. PostgreSQL checks exercise SQL/migrations/locking; the application
+pg.Pool driver path, hosted permissions/RLS and target production deployment remain
+pending independent validation/approval. Image re-encoding, full accessibility,
+performance, production security and all R4/R5/R6 work remain in scope.
+
+## R3F chronology and final integration (current)
+
+- [x] Newest-first composite keyset with ID tie-break and null dates last.
+- [x] Strict/versioned cursor preserves PostgreSQL microseconds; safe limits and
+  index-backed seek expression. Additive repeatable index migration 005.
+- [x] 52 unit/API tests, typecheck, lint, build and 6 gallery/library browser
+  cases passed in focused verification. Expanded gallery cases exercise the
+  complete product/media/CMS workflow, reduced motion and stale CMS rejection.
+- [x] E2E guard executed against fake remote URLs and unsafe directories: rejected
+  before connection. Safe sentinel/owned temporary directory succeeded.
+- [x] Isolated PostgreSQL 17.11 SQL checks passed via the optional reproducible
+  Docker script: fresh/repeat migrations, gallery/legacy data, chronological
+  keysets/byte metadata/index capability and two-session CMS lock semantics.
+  No production database was touched; the test container was removed.
+- [ ] Hosted database, application pg.Pool integration, target-version/permission
+  and production-scale/deployment validation remain separate production gates.
+
+Native PostgreSQL tools were absent, but a managed disposable Docker instance was
+available. Its successful SQL checks supersede earlier pending PostgreSQL notes
+for the tested migration/query/lock scope only. R4/R5/R6 requirements remain.
+
 ## R3E CMS optimistic concurrency (current)
 
 - [x] Expected snapshot mandatory on every content-settings write; atomic JSONB
