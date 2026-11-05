@@ -91,3 +91,67 @@ an explicit stock-change reason while preserving all association assertions.
 Native select tests use accessible combobox names; cross-project fixture names
 are unique rather than selecting the first of duplicate records. Initial focused
 browser run passed 12/14 cases; the final corrected run passed **14/14** R5B/shopping/gallery cases (desktop/mobile, 53.8s). **66 unit/API tests**, typecheck, lint and build passed. Rendered desktop/mobile inventory and quantity captures were inspected.
+
+
+## Historical R5C temporary execution-limit checkpoint (superseded below)
+
+At that temporary checkpoint, R5C source was present but **not package-accepted or committed**. Migration 008
+adds optional product delivery rules and a private/RLS-protected shipment event
+history. The current source adds shared legacy-compatible zone quoting,
+product/method/destination/weight restrictions, optional courier compatibility,
+manual shipment history and optimistic shipment/settings saves. Public tracking
+strips private courier costs/notes. No live courier booking or webhook was added.
+Manual geography remains available; no unverified district/upazila dataset was
+made a blocking dependency.
+
+Official documentation attempts used the pre-existing REFERENCES.md links for
+Pathao and Steadfast; both failed at the configured proxy CONNECT boundary with
+403. Current merchant endpoints/signing contracts remain unverified. Typed live
+adapters deliberately throw disabled errors and perform no external I/O.
+
+Actual latest R5C unit evidence: **72 passed, 0 failed/skipped** in the isolated
+suite. A shipment-transition fixture originally supplied an incomplete snapshot
+and received the correct 409; it now uses the persisted snapshot and retains its
+separate 400 invalid-transition assertion. Earlier C typecheck exposed an expanded
+productField return type; the helper now derives its return type from EditingProduct.
+
+The final R5C browser-test creation/static/build/browser command was **not
+executed**: automatic approval review could not complete because the account
+usage limit was reached. This was a review-capacity failure, not a determination
+that the action was unsafe. No retry through a different execution path was used.
+The prior validation process handle is unavailable after resumption; its latest
+72-test log is retained, but current C typecheck/lint/build completion is not
+claimed without the missing command result. Browser acceptance for R5C is pending.
+
+R5D, R5E and R5F have not started. The two consolidated adversarial review passes,
+full final regression and final GitHub delivery remain incomplete. See
+R5_CONTINUATION.md for exact recovery artifacts and next actions.
+
+
+### R5C resumed after temporary approval-capacity failure
+
+After the owner's instruction to continue, the same approval mechanism accepted
+the validation command. No bypass or security setting change occurred. C
+**typecheck, lint and production build passed**; its unit suite passed **72**.
+Four focused merchant-zone/manual-shipment browser checks passed on desktop and
+mobile (11.9s). The initial broad run exposed test cleanup attempting a legacy
+rate-only restore: intentional server compatibility protection retained newly
+configured restrictions. Cleanup now explicitly clears its temporary zones and
+restores unlisted-destination defaults; no production settings were involved.
+Native textarea/select assertions use actual accessible names. The corrected
+broad delivery/inventory/storefront run is being recorded at package acceptance.
+
+See R5_PROVIDERS.md for actual proxy failures, disabled capability matrix and
+manual geography fallback. Shipment snapshots and settings use optimistic
+conflict checks; costs/notes remain private in public tracking. Integer-money
+bounds are enforced before insertion. No live courier webhook or booking exists.
+
+
+### R5C package acceptance
+
+The corrected broad run passed **32/32** delivery/inventory/storefront browser
+checks on desktop/mobile (1.5 minutes). **72 unit/API tests**, typecheck, lint,
+production build and whitespace checks passed. Actual merchant-zone and manual
+shipment captures under /tmp/gram-r5-C were inspected. R5C is package-accepted
+with explicitly disabled/unverified live-provider and licensed-geography
+boundaries; R5D–F and consolidated final reviews remain outstanding.

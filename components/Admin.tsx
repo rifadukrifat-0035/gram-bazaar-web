@@ -11,6 +11,8 @@ import ProductGalleryEditor from "./admin/ProductGalleryEditor";
 import { galleryError } from "@/lib/gallery";
 import ContentSettingsForm from "./admin/ContentSettingsForm";
 import ProductImageEditor from "./admin/ProductImageEditor";
+import ShipmentEditor from "./admin/ShipmentEditor";
+import ShippingSettingsForm from "./admin/ShippingSettingsForm";
 import InventoryConsole from "./admin/InventoryConsole";
 import AdminLogin from "./admin/AdminLogin";
 import AdminSidebar from "./admin/AdminSidebar";
@@ -353,53 +355,7 @@ export default function Admin() {
                       </button>
                     ))}
                   </div>
-                  <h3>Manual courier details</h3>
-                  <form
-                    className="form-grid"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const f = Object.fromEntries(
-                        new FormData(e.currentTarget),
-                      );
-                      await save("admin/order", {
-                        id: selected.id,
-                        shipment: {
-                          courier: f.courier,
-                          reference: f.reference,
-                          cost: Math.round(Number(f.cost) * 100),
-                        },
-                      });
-                      setSelected(null);
-                    }}
-                  >
-                    <label>
-                      Courier
-                      <input
-                        name="courier"
-                        defaultValue={selected.shipment.courier}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Tracking reference
-                      <input
-                        name="reference"
-                        defaultValue={selected.shipment.reference}
-                        required
-                      />
-                    </label>
-                    <label>
-                      Courier cost (BDT)
-                      <input
-                        name="cost"
-                        type="number"
-                        step=".01"
-                        min="0"
-                        defaultValue={(selected.shipment.cost || 0) / 100}
-                      />
-                    </label>
-                    <button className="button">Save shipment</button>
-                  </form>
+                  <ShipmentEditor key={selected.id} order={selected} onSaved={load} />
                   {owner && (
                     <div className="pills">
                       {(
@@ -509,6 +465,7 @@ export default function Admin() {
                       min_quantity: Number(f.min_quantity),
                       max_quantity: Number(f.max_quantity),
                       quantity_step: Number(f.quantity_step),
+                      ...(owner ? {delivery_rules:{districts:f.delivery_districts?.trim()?f.delivery_districts.split("\n").map((s:string)=>s.trim()).filter(Boolean):undefined,methods:f.delivery_methods?f.delivery_methods.split(",").map((s:string)=>s.trim()).filter(Boolean):undefined,maxGrams:f.delivery_max_kg?Math.round(Number(f.delivery_max_kg)*1000):undefined,couriers:f.delivery_couriers?f.delivery_couriers.split(",").map((s:string)=>s.trim()).filter(Boolean):undefined,packaging_en:f.packaging_en||"",packaging_bn:f.packaging_bn||""}} : {}),
                       featured: f.featured === "on",
                     };
                     if (!owner) delete v.gallery;
@@ -595,6 +552,7 @@ export default function Admin() {
                     {([['min_quantity','Minimum packages per weight',1],['max_quantity','Maximum packages per weight',50],['quantity_step','Package quantity step',1]] as const).map(([key,label,fallback])=><label key={key}>{label}<input name={key} type="number" min="1" max="50" defaultValue={editing[key]??fallback} readOnly={!owner} required/></label>)}
                     <label>Reason when changing on-hand stock<input name="stock_reason" minLength={8} maxLength={500} placeholder="Explain stock corrections or inspected goods"/></label>
                     <p className="subtle span2">Package counts apply per product/weight across duplicate lines. Preorders and automatic COD expiry are disabled. Received returns stay quarantined until owner/admin approves resale in Inventory.</p>
+                    {owner && <fieldset className="span2 product-delivery-rules"><legend>Optional delivery restrictions</legend><p className="subtle">Blank restrictions preserve existing delivery behavior. District aliases must be entered in each supported language; no inferred courier coverage or delivery promise.</p><div className="form-grid"><label>Allowed district aliases, one per line<textarea name="delivery_districts" defaultValue={editing.delivery_rules?.districts?.join("\n")??""}/></label><label>Allowed delivery methods (home,hub; blank = both)<input name="delivery_methods" defaultValue={editing.delivery_rules?.methods?.join(",")??""}/></label><label>Maximum shipped weight for this product (kg; optional)<input name="delivery_max_kg" type="number" min="0.001" max="100000" step="0.001" defaultValue={editing.delivery_rules?.maxGrams===undefined?"":editing.delivery_rules.maxGrams/1000}/></label><label>Compatible courier IDs (manual,steadfast,pathao; optional)<input name="delivery_couriers" defaultValue={editing.delivery_rules?.couriers?.join(",")??""}/></label><label>Packaging instructions (English)<textarea name="packaging_en" maxLength={500} defaultValue={editing.delivery_rules?.packaging_en??""}/></label><label>Packaging instructions (Bengali)<textarea name="packaging_bn" lang="bn" maxLength={500} defaultValue={editing.delivery_rules?.packaging_bn??""}/></label></div></fieldset>}
                     <ProductImageEditor
                       canBrowse={owner}
                       key={editing.id}
@@ -853,98 +811,7 @@ export default function Admin() {
                   ))
                 )}
               </section>
-              <form
-                className="panel"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const f: any = Object.fromEntries(
-                    new FormData(e.currentTarget),
-                  );
-                  await save("admin/settings", {
-                    key: "shipping",
-                    value: {
-                      home: {
-                        enabled: f.home_enabled === "on",
-                        base: Math.round(+f.home_base * 100),
-                        outsideBase: Math.round(+f.home_outside * 100),
-                        extra: Math.round(+f.home_extra * 100),
-                      },
-                      hub: {
-                        enabled: f.hub_enabled === "on",
-                        base: Math.round(+f.hub_base * 100),
-                        outsideBase: Math.round(+f.hub_outside * 100),
-                        extra: Math.round(+f.hub_extra * 100),
-                      },
-                      hubs: f.hubs
-                        .split("\n")
-                        .map((s: string) => s.trim())
-                        .filter(Boolean),
-                    },
-                  });
-                }}
-              >
-                <h2>Delivery configuration</h2>
-                <p className="subtle">
-                  Demo rates use the destination district. Rajshahi district and
-                  other districts have separate first-kilogram charges.
-                </p>
-                <div className="form-grid">
-                  {["home", "hub"].map((m) => (
-                    <div key={m}>
-                      <h3>{m === "home" ? "Home delivery" : "Hub pickup"}</h3>
-                      <label className="check">
-                        <input
-                          name={m + "_enabled"}
-                          type="checkbox"
-                          defaultChecked={catalog.shipping[m].enabled}
-                        />
-                        Enabled
-                      </label>
-                      <label>
-                        Rajshahi district, first kg (BDT)
-                        <input
-                          type="number"
-                          name={m + "_base"}
-                          defaultValue={catalog.shipping[m].base / 100}
-                          min="0"
-                          required
-                        />
-                      </label>
-                      <label>
-                        Other districts, first kg (BDT)
-                        <input
-                          type="number"
-                          name={m + "_outside"}
-                          min="0"
-                          required
-                          defaultValue={
-                            (catalog.shipping[m].outsideBase ??
-                              catalog.shipping[m].base) / 100
-                          }
-                        />
-                      </label>
-                      <label>
-                        Each additional kg (BDT)
-                        <input
-                          type="number"
-                          name={m + "_extra"}
-                          defaultValue={catalog.shipping[m].extra / 100}
-                          min="0"
-                          required
-                        />
-                      </label>
-                    </div>
-                  ))}
-                  <label className="span2">
-                    Supported pickup hubs, one per line
-                    <textarea
-                      name="hubs"
-                      defaultValue={catalog.shipping.hubs.join("\n")}
-                    />
-                  </label>
-                </div>
-                <button className="button">Save delivery settings</button>
-              </form>
+              <ShippingSettingsForm initial={catalog.shipping as any} onSaved={load} />
               <ContentSettingsForm initialContent={catalog.content}
                 onSave={async (value, expectedContent) => {
                   await api("admin/settings", { key: "content", value, expectedContent });

@@ -16,8 +16,8 @@ This matrix is updated at validated package checkpoints; planned work is not com
 | Product quantity configuration, inventory adjustments, quarantine and aging visibility | Implemented in R5 | Migration 007; 66 unit/API and 14 focused browser checks passed; shared bulk grams, explained/idempotent movements, capped returned receipts and owner-approved resale. |
 | Preorder fulfillment/stock/COD policy | Requires a business policy decision | Disabled by default; no unbacked preorder promises. |
 | Automatic COD reservation expiry | Requires a business policy decision | OFF; no automatic cancellation or release. |
-| Configurable delivery restrictions and manual courier histories | Blocked with a specific technical reason | R5C not implemented yet. |
-| Verified administrative geography and licensed dataset | Blocked with a specific technical reason | Source/license verification pending; manual text remains usable. |
+| Configurable delivery restrictions and manual courier histories | Implemented in R5 | Migration 008; 72 unit/API and 32 delivery/inventory/storefront browser checks passed, with typecheck/lint/build. Shared quotes, explicit restrictions, manual histories and private tracking projection. |
+| Verified administrative geography and licensed dataset | Blocked with a specific technical reason | Current authoritative source/license could not be verified in the restricted environment. Manual district/upazila entry is retained; no invented/incomplete blocking dataset. |
 | Live Steadfast/Pathao booking, status and authenticated webhooks | Deferred to R6 production readiness | Official specifications, approved credentials and explicit activation required; never book real parcels in this task. |
 | Durable business events/outbox, retry worker, bilingual templates and admin center | Blocked with a specific technical reason | R5D not implemented yet. |
 | Live email/SMS/marketing or payment | Deferred to R6 production readiness | Disabled; no sending, marketing, payment collection or provider activation authorized. |

@@ -40,3 +40,19 @@ Rollback the application while retaining the additive columns and ledger. A
 legacy app does not understand quarantine or new constraints: pause adjustments
 and do not automatically transfer quarantine into sellable stock. Retain all
 movement reasons and snapshots for reconciliation; never drop ledger data.
+
+
+## 008_delivery_workflows.sql — partial R5C, not accepted
+
+Adds optional delivery_rules JSONB (default {}) and shipment_events with order
+foreign key, actor, private detail and timestamps. Existing products retain normal
+shipping by default; existing shipment JSON is preserved. The event table has an
+order/time index, RLS enabled and public/anon/authenticated access revoked.
+Fresh/repeated initialization is covered by the 72-test disposable PGlite run;
+PostgreSQL verification and C browser acceptance remain pending.
+
+Retain columns, shipment records and audit events during rollback. Revert the
+matched application before migration rollback; do not drop private operational
+history. Legacy applications cannot enforce the new optional restrictions, so
+pause affected product ordering if a future rollback is approved. No production
+migration is authorized or performed by this task.

@@ -1,3 +1,4 @@
+import { assertProductDelivery } from "./shipping-rules";
 import { quantityAllowed } from "./purchase-rules";
 import { randomUUID } from "node:crypto";
 import { transaction, DB } from "./db";
@@ -41,7 +42,9 @@ export async function createOrder(
     if (userId)
       await db.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
     const settings = (
-      await db.query("SELECT value FROM settings WHERE key='shipping'")
+      await db.query(
+        "SELECT value FROM settings WHERE key='shipping' FOR SHARE",
+      )
     ).rows[0].value;
     if (v.method === "hub" && !settings.hubs.includes(v.customer.hub))
       throw new Error("Unsupported pickup hub");
@@ -81,8 +84,24 @@ export async function createOrder(
       subtotal += total;
       cost += lineTotal(p.cost, i.weight, i.quantity);
       grams += i.weight * i.quantity;
-      return { ...i, en: p.en, bn: p.bn, price: p.price, total };
+      return {
+        ...i,
+        en: p.en,
+        bn: p.bn,
+        price: p.price,
+        total,
+        delivery_rules: p.delivery_rules ?? {},
+      };
     });
+    assertProductDelivery(
+      [...needed].map(([id, grams]) => ({
+        id,
+        grams,
+        delivery_rules: products.get(id).delivery_rules,
+      })),
+      v.method,
+      v.customer.district,
+    );
     const shipping = shippingFee(
         settings,
         v.method,
@@ -90,6 +109,12 @@ export async function createOrder(
         v.customer.district,
       ),
       id = "GB-" + randomUUID().slice(0, 8).toUpperCase();
+    if (
+      ![subtotal, cost, subtotal + shipping].every(
+        (n) => Number.isSafeInteger(n) && n >= 0 && n <= 2000000000,
+      )
+    )
+      throw new Error("Order exceeds supported money limits");
     if (
       v.expectedTotal !== undefined &&
       v.expectedTotal !== subtotal + shipping

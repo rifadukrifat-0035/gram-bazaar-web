@@ -1737,3 +1737,11 @@ footer {
 .inventory-workspace label { max-width: 100%; }
 .inventory-workspace td { overflow-wrap: anywhere; max-width: 300px; }
 .inventory-workspace .table-wrap { max-width: 100%; }
+.shipping-controls { border: 0; padding: 0; margin: 0; min-width: 0; }
+.delivery-rate, .delivery-zone, .product-delivery-rules { border: 1px solid var(--color-border); padding: 22px; border-radius: 8px; margin-block: 18px; min-width: 0; }
+.delivery-rate legend, .delivery-zone legend, .product-delivery-rules legend { padding-inline: 8px; }
+.shipping-settings > fieldset > .button { margin: 12px 12px 12px 0; }
+.shipment-editor { border-top: 1px solid var(--color-border); padding-top: 24px; margin-block: 28px; }
+.shipment-editor details { padding-block: 20px; }
+.shipment-editor summary { cursor: pointer; min-height: 44px; }
+.shipment-event { border-inline-start: 2px solid var(--color-accent); padding: 10px 16px; margin-block: 14px; overflow-wrap: anywhere; }

@@ -149,7 +149,14 @@ export default function Product({
         <div className="product-facts">
           <span>
             <Truck size={18} />
-            {t("হোম বা হাব ডেলিভারি", "Home delivery or hub pickup")}
+            {p.delivery_rules?.methods
+              ?.map((method) =>
+                method === "home"
+                  ? t("হোম ডেলিভারি", "Home delivery")
+                  : t("হাব থেকে সংগ্রহ", "Hub pickup"),
+              )
+              .join(" / ") ||
+              t("হোম বা হাব ডেলিভারি", "Home delivery or hub pickup")}
           </span>
           <span>
             <ShieldCheck size={18} />
@@ -160,6 +167,22 @@ export default function Product({
             {t("স্টক যাচাই করে অর্ডার নিশ্চিত", "Stock validated at checkout")}
           </span>
         </div>
+        {p.delivery_rules?.[
+          lang === "bn" ? "packaging_bn" : "packaging_en"
+        ] && (
+          <p className="subtle">
+            {p.delivery_rules[lang === "bn" ? "packaging_bn" : "packaging_en"]}
+          </p>
+        )}
+        {p.delivery_rules?.maxGrams && (
+          <p className="subtle">
+            {t(
+              "এই পণ্যের ডেলিভারি ওজনসীমা",
+              "Delivery weight limit for this product",
+            )}
+            : {p.delivery_rules.maxGrams / 1000} {t("কেজি", "kg")}
+          </p>
+        )}
         <details className="product-notes">
           <summary>{t("অর্ডারের আগে জেনে নিন", "Before you order")}</summary>
           <p>

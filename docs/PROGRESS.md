@@ -364,3 +364,28 @@ R5B package-verified: 66 unit/API tests and 14 focused inventory/shopping/galler
 browser checks passed, with typecheck/lint/build. Migration 007 retains legacy
 quantity defaults and separates quarantine. Preorders and automatic COD expiry
 remain OFF. Inventory adjustments require explanations and preserve reservations.
+
+
+### Historical R5 execution-limit checkpoint — capacity subsequently restored
+
+R5A is committed and confirmed pushed at
+`fd6d468591622181c61cdb5a2a1fb6582fe56167`.
+R5B is committed locally at `a8e7c4ec408ffee321bfce67ba151950d29d0566`;
+its remote publication has not been confirmed. R5C source remains uncommitted:
+72 unit/API tests passed, but its final browser command was not executed because
+automatic approval review reached the usage limit. Current C static/build outcome
+is not claimed without its missing process result. R5D–F and the consolidated
+reviews/final audit are unfinished. No merge, deployment, production migration,
+real notification, payment or courier booking occurred.
+
+See R5_CONTINUATION.md and the verified complete patch/bundle artifacts. Restore
+approval-review capacity before resuming the blocked validation/publication work;
+do not bypass the approval mechanism. R5 is not ready for independent acceptance.
+
+
+R5C package acceptance after resumed capacity: **72 unit/API tests**, typecheck,
+lint, build and **32/32** delivery/inventory/storefront browser checks passed.
+Merchant zones and optional product restrictions use shared exact quotes; manual
+shipment events preserve separate order/COD states and private notes/costs. Live
+Pathao/Steadfast contracts remain unverified/disabled after proxy CONNECT 403;
+manual geography remains nonblocking. See R5_PROVIDERS.md. R5D–F are not complete.

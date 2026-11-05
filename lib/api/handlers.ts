@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from "node:util";
+import { shipmentSchema, recordShipment, publicShipment, ShipmentConflictError } from "@/lib/shipments";
+import { shippingSettingsSchema, ShippingConflictError } from "@/lib/shipping-rules";
 import { adjustInventory, inventoryOverview, recordProductStockEdit } from "@/lib/inventory";
 import { purchaseRulesSchema } from "@/lib/purchase-rules";
 import { readCart, writeCart, reorderDraft } from "@/lib/cart";
@@ -110,7 +113,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       )
     ).rows[0];
     if (!o) return json({ error: "Order not found / অর্ডার পাওয়া যায়নি" }, 404);
-    return json(o);
+    return json({...o,shipment:publicShipment(o.shipment)});
   }
   if (route === "account/cart") {
     const u = await requireRole(req, ["customer", ...staff]);
@@ -293,24 +296,26 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         ).rows,
       );
     }
+    if (route === "admin/order" && !mut) {
+      await requireRole(req,["owner","admin","orders"]);
+      const id=z.string().min(1).max(80).parse(parsed.url.searchParams.get("id"));
+      const order=(await query("SELECT id,user_id,customer,items,total,subtotal,shipping,cost,status,payment,method,shipment,history,created_at FROM orders WHERE id=$1",[id])).rows[0];
+      if(!order)return json({error:"Order not found"},404);
+      return json({...order,shipmentEvents:(await query("SELECT id,detail,created_at FROM shipment_events WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",[id])).rows});
+    }
     if (route === "admin/order" && mut) {
       await requireRole(req, ["owner", "admin", "orders"]);
       const v = z
         .object({
           id: z.string(),
           status: z.string().optional(),
-          shipment: z
-            .object({
-              courier: z.string().max(100),
-              reference: z.string().max(150),
-              cost: z.number().int().min(0),
-            })
-            .optional(),
+          shipment: shipmentSchema.optional(),
           payment: z
             .enum(["pending", "collected", "settled", "refunded"])
             .optional(),
         })
         .parse(b);
+      if([v.status,v.payment,v.shipment].filter(Boolean).length !== 1) throw new Error("Submit one order action at a time");
       if (v.status) return json(await updateOrder(v.id, v.status, u.id));
       await transaction(async (db) => {
         const o = (
@@ -336,11 +341,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             v.id,
           ]);
         }
-        if (v.shipment)
-          await db.query("UPDATE orders SET shipment=$1 WHERE id=$2", [
-            JSON.stringify(v.shipment),
-            v.id,
-          ]);
+        if (v.shipment) {
+          if (b.expectedShipment !== undefined) {
+            const expected=z.record(z.string().max(50),z.unknown()).parse(b.expectedShipment);
+            const matches=(await db.query("SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",[JSON.stringify(expected),v.id])).rows[0]?.matches;
+            if(!matches)throw new ShipmentConflictError();
+          }
+          await recordShipment(db,o,v.shipment,u.id);
+        }
         await audit(db, u.id, "order.details", v);
       });
       return json({ ok: true });
@@ -412,6 +420,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           (!old || v.price !== old.price || v.cost !== old.cost)
         )
           throw new Error("Forbidden");
+        if(u.role === "inventory" && v.delivery_rules !== undefined && !isDeepStrictEqual(v.delivery_rules,old?.delivery_rules??{})) throw new Error("Forbidden");
         const rules = purchaseRulesSchema.parse({min_quantity:v.min_quantity??old?.min_quantity??1,max_quantity:v.max_quantity??old?.max_quantity??50,quantity_step:v.quantity_step??old?.quantity_step??1});
         if(u.role === "inventory" && old && Object.entries(rules).some(([key,value])=>value!==old[key])) throw new Error("Forbidden");
         if(old && v.stock!==old.stock && (!v.stock_reason || v.stock_reason.length<8)) throw new Error("Explain the stock change with a reason of at least eight characters");
@@ -419,7 +428,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         const invalidGallery = galleryError(gallery, v.image);
         if (invalidGallery) throw new Error(invalidGallery);
         await db.query(
-          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16,min_quantity=$17,max_quantity=$18,quantity_step=$19",
+          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16,min_quantity=$17,max_quantity=$18,quantity_step=$19,delivery_rules=$20",
           [
             v.id,
             v.sku,
@@ -438,6 +447,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             v.featured,
             JSON.stringify(gallery),
             rules.min_quantity, rules.max_quantity, rules.quantity_step,
+            JSON.stringify(v.delivery_rules??old?.delivery_rules??{}),
           ],
         );
         if(old) await recordProductStockEdit(db,u.id,v.id,old.stock,v.stock,old.quarantined,v.stock_reason);
@@ -466,28 +476,19 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       const key = z.enum(["shipping", "content"]).parse(b.key);
       const value =
         key === "shipping"
-          ? z
-              .object({
-                home: z.object({
-                  enabled: z.boolean(),
-                  base: z.number().int().min(0),
-                  outsideBase: z.number().int().min(0).optional(),
-                  extra: z.number().int().min(0),
-                }),
-                hub: z.object({
-                  enabled: z.boolean(),
-                  base: z.number().int().min(0),
-                  outsideBase: z.number().int().min(0).optional(),
-                  extra: z.number().int().min(0),
-                }),
-                hubs: z.array(z.string().max(100)).max(100),
-              })
-              .parse(b.value)
+          ? shippingSettingsSchema.parse(b.value)
           : z.record(z.string().max(50), z.string().max(5000)).parse(b.value);
       const expectedContent = key === "content"
         ? z.record(z.string().max(50), z.string().max(5000)).parse(b.expectedContent)
         : undefined;
       await transaction(async (db) => {
+        if(key === "shipping") {
+          const row=(await db.query("SELECT value,value=$1::jsonb AS matches FROM settings WHERE key='shipping' FOR UPDATE",[JSON.stringify(b.expectedShipping??{})])).rows[0];
+          if(b.expectedShipping!==undefined && !row?.matches) throw new ShippingConflictError();
+          // Legacy rate edits retain new restrictions unless explicitly supplied.
+          for(const field of ["zones","allowUnlisted"] as const) if(!Object.hasOwn(b.value,field)&&row?.value[field]!==undefined)(value as any)[field]=row.value[field];
+          shippingSettingsSchema.parse(value);
+        }
         if (key === "content") {
           const row = (await db.query("SELECT value, value=$1::jsonb AS matches FROM settings WHERE key='content' FOR UPDATE", [JSON.stringify(expectedContent)])).rows[0];
           if (!row?.matches) throw new ContentConflictError();

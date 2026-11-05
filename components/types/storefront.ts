@@ -1,3 +1,4 @@
+import type { DeliveryRules } from "@/lib/shipping-rules";
 import type { GalleryImage } from "@/lib/gallery";
 export type Language = "bn" | "en";
 export type Translator = (bengali: string, english: string) => string;
@@ -18,6 +19,7 @@ export interface Product {
   max_quantity?: number;
   quantity_step?: number;
   threshold?: number;
+  delivery_rules?: DeliveryRules;
   featured?: boolean;
   description_en?: string;
   description_bn?: string;

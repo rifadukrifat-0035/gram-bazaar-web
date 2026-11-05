@@ -1,3 +1,4 @@
+import type { DeliveryRules } from "@/lib/shipping-rules";
 import type { GalleryImage } from "@/lib/gallery";
 import type { ComponentType } from "react";
 import {
@@ -68,6 +69,7 @@ export interface Product {
   stock: number;
   reserved: number;
   quarantined?: number;
+  delivery_rules?: DeliveryRules;
   min_quantity?: number;
   max_quantity?: number;
   quantity_step?: number;
@@ -230,6 +232,6 @@ export function errorMessage(error: unknown): string {
 export function productField(
   product: EditingProduct,
   field: string,
-): string | number | boolean | number[] | GalleryImage[] | undefined {
+): EditingProduct[keyof EditingProduct] {
   return product[field as keyof EditingProduct];
 }

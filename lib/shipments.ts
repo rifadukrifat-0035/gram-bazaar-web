@@ -1,0 +1,82 @@
+import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import type { DB } from "./db";
+export class ShipmentConflictError extends Error {
+  constructor() {
+    super("Shipment changed. Reload the order before saving.");
+  }
+}
+export const shipmentSchema = z.object({
+  courier: z.string().trim().min(1).max(100),
+  reference: z.string().trim().max(150),
+  cost: z.number().int().min(0).max(100000000),
+  provider: z.enum(["manual", "steadfast", "pathao"]).optional(),
+  status: z
+    .enum(["recorded", "dispatched", "delivered", "failed", "returned"])
+    .optional(),
+  dispatched_at: z.union([z.iso.datetime(), z.literal("")]).optional(),
+  notes: z.string().max(500).optional(),
+  costRecorded: z.boolean().optional(),
+});
+export function publicShipment(value: any) {
+  return {
+    courier: value?.courier ?? "",
+    reference: value?.reference ?? "",
+    status: value?.status ?? "recorded",
+    dispatched_at: value?.dispatched_at ?? "",
+    source: "manual",
+  };
+}
+export async function recordShipment(
+  db: DB,
+  order: any,
+  input: z.infer<typeof shipmentSchema>,
+  actor: string,
+) {
+  const provider = input.provider ?? order.shipment.provider ?? "manual";
+  for (const item of order.items)
+    if (
+      item.delivery_rules?.couriers &&
+      !item.delivery_rules.couriers.includes(provider)
+    )
+      throw new Error("Courier is incompatible with an ordered product");
+  if (input.status) {
+    const allowed: Record<string, string[]> = {
+      recorded: Object.keys({
+        awaiting: 1,
+        confirmed: 1,
+        packing: 1,
+        ready: 1,
+        shipped: 1,
+        delivered: 1,
+        failed: 1,
+        returned: 1,
+        refunded: 1,
+        cancelled: 1,
+      }),
+      dispatched: ["shipped", "failed", "delivered", "returned", "refunded"],
+      delivered: ["delivered", "returned", "refunded"],
+      failed: ["failed"],
+      returned: ["returned", "refunded"],
+    };
+    if (!allowed[input.status].includes(order.status))
+      throw new Error(
+        "Record the matching order transition before the shipment status",
+      );
+  }
+  const value = { ...order.shipment, ...input, provider, source: "manual" };
+  if (
+    input.dispatched_at &&
+    Date.parse(input.dispatched_at) > Date.now() + 60000
+  )
+    throw new Error("Dispatch time cannot be in the future");
+  if (JSON.stringify(order.shipment) === JSON.stringify(value)) return;
+  await db.query("UPDATE orders SET shipment=$1 WHERE id=$2", [
+    JSON.stringify(value),
+    order.id,
+  ]);
+  await db.query(
+    "INSERT INTO shipment_events(id,order_id,actor,detail) VALUES($1,$2,$3,$4)",
+    [randomUUID(), order.id, actor, JSON.stringify(value)],
+  );
+}
