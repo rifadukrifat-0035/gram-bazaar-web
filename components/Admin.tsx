@@ -7,6 +7,7 @@ import {
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
 import { OverviewSection } from "./admin/OverviewSection";
+import ProductImageEditor from "./admin/ProductImageEditor";
 import AdminLogin from "./admin/AdminLogin";
 import AdminSidebar from "./admin/AdminSidebar";
 import { transitions } from "@/lib/domain";
@@ -30,6 +31,7 @@ import {
   sumOrders,
 } from "./admin-data";
 export default function Admin() {
+  const [imageUploading, setImageUploading] = useState(false);
   const [notes, setNotes] = useState<CustomerNote[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [now] = useState(() => Date.now());
@@ -479,6 +481,7 @@ export default function Admin() {
                   className="panel"
                   onSubmit={async (e) => {
                     e.preventDefault();
+                    if (imageUploading) return;
                     const f: any = Object.fromEntries(
                       new FormData(e.currentTarget),
                     );
@@ -572,52 +575,12 @@ export default function Admin() {
                         required
                       />
                     </label>
-                    <label>
-                      Image path or HTTPS URL
-                      <input
-                        name="image"
-                        value={editing.image}
-                        onChange={(e) =>
-                          setEditing({ ...editing, image: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
-                    <label>
-                      Upload product photograph (PNG/JPEG/WebP, max 2 MB)
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          if (file.size > 2000000) {
-                            setError("Maximum upload size is 2 MB");
-                            return;
-                          }
-                          try {
-                            const encoded = await new Promise<string>(
-                              (resolve, reject) => {
-                                const reader = new FileReader();
-                                reader.onload = () =>
-                                  resolve(String(reader.result).split(",")[1]);
-                                reader.onerror = reject;
-                                reader.readAsDataURL(file);
-                              },
-                            );
-                            const r = await api("admin/media", {
-                              data: encoded,
-                            });
-                            setEditing({ ...editing, image: r.url });
-                            setSuccess(
-                              "Photo uploaded. Save the product to apply it.",
-                            );
-                          } catch (e: any) {
-                            setError(e.message);
-                          }
-                        }}
-                      />
-                    </label>
+                    <ProductImageEditor
+                      key={editing.id}
+                      value={editing.image}
+                      onChange={(image) => setEditing((current) => current ? { ...current, image } : current)}
+                      onBusyChange={setImageUploading}
+                    />
                     <label className="check">
                       <input
                         type="checkbox"
@@ -627,7 +590,7 @@ export default function Admin() {
                       Featured product
                     </label>
                   </div>
-                  <button className="button">Save product</button>
+                  <button className="button" disabled={imageUploading}>Save product</button>
                   <p className="subtle">
                     Prices use integer poisha; bulk inventory uses integer
                     grams. Image uploads are limited to PNG, JPEG and WebP, up

@@ -1,5 +1,7 @@
 "use client";
 
+import { productImageLabel } from "@/lib/product-image";
+
 import { useState } from "react";
 import Link from "next/link";
 import { Heart, Plus } from "lucide-react";
@@ -54,9 +56,7 @@ export default function ProductCard({
           <Heart size={17} />
         </button>
         <small>
-          {p.image.startsWith("/api/media/")
-            ? t("পণ্যের ছবি", "Product image")
-            : t("নমুনা চিত্র", "Demo image")}
+          {productImageLabel(p.image, lang)}
         </small>
       </div>
       <div className="product-body">

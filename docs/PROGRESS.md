@@ -2,6 +2,43 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## R3A product image previews and provenance
+
+Implemented in the root application only:
+
+- Admin product editing previews the saved reference on open, manual public paths
+  and HTTPS URLs, locally selected PNG/JPEG/WebP files during upload, and the
+  returned media URL. Loading, decoded-image success and error states use live
+  status text; previewing or uploading alone does not save the product.
+- Failed uploads preserve the existing draft reference. Uploads retain the
+  2,000,000-byte limit and existing signature-checked API. Saving is blocked while
+  an upload is pending; stale results cannot update a closed/replaced editor.
+  Temporary object URLs are revoked. Remote previews are browser-only and send
+  no referrer; unsupported schemes, protocol-relative URLs and URL credentials
+  are rejected for preview without changing the saved API contract.
+- Product details and cards share conservative Bengali/English labels: known
+  local demo assets are “Demo image.”, existing `/api/media/<id>` references are
+  “Uploaded image.”, and other references are “Content image.” These are
+  presentation hints, not assertions of authentic merchandise photography.
+- Focused tests cover actual image decoding, delayed loading, missing/invalid
+  references, local file preview, invalid MIME/size/signature rejection, failed
+  upload preservation, unsaved edits, successful upload, manual-reference saves,
+  reopen/reload persistence, keyboard access, and 320/360/390px preview framing.
+  Labels are exercised in Bengali and English on desktop and mobile.
+
+R3A validation: `npm test` passed 31 individual tests; typecheck, lint,
+production build and `git diff --check` passed. The final isolated Playwright
+run passed all 26 tests. An earlier run passed 24 and failed two wishlist
+selectors because the new fixture reused a seeded Bengali name; unique fixture
+names fixed that collision without weakening existing assertions. The initial
+build also caught and was rerun successfully after correcting client-directive
+ordering. Build, Node tests and browsers used the supported execution permission
+flow because the sandbox affects subprocess output and local networking.
+
+No database/schema, API, dependency, authentication, commerce, CMS setting,
+`hosting-preview/`, or `design-studies/` changes. Galleries and CMS image pickers
+remain deferred. Existing admin UI stays English; customer labels are bilingual.
+
 ## R2 architecture modernization
 
 - [x] R2A shared presentation types and pure formatting helpers extracted with backward-compatible exports.

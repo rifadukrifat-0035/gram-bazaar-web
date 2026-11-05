@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Minus, Plus, Package, ShoppingBag, ShieldCheck, Truck } from "lucide-react";
+import { productImageLabel } from "@/lib/product-image";
 import { money } from "./client";
 import type { Product as ProductData, Href, Translator } from "./storefront-types";
 
@@ -40,10 +41,7 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
           />
         </button>
         <small>
-          {t(
-            "এটি নমুনা চিত্র, প্রকৃত পণ্যের ছবি নয়।",
-            "Demo image. Actual merchandise may differ.",
-          )}
+          {productImageLabel(p.image, lang)}
         </small>
       </div>
       <div>

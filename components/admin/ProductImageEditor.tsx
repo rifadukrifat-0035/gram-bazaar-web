@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { api } from "../client";
+import { validImageReference } from "@/lib/product-image";
+
+function Preview({ src }: { src: string }) {
+  const [state, setState] = useState("loading");
+  return (
+    <div className="product-image-preview">
+      <img
+        src={src}
+        aria-busy={state === "loading"}
+        alt="Product image preview"
+        referrerPolicy="no-referrer"
+        onLoad={(e) =>
+          setState(e.currentTarget.naturalWidth > 0 ? "loaded" : "error")
+        }
+        onError={() => setState("error")}
+      />
+      <p role="status" aria-live="polite">
+        {state === "loading"
+          ? "Loading image preview…"
+          : state === "loaded"
+            ? "Image preview loaded."
+            : "Image preview could not load. Check the image reference."}
+      </p>
+    </div>
+  );
+}
+
+export default function ProductImageEditor({
+  value,
+  onChange,
+  onBusyChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onBusyChange: (busy: boolean) => void;
+}) {
+  const [local, setLocal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const request = useRef(0);
+  useEffect(
+    () => () => {
+      request.current++;
+      onBusyChange(false);
+    },
+    [onBusyChange],
+  );
+  useEffect(
+    () => () => {
+      if (local) URL.revokeObjectURL(local);
+    },
+    [local],
+  );
+  const src = local || (validImageReference(value) ? value : "");
+  return (
+    <div className="product-image-editor">
+      <label>
+        Image path or HTTPS URL
+        <input
+          name="image"
+          value={value}
+          required
+          disabled={busy}
+          aria-describedby="product-image-help"
+          onChange={(e) => {
+            onChange(e.target.value);
+            setMessage("");
+          }}
+        />
+      </label>
+      <p id="product-image-help" className="subtle">
+        Use a public path or HTTPS image URL. Save the product to persist the
+        image reference. Previewing or uploading alone does not save the
+        product.
+      </p>
+      {src ? (
+        <Preview key={src} src={src} />
+      ) : (
+        <p role="status">
+          {value
+            ? "Enter a valid public path or HTTPS image URL to preview."
+            : "No image selected."}
+        </p>
+      )}
+      <label>
+        Upload product photograph (PNG/JPEG/WebP, max 2 MB)
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          disabled={busy}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            if (
+              file.size > 2000000 ||
+              !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+            ) {
+              setMessage(
+                "Upload failed: choose PNG, JPEG or WebP up to 2 MB. Existing image reference preserved.",
+              );
+              return;
+            }
+            const id = ++request.current;
+            setLocal(URL.createObjectURL(file));
+            setBusy(true);
+            onBusyChange(true);
+            setMessage("Uploading image…");
+            try {
+              const data = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () =>
+                  resolve(String(reader.result).split(",")[1]);
+                reader.onerror = () =>
+                  reject(new Error("File could not be read"));
+                reader.readAsDataURL(file);
+              });
+              const result = await api("admin/media", { data });
+              if (id !== request.current) return;
+              if (!/^\/api\/media\/[^/?#]+$/.test(result.url))
+                throw new Error("Invalid media response");
+              onChange(result.url);
+              setMessage("Photo uploaded. Save the product to apply it.");
+            } catch {
+              if (id === request.current)
+                setMessage(
+                  "Upload failed. Existing image reference preserved. Try again.",
+                );
+            } finally {
+              if (id === request.current) {
+                setLocal("");
+                setBusy(false);
+                onBusyChange(false);
+              }
+            }
+          }}
+        />
+      </label>
+      <p role="status" aria-live="polite">
+        {message}
+      </p>
+    </div>
+  );
+}
