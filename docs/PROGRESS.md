@@ -2,6 +2,210 @@
 
 Status: **working codebase with tested commerce APIs and focused browser acceptance; incomplete production release**.
 
+## Final R3A–F integrated verification
+
+The requested functional R3 workflow is implemented and verified in isolated
+development: upload/preview, newest-first media reuse, primary/gallery selection,
+translated alt text/order, explicit product save/reload, Bengali/English gallery
+switching, guided CMS replacement/rendering, stale CMS rejection and reconciliation.
+Earlier gallery deferrals and last-writer-wins limitations below are historical.
+This is **not** a production-ready website or production migration approval.
+
+| Final command | Actual result |
+| --- | --- |
+| `npm test` | 52 passed, 0 failed/skipped |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build` | Passed, Next.js 16.4.3 |
+| `CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e` | 36 passed, 0 failed/skipped; desktop Chromium + Pixel 7; about 1 minute |
+| `node scripts/verify-r3-postgres.mjs` | PostgreSQL 17.11 fresh/repeated migrations, data preservation, chronology/keysets/metadata/index capability and two-session lock/snapshot checks passed |
+| `git diff --check e0fe2a0be246c1d0b4ec38fe05f1b446895454a0 HEAD` | Passed |
+
+The final consolidated run passed without retries. Focused development runs
+caught two TypeScript issues: productField's expanded array return type and an
+unannotated snapshot-aware test helper; corrected before final verification.
+No failing assertion, authorization or production rate limit was disabled.
+The E2E-only admin fixture supplies independent owner/admin sessions and keeps
+the expanded suite within existing per-user login limits.
+
+Database-mutating tests used disposable PGlite or a new network-disabled Docker
+PostgreSQL container. The executable E2E guard rejected fake remote database URLs
+and unsafe paths before opening a connection. Production variables were absent;
+no real Supabase/PostgreSQL connection, credentials, media or business data were
+used. Each PostgreSQL container was removed. Docker image TLS/checksum validation
+and cloud network policy were preserved. No source/dependency changes were made
+in hosting-preview or design-studies; no new application dependencies/provider.
+
+Covered regressions include COD/cart/checkout, customers/sessions, role checks,
+pricing/stock/reservations/order state/tracking, media upload restrictions, R3A/B/C
+previews/copy/select/CMS preservation, keyboard access, reduced-motion and mobile
+image framing. Index tests verify an available indexed path, not production load
+performance. PostgreSQL checks exercise SQL/migrations/locking; the application
+pg.Pool driver path, hosted permissions/RLS and target production deployment remain
+pending independent validation/approval. Image re-encoding, full accessibility,
+performance, production security and all R4/R5/R6 work remain in scope.
+
+## R3F chronology and final integration (current)
+
+- [x] Newest-first composite keyset with ID tie-break and null dates last.
+- [x] Strict/versioned cursor preserves PostgreSQL microseconds; safe limits and
+  index-backed seek expression. Additive repeatable index migration 005.
+- [x] 52 unit/API tests, typecheck, lint, build and 6 gallery/library browser
+  cases passed in focused verification. Expanded gallery cases exercise the
+  complete product/media/CMS workflow, reduced motion and stale CMS rejection.
+- [x] E2E guard executed against fake remote URLs and unsafe directories: rejected
+  before connection. Safe sentinel/owned temporary directory succeeded.
+- [x] Isolated PostgreSQL 17.11 SQL checks passed via the optional reproducible
+  Docker script: fresh/repeat migrations, gallery/legacy data, chronological
+  keysets/byte metadata/index capability and two-session CMS lock semantics.
+  No production database was touched; the test container was removed.
+- [ ] Hosted database, application pg.Pool integration, target-version/permission
+  and production-scale/deployment validation remain separate production gates.
+
+Native PostgreSQL tools were absent, but a managed disposable Docker instance was
+available. Its successful SQL checks supersede earlier pending PostgreSQL notes
+for the tested migration/query/lock scope only. R4/R5/R6 requirements remain.
+
+## R3E CMS optimistic concurrency (current)
+
+- [x] Expected snapshot mandatory on every content-settings write; atomic JSONB
+  comparison under the existing row lock, HTTP 409 on stale saves, 400 if missing.
+- [x] Conflict preserves local drafts; confirmed reload/reconciliation replaces
+  stale content only on explicit approval. No automatic merge/overwrite.
+- [x] All known CMS callers updated; shipping contract unchanged. Added an
+  isolated E2E admin fixture to verify independent owner/admin sessions without
+  weakening login limits or using production credentials.
+- [x] 48 unit/API tests, typecheck, lint and build passed; focused CMS/image
+  browser run passed 4 cases; final reload guard rerun passed 2 cases.
+  The first typecheck caught an unannotated recursive test helper; corrected.
+
+R3E supersedes historical last-writer-wins limitations below. PostgreSQL
+transaction compatibility remains pending isolated PostgreSQL validation.
+
+## R3D durable galleries (current)
+
+- [x] Repeatable additive gallery column; primary images and existing data preserved.
+- [x] Eight ordered additional images, safe references, duplicate/primary exclusion,
+  translated bounded alt text, owner/admin edits and inventory omission safety.
+- [x] Explicit admin saves, media reuse, reorder/remove-reference controls,
+  reload persistence and localized customer thumbnail/zoom/error behavior.
+- [x] Focused checks: 47 unit/API tests, typecheck, lint, build and 4 gallery/R3A
+  desktop/mobile browser cases passed. The first typecheck/build caught the
+  productField helper's new array return type; it was corrected before the pass.
+- [ ] PostgreSQL and production migration validation: pending; no PostgreSQL
+  executable is installed. Tests ran only against disposable PGlite.
+
+Earlier R3B/R3C gallery deferrals below are historical and superseded by R3D.
+See R3D_GALLERY_PROPOSAL.md for implemented contracts and non-destructive rollback.
+
+## R3B + R3C consolidated audit
+
+Final integrated run on the implementation code: **all mandatory gates passed**.
+
+| Command | Actual result |
+| --- | --- |
+| `npm test` | 40 passed, 0 failed/skipped |
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `NEXT_TELEMETRY_DISABLED=1 npm run build` | Passed; Next.js 16.4.3 |
+| `CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e` | 32 passed, 0 failed/skipped; desktop Chromium and mobile Pixel 7; 58.2s |
+| `git diff --check e26ae5a5670b79c9b342b640998c35f4c5bd2f58 HEAD` | Passed |
+
+The consolidated audit passed on its first full run; focused runs previously
+caught and fixed query typing and test-selector issues described below. R3C also
+needed an explicit type narrowing for the existing shipping/content union.
+R3B's first focused browser run had 4 passes / 2 selector failures; the rerun
+passed all 6. R3C's first focused browser run had 2 wrapped-label selector
+timeouts; its rerun passed both. No failing assertions were disabled. The existing
+CMS regression assertion was scoped to its original success message because
+image previews now add their own live status regions.
+
+All database mutations used newly allocated temporary PGlite directories; browser
+servers reject production database URLs and delete their own disposable data on
+exit. No production credentials were present/required. The normal execution
+permission flow was used for cloud sandbox subprocess/local browser limitations;
+network policy, CA verification and permissions were not weakened.
+
+Coverage includes authorization, byte metadata/pagination, no-blob responses,
+copy/select/save/reload, delayed/broken previews, failed upload/reference safety,
+CMS full-record preservation and failure recovery, translated storefront images,
+keyboard/320/360/390px preview framing, reduced-motion CMS rendering, and existing
+cart, checkout, customer, order and inventory regressions. This is not a full
+WCAG/screen-reader, PostgreSQL, production load or image-processing audit.
+
+## R3C guided CMS image management
+
+- [x] Hero, mango collection and story image editors reuse saved-reference,
+  upload, library selection, loading/success/failure and preview controls.
+- [x] Full JSON content draft preserves unrelated and unknown keys. Explicit
+  unsaved state, save/retry and reload semantics; upload/select alone never save.
+- [x] Newly changed unsafe image references rejected on client and server;
+  unchanged legacy values remain compatible. Existing image paths remain
+  authoritative. Storefront uses shared conservative bilingual provenance.
+- [x] Focused tests: 40 unit/API tests and 2 desktop/mobile CMS cases passed,
+  plus typecheck, lint and production build. An initial wrapped-textarea label
+  selector timeout was corrected by selecting the textbox's accessible name.
+- [ ] Durable multi-image product galleries: **INCOMPLETE**. A schema/product
+  API extension requires approval; [R3D_GALLERY_PROPOSAL.md](R3D_GALLERY_PROPOSAL.md)
+  specifies the bounded additive design, precise files, tests and rollback.
+
+R3 is not entirely complete. Galleries, production image processing and remaining
+original requirements are not waived. R4 remains the complete premium Concept A
+experience; R5/R6 retain advanced commerce, integrations, automation, security,
+performance, PostgreSQL/concurrency, SEO, CI/CD, deployment and final README work.
+
+## R3B secure admin media library
+
+- [x] Owner/admin metadata listing with server-side role checks, bounded
+  primary-key keyset pagination, timestamps, decoded byte counts and existing URLs.
+- [x] Responsive inline library with thumbnails, copy/select actions, pagination,
+  retry/empty/loading/error feedback and focus return after selection.
+- [x] Product picker reuses existing media without re-upload or automatic save;
+  saved reference persists after reload. Existing upload/serving contracts remain.
+- [x] Focused verification: 36 unit/API tests, typecheck, lint and build passed;
+  6 desktop/mobile R3B and R3A browser cases passed. An initial missing query
+  result type and an alert selector collision with Next's route announcer were
+  corrected before the passing runs. No assertions were disabled.
+
+No schemas, migrations, dependencies, media deletions or production data changes.
+
+## R3A product image previews and provenance
+
+Implemented in the root application only:
+
+- Admin product editing previews the saved reference on open, manual public paths
+  and HTTPS URLs, locally selected PNG/JPEG/WebP files during upload, and the
+  returned media URL. Loading, decoded-image success and error states use live
+  status text; previewing or uploading alone does not save the product.
+- Failed uploads preserve the existing draft reference. Uploads retain the
+  2,000,000-byte limit and existing signature-checked API. Saving is blocked while
+  an upload is pending; stale results cannot update a closed/replaced editor.
+  Temporary object URLs are revoked. Remote previews are browser-only and send
+  no referrer; unsupported schemes, protocol-relative URLs and URL credentials
+  are rejected for preview without changing the saved API contract.
+- Product details and cards share conservative Bengali/English labels: known
+  local demo assets are “Demo image.”, existing `/api/media/<id>` references are
+  “Uploaded image.”, and other references are “Content image.” These are
+  presentation hints, not assertions of authentic merchandise photography.
+- Focused tests cover actual image decoding, delayed loading, missing/invalid
+  references, local file preview, invalid MIME/size/signature rejection, failed
+  upload preservation, unsaved edits, successful upload, manual-reference saves,
+  reopen/reload persistence, keyboard access, and 320/360/390px preview framing.
+  Labels are exercised in Bengali and English on desktop and mobile.
+
+R3A validation: `npm test` passed 31 individual tests; typecheck, lint,
+production build and `git diff --check` passed. The final isolated Playwright
+run passed all 26 tests. An earlier run passed 24 and failed two wishlist
+selectors because the new fixture reused a seeded Bengali name; unique fixture
+names fixed that collision without weakening existing assertions. The initial
+build also caught and was rerun successfully after correcting client-directive
+ordering. Build, Node tests and browsers used the supported execution permission
+flow because the sandbox affects subprocess output and local networking.
+
+No database/schema, API, dependency, authentication, commerce, CMS setting,
+`hosting-preview/`, or `design-studies/` changes. Galleries and CMS image pickers
+remain deferred. Existing admin UI stays English; customer labels are bilingual.
+
 ## R2 architecture modernization
 
 - [x] R2A shared presentation types and pure formatting helpers extracted with backward-compatible exports.

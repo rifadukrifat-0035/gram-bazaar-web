@@ -24,13 +24,14 @@ async function main() {
     for (const [email, role] of [
       ["e2e-inventory@example.test", "inventory"],
       ["e2e-orders@example.test", "orders"],
+      ["e2e-admin@example.test", "admin"],
     ]) {
       await query(
         "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5) ON CONFLICT(email) DO UPDATE SET password=EXCLUDED.password,role=EXCLUDED.role",
         [
           randomUUID(),
           email,
-          role === "inventory" ? "Inventory Test Staff" : "Orders Test Staff",
+          role === "inventory" ? "Inventory Test Staff" : role === "admin" ? "Admin Test Staff" : "Orders Test Staff",
           passwordHash(process.env.E2E_STAFF_PASSWORD),
           role,
         ],

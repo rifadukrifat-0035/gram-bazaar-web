@@ -2068,3 +2068,39 @@ td small {
 }
 
 .buy-now{margin-top:10px}.bag-weight{display:block;width:85px;min-height:30px;font-size:11px;padding:3px 7px}
+
+/* R3A: stable, uncropped image feedback inside the existing admin grid. */
+.product-image-editor { min-width: 0; }
+.product-image-preview { margin-block: var(--space-4); }
+.product-image-preview img {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  height: 14rem;
+  object-fit: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--cream);
+}
+
+.media-library { border-top: 1px solid var(--color-border); margin-block: var(--space-4); padding-block: var(--space-4); min-width: 0; }
+.media-library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-4); }
+.media-library-item { padding: var(--space-3); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); min-width: 0; overflow-wrap: anywhere; }
+.media-library-item img { width: 100%; height: 9rem; object-fit: contain; background: var(--color-product-ground); }
+.media-library-item button { display: block; width: 100%; margin-top: var(--space-2); min-height: 44px; }
+.media-library nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-4); }
+.media-library nav button { min-height: 44px; }
+
+.cms-images { display: grid; gap: var(--space-6); margin-block: var(--space-6); }
+.cms-image-field { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+
+.product-gallery { min-width: 0; }
+.gallery-thumbnails { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.gallery-thumbnails button { width: 64px; height: 64px; padding: var(--space-1); border: 2px solid var(--color-border); }
+.gallery-thumbnails button[aria-pressed="true"] { border-color: var(--color-brand); }
+.gallery-thumbnails img { width: 100%; height: 100%; object-fit: contain; }
+.gallery-editor { min-width: 0; margin-block: var(--space-6); }
+.gallery-editor-item { min-width: 0; border: 1px solid var(--color-border); padding: var(--space-4); margin-block: var(--space-4); }
+.gallery-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.gallery-actions button { min-height: 44px; }
+.cms-content-fields { border: 0; padding: 0; margin: 0; min-width: 0; }

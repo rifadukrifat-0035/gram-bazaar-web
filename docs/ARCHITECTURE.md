@@ -12,6 +12,11 @@ Next.js App Router + React + TypeScript. CSS uses a compact custom component sys
 - `lib/format.ts`: pure presentation formatting helpers; `components/client.ts` re-exports `money()` for compatibility.
 - `components/Product.tsx`, `components/Checkout.tsx`, `components/Tracking.tsx`, `components/Account.tsx`: focused storefront workflows.
 - `components/Admin.tsx`: authenticated business workspace orchestration, data loading and mutation state.
+- `components/admin/ContentSettingsForm.tsx`: full-record CMS draft and explicit saves; three guided image fields reuse ProductImageEditor/MediaLibrary with stable upload callbacks.
+- `lib/content-images.ts`: known CMS image fields and changed-reference validation shared by client and settings API.
+- `components/admin/MediaLibrary.tsx`: reusable owner/admin inline media picker with bounded pagination; selection never persists product data.
+- `components/admin/ProductImageEditor.tsx`: draft reference, upload, actual preview and optional media reuse; Admin owns product saves.
+- `lib/media-list.ts`: primary-key keyset metadata listing without blob transfer or schema changes; API handler enforces owner/admin access.
 - `components/admin/AdminLogin.tsx`: staff login presentation and login request boundary.
 - `components/admin/AdminSidebar.tsx`: role-scoped navigation and logout presentation.
 - `components/admin/OverviewSection.tsx`: dashboard overview presentation.
@@ -73,3 +78,31 @@ This is a basic custom authentication implementation, not a replacement for a re
 Amounts are integer poisha. Revenue counts product subtotals of delivered orders. Pending COD excludes cancelled/returned/refunded orders. Settled COD is the total of orders with settlement recorded. Product margin is delivered product revenue minus snapshotted cost; it excludes delivery cost, overhead and taxes. It is explicitly not audited profit. Reporting timestamps use Asia/Dhaka; storage uses timezone-aware PostgreSQL timestamps.
 
 Analytics counts events after opt-in. Sessions are per browser tab, not verified people; daily distinct sessions summed are not a deduplicated 30-day visitor total. No active-user claim is made. Full source/device/cohort reporting remains future work.
+
+## R3 gallery boundary
+
+`migrations/004_product_gallery.sql` adds an ordered JSONB gallery while retaining
+`products.image`. `lib/gallery.ts` owns bounded safe entries/duplicate validation.
+`ProductGalleryEditor` owns draft presentation; Admin owns explicit saves and
+omits protected gallery data from inventory writes. The product handler validates
+permissions and persists effective galleries atomically. Public catalogue adds
+gallery entries; `ProductGallery` owns localized selection/preview/zoom state.
+Cards and commerce retain the primary image. See R3D_GALLERY_PROPOSAL.md.
+
+## CMS conflict boundary
+
+Content writes require expectedContent and compare semantic JSONB snapshots under
+a row lock before validation/write. ContentConflictError maps to 409; ApiError
+preserves HTTP status for the CMS form. The form owns draft/saved snapshots and
+explicit discard/reload reconciliation. There is no unguarded legacy content
+writer; shipping settings are unchanged. Test-only admin provisioning is gated
+by E2E_ISOLATED and never runs for ordinary setup.
+
+## Chronological media cursor
+
+lib/media-cursor.ts validates a versioned timestamp+ID token. lib/media-list.ts
+uses UTC microsecond text for the cursor and matching tuple order/seeks backed
+by migration 005's expression index; NULL legacy dates sort last. Client code
+treats tokens as opaque and keeps page history. No blobs are listed. Optional
+scripts/verify-r3-postgres.mjs owns only a fresh network-disabled PostgreSQL
+container and validates migrations/SQL independently of production or pg.Pool.

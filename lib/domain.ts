@@ -1,3 +1,4 @@
+import { gallerySchema } from "./gallery";
 import { z } from "zod";
 export const phone = z
   .string()
@@ -99,4 +100,5 @@ export const productSchema = z.object({
     .regex(/^(\/[^\/]|https:\/\/)/)
     .max(1000),
   featured: z.boolean(),
+  gallery: gallerySchema.optional(),
 });

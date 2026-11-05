@@ -7,6 +7,10 @@ import {
 import { api, money } from "./client";
 import { Timeline } from "./Timeline";
 import { OverviewSection } from "./admin/OverviewSection";
+import ProductGalleryEditor from "./admin/ProductGalleryEditor";
+import { galleryError } from "@/lib/gallery";
+import ContentSettingsForm from "./admin/ContentSettingsForm";
+import ProductImageEditor from "./admin/ProductImageEditor";
 import AdminLogin from "./admin/AdminLogin";
 import AdminSidebar from "./admin/AdminSidebar";
 import { transitions } from "@/lib/domain";
@@ -30,6 +34,7 @@ import {
   sumOrders,
 } from "./admin-data";
 export default function Admin() {
+  const [imageUploading, setImageUploading] = useState(false);
   const [notes, setNotes] = useState<CustomerNote[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [now] = useState(() => Date.now());
@@ -479,6 +484,11 @@ export default function Admin() {
                   className="panel"
                   onSubmit={async (e) => {
                     e.preventDefault();
+                    if (imageUploading) return;
+                    if (owner) {
+                      const invalidGallery = galleryError(editing.gallery ?? [], editing.image);
+                      if (invalidGallery) { setError(invalidGallery); return; }
+                    }
                     const f: any = Object.fromEntries(
                       new FormData(e.currentTarget),
                     );
@@ -492,6 +502,7 @@ export default function Admin() {
                       weights: f.weights.split(",").map(Number),
                       featured: f.featured === "on",
                     };
+                    if (!owner) delete v.gallery;
                     if (await save("admin/product", v)) setEditing(null);
                   }}
                 >
@@ -572,52 +583,13 @@ export default function Admin() {
                         required
                       />
                     </label>
-                    <label>
-                      Image path or HTTPS URL
-                      <input
-                        name="image"
-                        value={editing.image}
-                        onChange={(e) =>
-                          setEditing({ ...editing, image: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
-                    <label>
-                      Upload product photograph (PNG/JPEG/WebP, max 2 MB)
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          if (file.size > 2000000) {
-                            setError("Maximum upload size is 2 MB");
-                            return;
-                          }
-                          try {
-                            const encoded = await new Promise<string>(
-                              (resolve, reject) => {
-                                const reader = new FileReader();
-                                reader.onload = () =>
-                                  resolve(String(reader.result).split(",")[1]);
-                                reader.onerror = reject;
-                                reader.readAsDataURL(file);
-                              },
-                            );
-                            const r = await api("admin/media", {
-                              data: encoded,
-                            });
-                            setEditing({ ...editing, image: r.url });
-                            setSuccess(
-                              "Photo uploaded. Save the product to apply it.",
-                            );
-                          } catch (e: any) {
-                            setError(e.message);
-                          }
-                        }}
-                      />
-                    </label>
+                    <ProductImageEditor
+                      canBrowse={owner}
+                      key={editing.id}
+                      value={editing.image}
+                      onChange={(image) => setEditing((current) => current ? { ...current, image } : current)}
+                      onBusyChange={setImageUploading}
+                    />
                     <label className="check">
                       <input
                         type="checkbox"
@@ -627,7 +599,9 @@ export default function Admin() {
                       Featured product
                     </label>
                   </div>
-                  <button className="button">Save product</button>
+                  {owner && <ProductGalleryEditor value={editing.gallery ?? []} primary={editing.image}
+                    onChange={(gallery) => setEditing((current) => current ? { ...current, gallery } : current)} />}
+                  <button className="button" disabled={imageUploading}>Save product</button>
                   <p className="subtle">
                     Prices use integer poisha; bulk inventory uses integer
                     grams. Image uploads are limited to PNG, JPEG and WebP, up
@@ -959,27 +933,11 @@ export default function Admin() {
                 </div>
                 <button className="button">Save delivery settings</button>
               </form>
-              <form
-                className="panel"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  await save("admin/settings", {
-                    key: "content",
-                    value: Object.fromEntries(new FormData(e.currentTarget)),
-                  });
-                }}
-              >
-                <h2>Storefront content & translations</h2>
-                <div className="form-grid">
-                  {Object.entries(catalog.content).map(([k, v]: any) => (
-                    <label key={k}>
-                      {k.replaceAll("_", " ")}
-                      <textarea name={k} defaultValue={v} />
-                    </label>
-                  ))}
-                </div>
-                <button className="button">Save website content</button>
-              </form>
+              <ContentSettingsForm initialContent={catalog.content}
+                onSave={async (value, expectedContent) => {
+                  await api("admin/settings", { key: "content", value, expectedContent });
+                  setError(""); setSuccess("Saved successfully"); await load();
+                }} />
               <div className="panel">
                 <h2>Integrations</h2>
                 <p>

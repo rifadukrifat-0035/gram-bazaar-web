@@ -349,7 +349,7 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await expect(page.getByText("Daily traffic")).toBeVisible();
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Save website content" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved successfully");
+  await expect(page.getByRole("status").filter({ hasText: /^Saved successfully$/ })).toBeVisible();
 
   await page.request.post("/api/auth/logout", {
     headers: { Origin: "http://127.0.0.1:4173" },

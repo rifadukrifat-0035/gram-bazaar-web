@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Minus, Plus, Package, ShoppingBag, ShieldCheck, Truck } from "lucide-react";
+import ProductGallery from "./ProductGallery";
 import { money } from "./client";
 import type { Product as ProductData, Href, Translator } from "./storefront-types";
 
@@ -18,8 +19,7 @@ interface ProductProps {
 export default function Product({ p, add, t, lang, href }: ProductProps) {
   const router=useRouter();
   const [weight, setWeight] = useState(0),
-    [q, setQ] = useState(1),
-    [zoom, setZoom] = useState(false);
+    [q, setQ] = useState(1);
   if (!p)
     return (
       <div className="empty">{t("পণ্য পাওয়া যায়নি", "Product not found")}</div>
@@ -27,25 +27,7 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
   const w = weight || p.weights[0];
   return (
     <section className="section product-detail">
-      <div>
-        <button
-          className="zoom-image"
-          onClick={() => setZoom(!zoom)}
-          aria-label="Zoom product image"
-        >
-          <img
-            style={{ transform: zoom ? "scale(1.35)" : "" }}
-            src={p.image}
-            alt={p[lang]}
-          />
-        </button>
-        <small>
-          {t(
-            "এটি নমুনা চিত্র, প্রকৃত পণ্যের ছবি নয়।",
-            "Demo image. Actual merchandise may differ.",
-          )}
-        </small>
-      </div>
+      <ProductGallery key={p.id} primary={p.image} gallery={p.gallery} name={p[lang]} lang={lang} />
       <div>
         <p className="eyebrow">GRAM BAZAAR / {p.category}</p>
         <h1>{p[lang]}</h1>

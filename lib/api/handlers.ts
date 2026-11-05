@@ -1,3 +1,6 @@
+import { galleryError } from "@/lib/gallery";
+import { ContentConflictError, invalidChangedContentImage } from "@/lib/content-images";
+import { listMedia } from "@/lib/media-list";
 import { trafficSummary } from "@/lib/metrics";
 import { getCatalog } from "@/lib/catalog";
 import { randomUUID, randomBytes } from "node:crypto";
@@ -345,6 +348,10 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       });
       return json({ ok: true });
     }
+    if (route === "admin/media" && !mut) {
+      await requireRole(req, ["owner", "admin"]);
+      return json(await listMedia(parsed.url));
+    }
     if (route === "admin/media" && mut) {
       await requireRole(req, ["owner", "admin"]);
       const v = z.object({ data: z.string().max(2800000) }).parse(b);
@@ -383,6 +390,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       );
     if (route === "admin/product" && mut) {
       await requireRole(req, ["owner", "admin", "inventory"]);
+      if (u.role === "inventory" && Object.hasOwn(b, "gallery")) throw new Error("Forbidden");
       const v = productSchema.parse(b);
       await transaction(async (db) => {
         const old = (
@@ -397,8 +405,11 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           (!old || v.price !== old.price || v.cost !== old.cost)
         )
           throw new Error("Forbidden");
+        const gallery = v.gallery ?? old?.gallery ?? [];
+        const invalidGallery = galleryError(gallery, v.image);
+        if (invalidGallery) throw new Error(invalidGallery);
         await db.query(
-          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15",
+          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16",
           [
             v.id,
             v.sku,
@@ -415,6 +426,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             JSON.stringify(v.weights),
             v.image,
             v.featured,
+            JSON.stringify(gallery),
           ],
         );
         await db.query(
@@ -463,7 +475,17 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
               })
               .parse(b.value)
           : z.record(z.string().max(50), z.string().max(5000)).parse(b.value);
+      const expectedContent = key === "content"
+        ? z.record(z.string().max(50), z.string().max(5000)).parse(b.expectedContent)
+        : undefined;
       await transaction(async (db) => {
+        if (key === "content") {
+          const row = (await db.query("SELECT value, value=$1::jsonb AS matches FROM settings WHERE key='content' FOR UPDATE", [JSON.stringify(expectedContent)])).rows[0];
+          if (!row?.matches) throw new ContentConflictError();
+          const previous = row.value;
+          if (invalidChangedContentImage(value as Record<string, string>, previous))
+            throw new Error("Changed image fields require a valid public path or HTTPS URL");
+        }
         await db.query("UPDATE settings SET value=$1 WHERE key=$2", [
           JSON.stringify(value),
           key,
