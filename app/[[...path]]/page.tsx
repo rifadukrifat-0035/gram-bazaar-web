@@ -1,5 +1,6 @@
 import Storefront from "@/components/Storefront";
 import { getCatalog } from "@/lib/catalog";
+import { ensureRuntimeConfig } from "@/lib/config";
 import { notFound, redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: any) {
@@ -34,6 +35,7 @@ export async function generateMetadata({ params }: any) {
   };
 }
 export default async function Page({ params }: any) {
+  ensureRuntimeConfig();
   const { path = [] } = await params;
   if (!path.length) redirect("/bn");
   if (path[0] === "admin") {

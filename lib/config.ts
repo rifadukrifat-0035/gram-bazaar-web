@@ -25,13 +25,31 @@ export class ConfigurationError extends Error {
   }
 }
 
-function normalizeOrigin(value: string): string {
+let runtimeValidated = false;
+
+export function resetRuntimeConfigCache(): void {
+  runtimeValidated = false;
+}
+
+export function normalizeOrigin(value: string): string | null {
+  if (!value || typeof value !== "string") return null;
   const trimmed = value.trim();
+  // Reject origins with control characters, spaces, or dangerous characters
+  if (/[\s\u0000-\u001f\u007f\\<>"'`]/.test(trimmed)) {
+    return null;
+  }
   try {
     const url = new URL(trimmed);
+    if (!["http:", "https:"].includes(url.protocol)) {
+      return null;
+    }
+    // Origin must not contain username, password, path, or query
+    if (url.username || url.password || (url.pathname !== "/" && url.pathname !== "")) {
+      return null;
+    }
     return url.origin;
   } catch {
-    return trimmed.replace(/\/+$/, "");
+    return null;
   }
 }
 
@@ -61,11 +79,13 @@ export function getConfiguredOrigins(env: EnvLike = process.env): Set<string> {
         }
         continue;
       }
-      try {
-        const u = new URL(part);
-        origins.add(u.origin);
-      } catch {
-        origins.add(part.replace(/\/+$/, ""));
+      const norm = normalizeOrigin(part);
+      if (norm) {
+        origins.add(norm);
+      } else {
+        if (env.NODE_ENV === "production") {
+          throw new ConfigurationError(`Invalid origin configured: ${part}`);
+        }
       }
     }
   }
@@ -76,44 +96,47 @@ export function getConfiguredOrigins(env: EnvLike = process.env): Set<string> {
 export function validateProductionConfig(env: EnvLike = process.env): void {
   if (env.NODE_ENV !== "production") return;
 
-  // Site URL validation
+  // If E2E isolated test harness is active, test isolation rules govern
+  if (env.E2E_ISOLATED === "true") return;
+
+  // Site URL validation in production: must be configured and valid bare HTTPS origin
+  if (!env.SITE_URL && env.ALLOW_LOCAL_DB !== "true") {
+    throw new ConfigurationError("SITE_URL is required in production");
+  }
+
   if (env.SITE_URL) {
-    try {
-      const url = new URL(env.SITE_URL);
-      if (url.protocol !== "https:") {
-        throw new ConfigurationError(
-          `SITE_URL must use HTTPS in production: received ${env.SITE_URL}`,
-        );
-      }
-      if (url.origin !== env.SITE_URL.replace(/\/+$/, "")) {
-        throw new ConfigurationError(
-          `SITE_URL must be a bare origin without path or trailing query: received ${env.SITE_URL}`,
-        );
-      }
-    } catch (e) {
-      if (e instanceof ConfigurationError) throw e;
+    const norm = normalizeOrigin(env.SITE_URL);
+    if (!norm) {
       throw new ConfigurationError(`Invalid SITE_URL: ${env.SITE_URL}`);
+    }
+    if (!norm.startsWith("https://")) {
+      throw new ConfigurationError(
+        `SITE_URL must use HTTPS in production: received ${env.SITE_URL}`,
+      );
+    }
+    if (norm !== env.SITE_URL.replace(/\/+$/, "")) {
+      throw new ConfigurationError(
+        `SITE_URL must be a bare origin without path or trailing query: received ${env.SITE_URL}`,
+      );
     }
   }
 
-  // Allowed origins validation
+  // Allowed origins validation in production
   if (env.ALLOWED_ORIGINS) {
     const parts = env.ALLOWED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean);
     for (const part of parts) {
       if (part === "*") {
         throw new ConfigurationError("Wildcard origin is strictly prohibited in production");
       }
-      try {
-        const url = new URL(part);
-        // Only allow http if it's explicitly localhost for local test environments
-        if (url.protocol !== "https:" && !isLocalOrigin(part)) {
-          throw new ConfigurationError(
-            `Insecure HTTP origin not allowed in production: ${part}`,
-          );
-        }
-      } catch (e) {
-        if (e instanceof ConfigurationError) throw e;
+      const norm = normalizeOrigin(part);
+      if (!norm) {
         throw new ConfigurationError(`Invalid origin in ALLOWED_ORIGINS: ${part}`);
+      }
+      // In production, only allow http if it's explicitly localhost for local test environments
+      if (!norm.startsWith("https:") && !isLocalOrigin(norm)) {
+        throw new ConfigurationError(
+          `Insecure HTTP origin not allowed in production: ${part}`,
+        );
       }
     }
   }
@@ -125,20 +148,15 @@ export function validateProductionConfig(env: EnvLike = process.env): void {
         "DATABASE_URL is required in production (or set ALLOW_LOCAL_DB=true only for isolated preview/build verification)",
       );
     }
-    try {
-      const url = new URL(env.DATABASE_URL);
-      if (!["postgresql:", "postgres:"].includes(url.protocol)) {
-        throw new ConfigurationError(
-          `DATABASE_URL must be a PostgreSQL connection URL: received protocol ${url.protocol}`,
-        );
-      }
-      if (!url.hostname) {
-        throw new ConfigurationError("DATABASE_URL must specify a database host");
-      }
-    } catch (e) {
-      if (e instanceof ConfigurationError) throw e;
-      throw new ConfigurationError(`Invalid DATABASE_URL connection string`);
-    }
+    validateDatabaseUrl(env.DATABASE_URL);
+  }
+}
+
+export function ensureRuntimeConfig(env: EnvLike = process.env): void {
+  if (runtimeValidated && env === process.env) return;
+  validateProductionConfig(env);
+  if (env === process.env) {
+    runtimeValidated = true;
   }
 }
 
@@ -186,16 +204,18 @@ export function isAllowedMutationOrigin(
   requestOrigin: string,
   env: EnvLike = process.env,
 ): boolean {
-  const allowed = getConfiguredOrigins(env);
-  const normalized = normalizeOrigin(origin);
+  const normOrigin = normalizeOrigin(origin);
+  if (!normOrigin) return false;
 
-  if (allowed.has(normalized) || allowed.has(origin)) {
+  const allowed = getConfiguredOrigins(env);
+  if (allowed.has(normOrigin)) {
     return true;
   }
 
+  // Local development / non-production: allow localhost origin only if requestOrigin is also local
   if (
     env.NODE_ENV !== "production" &&
-    isLocalOrigin(origin) &&
+    isLocalOrigin(normOrigin) &&
     isLocalOrigin(requestOrigin)
   ) {
     return true;

@@ -1,34 +1,35 @@
 import type { NextConfig } from "next";
 
-const isProd = process.env.NODE_ENV === "production";
-
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  // Restrictive script-src omitting 'unsafe-eval'; Zod configured with jitless: true
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "media-src 'self' data: blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "block-all-mixed-content",
-  ...(isProd ? ["upgrade-insecure-requests"] : []),
-]
-  .filter(Boolean)
-  .join("; ");
+function getContentSecurityPolicy(isProd: boolean): string {
+  return [
+    "default-src 'self'",
+    // Restrictive script-src omitting 'unsafe-eval'; Zod configured with jitless: true
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "media-src 'self' data: blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "block-all-mixed-content",
+    ...(isProd ? ["upgrade-insecure-requests"] : []),
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
 
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   async headers() {
+    const isProd = process.env.NODE_ENV === "production";
     return [
       {
         source: "/(.*)",
         headers: [
-          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          { key: "Content-Security-Policy", value: getContentSecurityPolicy(isProd) },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
@@ -44,7 +45,7 @@ const config: NextConfig = {
             ? [
                 {
                   key: "Strict-Transport-Security",
-                  value: "max-age=63072000; includeSubDomains; preload",
+                  value: "max-age=31536000; includeSubDomains",
                 },
               ]
             : []),

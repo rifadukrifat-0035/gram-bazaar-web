@@ -2,7 +2,10 @@ import { ShipmentConflictError } from "@/lib/shipments";
 import { ShippingConflictError } from "@/lib/shipping-rules";
 import { CartConflictError } from "@/lib/cart";
 import { ContentConflictError } from "@/lib/content-images";
-import { isAllowedMutationOrigin as configIsAllowedOrigin } from "@/lib/config";
+import {
+  isAllowedMutationOrigin as configIsAllowedOrigin,
+  ConfigurationError,
+} from "@/lib/config";
 import { NextResponse } from "next/server";
 import { z } from "@/lib/zod-config";
 
@@ -25,6 +28,13 @@ export class ApiError extends Error {
     this.status = status;
     this.isSafe = isSafe;
     this.code = code;
+  }
+}
+
+export class SafeDomainError extends ApiError {
+  constructor(message: string, status = 400) {
+    super(message, status, true, "SAFE_DOMAIN_ERROR");
+    this.name = "SafeDomainError";
   }
 }
 
@@ -178,6 +188,73 @@ export async function parseApiRequest(
   return { path, route, mut, body, url };
 }
 
+export const KNOWN_SAFE_CLIENT_MESSAGES = new Set([
+  // Auth
+  "Forbidden",
+  "Too many requests",
+  "Invalid email or password",
+  "Unable to register with these details",
+  // Cart
+  "Order not found",
+  "A bag can contain at most 30 packages",
+  // Orders & Checkout
+  "Submission key already used",
+  "Unsupported pickup hub",
+  "Insufficient stock or product unavailable",
+  "Invalid weight",
+  "Order exceeds supported money limits",
+  "Price changed; refresh the order summary",
+  "Invalid order transition",
+  "Invalid payment transition",
+  "Submit one order action at a time",
+  "Unsupported price precision",
+  // Shipping & Delivery
+  "Delivery method unavailable",
+  "Destination is not supported by the configured delivery zones",
+  "Package exceeds the delivery zone weight limit",
+  "Delivery quote exceeds supported money limits",
+  "A product does not support this delivery method",
+  "A product does not support this destination",
+  "A product exceeds its delivery weight limit",
+  // Shipments & Couriers
+  "Courier is incompatible with an ordered product",
+  "Record the matching order transition before the shipment status",
+  "Dispatch time cannot be in the future",
+  "Courier tracking provider is not configured.",
+  "Online payments are disabled. COD is available.",
+  // Inventory
+  "Product not found",
+  "Adjustment key already used",
+  "Returned stock requires an order reference",
+  "The order must be returned before quarantining received stock",
+  "Returned quantity exceeds the order snapshot",
+  "Adjustment would consume reserved stock or exceed the inventory balance",
+  "Stock cannot be below reserved quantity",
+  "Explain the stock change with a reason of at least eight characters",
+  // Gallery & Media
+  "Request too large",
+  "Maximum upload size is 2 MB",
+  "Upload PNG, JPEG or WebP only",
+  "Invalid media cursor",
+  "Invalid page cursor or changed filters",
+  "Gallery must not repeat the primary image",
+  "Changed image fields require a valid public path or HTTPS URL",
+  "At most 6 gallery images are supported",
+  "Duplicate image in gallery",
+  "Bengali caption must be at most 120 characters",
+  "English caption must be at most 120 characters",
+  "Image must be a valid public path or HTTPS URL",
+  // Reporting & Notifications
+  "Start date must be on or before end date",
+  "Report exceeds supported exact numeric range",
+  "Export exceeds 1000 orders; narrow the date or status filters",
+  "External notification delivery is disabled; nothing was queued.",
+  // Request & Input Validation
+  "Invalid content type",
+  "Invalid JSON body",
+  "Not found",
+]);
+
 function isDatabaseConflict(msg: string, code?: string): boolean {
   return code === "23505" || /duplicate key|conflict|violates unique constraint/i.test(msg);
 }
@@ -225,20 +302,22 @@ export function errorResponse(error: unknown) {
     return json({ error: "Invalid fields / তথ্য সঠিকভাবে পূরণ করুন" }, 400);
   }
 
-  // Database unique conflicts
+  // Configuration errors (HTTP 500 without leaking details)
+  if (e instanceof ConfigurationError) {
+    return json({ error: "Server configuration or data conflict" }, 500);
+  }
+
+  // Database unique conflicts (HTTP 409)
   if (isDatabaseConflict(msg, e?.code)) {
     return json({ error: "Server configuration or data conflict" }, 409);
   }
 
-  // Database internal / syntax / connection errors: do NOT leak schema or query details
+  // Database internal / syntax / connection errors: do NOT leak schema or query details (HTTP 500)
   if (isInternalDatabaseError(msg, e)) {
-    return json(
-      { error: "Server configuration or data conflict" },
-      500,
-    );
+    return json({ error: "Server configuration or data conflict" }, 500);
   }
 
-  // Unhandled runtime exceptions (TypeError, etc.): sanitize completely
+  // Unhandled runtime exceptions (TypeError, etc.): sanitize completely (HTTP 500)
   if (isRuntimeError(e)) {
     return json(
       { error: "Internal server error / সার্ভারে অভ্যন্তরীণ ত্রুটি হয়েছে" },
@@ -263,6 +342,14 @@ export function errorResponse(error: unknown) {
     return json({ error: msg }, 404);
   }
 
-  // Explicit domain/business validation errors thrown by application code
-  return json({ error: msg }, 400);
+  // Explicit domain/business validation errors from the safe allowlist (HTTP 400)
+  if (KNOWN_SAFE_CLIENT_MESSAGES.has(msg)) {
+    return json({ error: msg }, 400);
+  }
+
+  // All other unrecognized exceptions: FAIL CLOSED with sanitized 500. NEVER leak msg.
+  return json(
+    { error: "Internal server error / সার্ভারে অভ্যন্তরীণ ত্রুটি হয়েছে" },
+    500,
+  );
 }

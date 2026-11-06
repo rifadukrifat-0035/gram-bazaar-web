@@ -329,3 +329,100 @@ test("Zod runs in jitless mode and never attempts new Function() or eval under r
     globalThis.Function = origFunction;
   }
 });
+
+// --- R6A Remediation: Runtime Enforcement, Adversarial Errors & Origin Hardening ---
+
+test("runtime boundary rejects invalid production configuration at API request entry", async () => {
+  const { GET } = await import("../app/api/[...path]/route");
+  const { resetRuntimeConfigCache } = await import("../lib/config");
+
+  const prevEnv = { ...process.env };
+  try {
+    resetRuntimeConfigCache();
+    Reflect.set(process.env, "NODE_ENV", "production");
+    delete process.env.SITE_URL;
+    delete process.env.ALLOW_LOCAL_DB;
+    process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/gram";
+
+    const req = new Request("http://localhost/api/catalog", { method: "GET" });
+    const res = await GET(req, { params: Promise.resolve({ path: ["catalog"] }) });
+
+    // Must fail closed with HTTP 500 without leaking configuration details
+    assert.equal(res.status, 500);
+    const body = await res.json();
+    assert.equal(body.error, "Server configuration or data conflict");
+  } finally {
+    process.env = prevEnv;
+    resetRuntimeConfigCache();
+  }
+});
+
+test("adversarial unhandled exceptions are completely sanitized and never leak raw error message", async () => {
+  class CustomAdversarialError extends Error {
+    constructor(msg: string) {
+      super(msg);
+      this.name = "CustomAdversarialError";
+    }
+  }
+
+  const adversarialErrors = [
+    new Error("Payment gateway failure: token=sk_live_998877665544332211"),
+    new Error("Redis connection timed out at 192.168.1.100:6379"),
+    new Error("Internal microservice DNS resolution failed for billing.internal.local"),
+    new Error("JWT signature verification failed: secret=supersecretkey"),
+    new Error("File /var/www/gram-bazaar/.env not found"),
+    new CustomAdversarialError("Custom error with sensitive state"),
+  ];
+
+  for (const err of adversarialErrors) {
+    const res = errorResponse(err);
+    assert.equal(res.status, 500);
+    const body = await res.json();
+    assert.equal(body.error, "Internal server error / সার্ভারে অভ্যন্তরীণ ত্রুটি হয়েছে");
+    // Verify zero sensitive data is leaked
+    assert.doesNotMatch(body.error, /sk_live|192\.168|billing\.internal|supersecret|var\/www|sensitive/);
+  }
+});
+
+test("origin validator rejects malformed, userinfo, and malicious scheme origins", () => {
+  const maliciousOrigins = [
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "https://attacker.example/path",
+    "https://user:password@attacker.example",
+    "https://attacker.example?param=1",
+    "https://attacker.example#hash",
+    "http://insecure.example\r\nHeader-Injection: 1",
+    "   ",
+    "",
+    "null",
+  ];
+
+  for (const origin of maliciousOrigins) {
+    const allowed = isAllowedMutationOrigin(origin, "https://shop.example", {
+      NODE_ENV: "production",
+      SITE_URL: "https://shop.example",
+    });
+    assert.equal(allowed, false, `Origin "${origin}" must be strictly rejected`);
+  }
+});
+
+test("HSTS configuration enforces max-age and subdomains while omitting irreversible preload", async () => {
+  const prevEnv = process.env.NODE_ENV;
+  Reflect.set(process.env, "NODE_ENV", "production");
+  try {
+    const headersList = await nextConfig.headers!();
+    const rootHeaders = headersList.find((h: any) => h.source === "/(.*)")?.headers;
+    const hsts = rootHeaders?.find((h: any) => h.key === "Strict-Transport-Security");
+
+    assert.ok(hsts, "Strict-Transport-Security must be configured in production");
+    assert.ok(hsts.value.includes("max-age=31536000"));
+    assert.ok(hsts.value.includes("includeSubDomains"));
+    // Preload should be omitted before irreversible merchant domain authorization
+    assert.ok(!hsts.value.includes("preload"), "Preload should be omitted until authorized");
+  } finally {
+    if (prevEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+    else Reflect.set(process.env, "NODE_ENV", prevEnv);
+  }
+});
+

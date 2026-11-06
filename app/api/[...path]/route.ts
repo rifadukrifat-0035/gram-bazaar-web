@@ -1,5 +1,6 @@
 import { dispatchApiRequest } from "@/lib/api/handlers";
 import { errorResponse, parseApiRequest } from "@/lib/api/request";
+import { ensureRuntimeConfig } from "@/lib/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,6 +9,7 @@ type RouteContext = { params: Promise<{ path: string[] }> };
 
 async function handler(req: Request, { params }: RouteContext) {
   try {
+    ensureRuntimeConfig();
     const parsed = await parseApiRequest(req, params);
     return await dispatchApiRequest(req, parsed);
   } catch (error) {
