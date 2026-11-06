@@ -55,13 +55,22 @@ export async function transaction<T>(fn: (db: DB) => Promise<T>): Promise<T> {
     c.release();
   }
 }
+// Shared transaction-scoped advisory lock coordinates concurrent PostgreSQL
+// migrators; never use this SQL on embedded PGlite test transactions.
+const MIGRATION_LOCK_ID = "73429160502026";
 export async function initialize() {
   const db = await database();
-  // Ledger creation is additive. Existing installations are safely backfilled
-  // through the repository's historically repeatable SQL migrations.
-  await db.query(
-    "CREATE TABLE IF NOT EXISTS schema_migrations (filename text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())",
-  );
+  const isPostgres = !(db instanceof PGlite);
+  // Lock schema creation too: two cold migration workers must not race while
+  // bootstrapping the checksum ledger. No persistent external lock is required.
+  await transaction(async (tx) => {
+    if (isPostgres) {
+      await tx.query("SELECT pg_advisory_xact_lock($1::bigint)", [MIGRATION_LOCK_ID]);
+    }
+    await tx.query(
+      "CREATE TABLE IF NOT EXISTS schema_migrations (filename text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())",
+    );
+  });
   const directory = path.join(process.cwd(), "migrations");
   const filenames = (await fs.readdir(directory))
     .filter((name) => name.endsWith(".sql"))
@@ -70,6 +79,11 @@ export async function initialize() {
     const sql = await fs.readFile(path.join(directory, filename), "utf8");
     const checksum = createHash("sha256").update(sql).digest("hex");
     await transaction(async (tx) => {
+      // The lock must precede the checksum lookup: only one PostgreSQL
+      // migrator can apply or mark a given file at a time.
+      if (isPostgres) {
+        await tx.query("SELECT pg_advisory_xact_lock($1::bigint)", [MIGRATION_LOCK_ID]);
+      }
       const previous = (
         await tx.query("SELECT checksum FROM schema_migrations WHERE filename=$1", [filename])
       ).rows[0];
