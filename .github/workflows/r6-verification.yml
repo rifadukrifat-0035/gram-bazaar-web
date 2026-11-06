@@ -38,3 +38,7 @@ jobs:
           SITE_URL: https://ci-preview.example.invalid
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
         run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run isolated browser E2E
+        run: npm run test:e2e
