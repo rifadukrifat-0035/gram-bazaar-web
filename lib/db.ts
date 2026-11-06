@@ -3,12 +3,15 @@ import { Pool } from "pg";
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import { validateDatabaseUrl, validateE2EIsolation } from "./config";
+import { validateDatabaseUrl, validateE2EIsolation, validateProductionConfig } from "./config";
 export type DB = {
   query: (sql: string, args?: any[]) => Promise<{ rows: any[] }>;
 };
 const g = globalThis as any;
 export async function database(): Promise<any> {
+  // Protect direct DB callers, not just the HTTP request entry point.
+  // In production, fail closed even when the pool is already cached.
+  validateProductionConfig(process.env);
   if (!g.gramDB)
     g.gramDB = (async () => {
       if (process.env.E2E_ISOLATED === "true") {
