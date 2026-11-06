@@ -17,8 +17,8 @@ const expectedCount = files.length;
 async function assertSnapshot() {
   const migrations = await query("SELECT filename,checksum FROM schema_migrations ORDER BY filename");
   assert.equal(migrations.rows.length, expectedCount);
-  assert.deepEqual(migrations.rows.map((r) => r.filename), files);
-  assert(migrations.rows.every((r) => /^[a-f0-9]{64}$/.test(r.checksum)));
+  assert.deepEqual(migrations.rows.map((r: any) => r.filename), files);
+  assert(migrations.rows.every((r: any) => /^[a-f0-9]{64}$/.test(r.checksum)));
   const user = (await query("SELECT id,role FROM users WHERE id='r6_legacy_user'")).rows[0];
   assert.deepEqual(user, { id: "r6_legacy_user", role: "customer" });
   const product = (await query(
@@ -41,7 +41,7 @@ async function assertSnapshot() {
     "SELECT relname,relrowsecurity FROM pg_class WHERE relname IN ('users','sessions','orders','products')"
   );
   assert.equal(policy.rows.length, 4);
-  assert(policy.rows.every((r) => r.relrowsecurity === true));
+  assert(policy.rows.every((r: any) => r.relrowsecurity === true));
 }
 try {
   if (mode === "upgrade") {
