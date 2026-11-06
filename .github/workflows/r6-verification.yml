@@ -38,12 +38,21 @@ jobs:
           SITE_URL: https://ci-preview.example.invalid
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
         run: npm run build
-      - name: Cache Playwright browser
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: r6-playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Diagnose isolated login HTTP status
-        run: npm run test:e2e -- tests/e2e/r6-origin-regression.spec.ts --project=desktop --grep "R6 isolated login"
+      - name: Diagnose isolated HTTP API without browser installation
+        run: |
+          set -euo pipefail
+          node scripts/e2e-server.mjs > /tmp/r6-e2e-probe.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; tail -60 /tmp/r6-e2e-probe.log' EXIT
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:4173/api/catalog > /tmp/r6-catalog.json; then break; fi
+            sleep 1
+          done
+          status=$(curl --silent --show-error -o /tmp/r6-login-response.json -w '%{http_code}' -X POST \
+            -H 'Origin: http://127.0.0.1:4173' \
+            -H 'Content-Type: application/json' \
+            --data '{"email":"e2e-owner@example.test","password":"E2E-owner-password-2026!"}' \
+            http://127.0.0.1:4173/api/auth/login)
+          echo "R6 local login status: $status"
+          cat /tmp/r6-login-response.json
+          test "$status" = 200
