@@ -106,6 +106,6 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
     post({password,code:totpCode(secret)},rotated),
     post({password,code:totpCode(secret)},rotated),
   ]);
-  assert.deepEqual(outcomes.map(r=>r.status).sort(),[200,403]);
+  // The losing request may fail at the preflight auth check (403) or after\n  // entering the locked transaction (401); neither may issue a new session.\n  assert.equal(outcomes.filter(r=>r.status===200).length,1);\n  assert.equal(outcomes.filter(r=>[401,403].includes(r.status)).length,1);
   assert.equal((await query("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1",[ownerId])).rows[0].n,1);
 });
