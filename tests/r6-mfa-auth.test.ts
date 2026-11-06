@@ -77,7 +77,7 @@ test("R6B privileged MFA enrollment and recovery are enforced at the API, includ
   assert.equal(pending.mfaRequired,true);
   assert.equal(pending.setupRequired,true);
   assert.equal(pending.user,undefined);
-  assert(!login.headers.get("set-cookie")?.includes("gram_session=" + /[0-9a-f]{64}/));
+  assert(!/gram_session=[a-f0-9]{64}/.test(login.headers.get("set-cookie") ?? ""));
   const preauth = cookie(login,"gram_mfa_challenge");
   assert.equal((await get("admin/products",preauth)).status,403);
   assert.equal((await get("auth/me",preauth)).status,200);
@@ -95,7 +95,7 @@ test("R6B privileged MFA enrollment and recovery are enforced at the API, includ
   assert.equal(badOtp.status,401);
 
   const activation = await post("auth/mfa/activate",{code:totpCode(enrollment.secret)},preauth);
-  assert.equal(activation.status,200,await activation.text().catch(()=>""));
+  assert.equal(activation.status,200);
   const activated = await activation.json();
   assert.equal(activated.user.role,"owner");
   assert.equal(activated.recoveryCodes.length,10);
