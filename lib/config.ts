@@ -44,7 +44,7 @@ export function normalizeOrigin(value: string): string | null {
       return null;
     }
     // Origin must not contain username, password, path, or query
-    if (url.username || url.password || (url.pathname !== "/" && url.pathname !== "")) {
+    if (url.username || url.password || url.search || url.hash || (url.pathname !== "/" && url.pathname !== "")) {
       return null;
     }
     return url.origin;
@@ -99,8 +99,14 @@ export function validateProductionConfig(env: EnvLike = process.env): void {
   // If E2E isolated test harness is active, test isolation rules govern
   if (env.E2E_ISOLATED === "true") return;
 
-  // Site URL validation in production: must be configured and valid bare HTTPS origin
-  if (!env.SITE_URL && env.ALLOW_LOCAL_DB !== "true") {
+  // A local preview override must never make a production server silently use
+  // an on-disk database or skip origin/database checks.
+  if (env.ALLOW_LOCAL_DB === "true") {
+    throw new ConfigurationError("ALLOW_LOCAL_DB is prohibited in production");
+  }
+
+  // Production always requires a configured HTTPS site origin.
+  if (!env.SITE_URL) {
     throw new ConfigurationError("SITE_URL is required in production");
   }
 
@@ -132,8 +138,8 @@ export function validateProductionConfig(env: EnvLike = process.env): void {
       if (!norm) {
         throw new ConfigurationError(`Invalid origin in ALLOWED_ORIGINS: ${part}`);
       }
-      // In production, only allow http if it's explicitly localhost for local test environments
-      if (!norm.startsWith("https:") && !isLocalOrigin(norm)) {
+      // Localhost HTTP is not safe in a deployed production allowlist.
+      if (!norm.startsWith("https:")) {
         throw new ConfigurationError(
           `Insecure HTTP origin not allowed in production: ${part}`,
         );
@@ -141,15 +147,11 @@ export function validateProductionConfig(env: EnvLike = process.env): void {
     }
   }
 
-  // Database URL validation in production
-  if (env.ALLOW_LOCAL_DB !== "true") {
-    if (!env.DATABASE_URL) {
-      throw new ConfigurationError(
-        "DATABASE_URL is required in production (or set ALLOW_LOCAL_DB=true only for isolated preview/build verification)",
-      );
-    }
-    validateDatabaseUrl(env.DATABASE_URL);
+  // Production is always backed by a validated PostgreSQL connection.
+  if (!env.DATABASE_URL) {
+    throw new ConfigurationError("DATABASE_URL is required in production");
   }
+  validateDatabaseUrl(env.DATABASE_URL);
 }
 
 export function ensureRuntimeConfig(env: EnvLike = process.env): void {
