@@ -17,7 +17,7 @@ const key = Buffer.alloc(32, 0x59).toString("hex");
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "gram-mfa-r6-"));
   process.env.DATA_DIR = dir;
-  process.env.NODE_ENV = "test";
+  Reflect.set(process.env, "NODE_ENV", "test");
   process.env.R6_FORCE_STAFF_MFA = "true";
   process.env.MFA_ENCRYPTION_KEY = key;
   process.env.MFA_ENROLLMENT_CODE = invite;

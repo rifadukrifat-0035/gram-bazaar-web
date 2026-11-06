@@ -40,9 +40,15 @@ test("R6B one-time recovery codes are random and identity/key bound", () => {
 });
 test("R6B missing keys fail closed; real production staff MFA cannot be disabled by flag", () => {
   assert.throws(() => mfaKey({} as NodeJS.ProcessEnv), /unavailable/);
-  assert.throws(() => mfaKey({MFA_ENCRYPTION_KEY:"not-a-real-key"} as NodeJS.ProcessEnv), /unavailable/);
+  assert.throws(() => mfaKey({ ...process.env, MFA_ENCRYPTION_KEY:"not-a-real-key" }), /unavailable/);
   assert.equal(staffNeedsMfa({NODE_ENV:"production"} as NodeJS.ProcessEnv), true);
   assert.equal(staffNeedsMfa({NODE_ENV:"production",R6_FORCE_STAFF_MFA:"false"} as NodeJS.ProcessEnv), true);
   assert.equal(staffNeedsMfa({NODE_ENV:"test",R6_FORCE_STAFF_MFA:"true"} as NodeJS.ProcessEnv), true);
   assert.equal(staffNeedsMfa({NODE_ENV:"test"} as NodeJS.ProcessEnv), false);
+});
+
+test("R6B TOTP agrees with RFC 6238 SHA-1/30s reference vector (6-digit projection)", () => {
+  // RFC 6238 uses 8 digits: 94287082 at t=59. 6-digit app mode: 287082.
+  const rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  assert.equal(totpCode(rfcSecret, 1), "287082");
 });
