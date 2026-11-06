@@ -47,8 +47,13 @@ try {
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
-      docker(["exec", name, "pg_isready", "-U", "postgres"],
-        { stdio: "ignore" });
+      // postgres:17's entrypoint temporarily starts a bootstrap server,
+      // then shuts it down. Check the *final* PID 1 PostgreSQL process and
+      // an actual SQL query to avoid accepting that transient readiness.
+      docker(["exec", name, "sh", "-c",
+        'test "$(cat /proc/1/comm)" = postgres && pg_isready -U postgres >/dev/null'
+      ], { stdio: "ignore" });
+      psql("SELECT 1");
       ready = true; break;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 200));
