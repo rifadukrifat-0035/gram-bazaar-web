@@ -101,7 +101,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   if (route === "ready" && !mut) {
     try {
       const r = await query("SELECT 1 AS healthy");
-      return json({ready:r.rows[0]?.healthy===1});
+      const ready = r.rows[0]?.healthy === 1;
+      return json({ready},ready ? 200 : 503);
     } catch {
       return json({ready:false},503);
     }
