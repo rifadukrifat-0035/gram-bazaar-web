@@ -86,3 +86,40 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - **No** Supabase connection, role audit, backup, restore, spend or production
   data change was performed. This milestone is provider-specific documentation,
   **not a passing provider recovery gate**.
+
+## 2026-11-07 — R6B step-up recovery-code regeneration: FULL CI PASS
+
+- Source commits: `b99a2b324cc03511e26499b7a619a8b3ef5b2238`
+  (API/UI), `56de9b5befd2ba29487eb3778dba829718673ffd`
+  (adversarial tests), `e9ec12b47bf494bf54dc6d32eecc9f501eaed343`
+  (correct fail-closed concurrency-status test).
+- Latest fully tested source: `e9ec12b4`, GitHub Actions
+  https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42308293749
+  — **SUCCESS** quality and disposable-postgres jobs.
+- **140/140** Node Unit/API tests; TypeScript, ESLint, isolated Next.js build,
+  HTTP login **PASS**; dedicated MFA browser **1 passed**; focused desktop
+  **16 passed**; full desktop **56 passed, 3 expected R4 viewport skips**;
+  full mobile **56 passed, 3 expected R4 viewport skips**. Full E2E:
+  **112 passed, 0 failed, 6 intentional skips**.
+- Implemented `POST /api/auth/mfa/recovery/regenerate` for fully
+  MFA-verified staff. Requires current password and an unused TOTP code,
+  uses server-side transaction/session locking, atomically invalidates all
+  previous recovery codes and all existing staff sessions/challenges,
+  issues ten new one-time codes and rotates the current session.
+  Added bilingual staff UI; no SMS/email or production enrollment.
+- Tests prove guest/customer and hostile-Origin denial, invalid password/OTP,
+  replay prevention, one-time issuance, old session/challenge revocation,
+  audit redaction and concurrent request denial.
+- Previous run 42308018963 failed **one test assertion only**: concurrent
+  loser returned HTTP 401 instead of expected 403; both statuses deny
+  access. Test fixed in `e9ec12b4`; no bypass, rate-limit weakening or
+  deleted tests. The corrected full run is green.
+- **Second-pass key rotation finding (HIGH for operational readiness):**
+  changing `MFA_ENCRYPTION_KEY` alone would invalidate existing encrypted
+  factors AND keyed recovery-code hashes. Do not release a staged keyring
+  unless existing staff sessions fail closed when their factor becomes
+  undecryptable; an unpublished experimental keyring implementation has
+  not been attached to this branch and has **no CI evidence**.
+- The production owner/staff identity rollout, lost-device recovery,
+  old-factor replacement, secure key escrow/rotation, staging CSP and
+  external security review remain **BLOCKED**; R6B overall **PARTIAL**.

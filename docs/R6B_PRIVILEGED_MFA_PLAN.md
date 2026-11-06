@@ -73,3 +73,27 @@ This is a development branch; no real production factor/key was provisioned.
 
 **Do not deploy or enable this branch on live commerce until all of the above
 and an independent security sign-off are complete.**
+
+## Added after the initial MFA implementation — 2026-11-07
+
+- **Actual feature:** `auth/mfa/recovery/regenerate` requires a fully
+  verified privileged session, password and an unused six-digit TOTP.
+  It transactionally reissues ten one-time recovery codes, revokes all
+  prior staff sessions and pending challenges, creates a new verified
+  session and records a non-sensitive audit event. Staff UI includes
+  responsive bilingual recovery controls and one-time display.
+- **Evidence:** https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42308293749,
+  source `e9ec12b4`, 140 Unit/API, 112 full browser passes, MFA browser,
+  focused E2E and offline PostgreSQL job all passed.
+- **Security-review finding:** Existing `MFA_ENCRYPTION_KEY` also keys
+  recovery-code HMACs. An unsafe in-place key swap could invalidate all
+  unused recovery codes and enrolled TOTP ciphertext. No active-key/previous-key
+  staging or safe key-retirement feature is yet integrated into the tested
+  branch. Owner-controlled recovery from total factor/device loss remains
+  manual and must not use a permanent password-only bypass. An experimental
+  keyring exploration is **unpublished and unverified**.
+- Before future rotation, design/test staged decryption, unmistakable
+  recovery-hash key identifiers, atomic credential/session invalidation,
+  full-database preflight under the real role, owner break-glass,
+  backup/rollback and recovery-code reissue. Never activate by merely
+  changing an environment secret.

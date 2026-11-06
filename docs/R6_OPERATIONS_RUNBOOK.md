@@ -81,3 +81,21 @@ The provider documents that Free projects lack automatic daily backups, so a
 launch on Free requires an owner-approved, tested manual encrypted backup
 schedule and off-site retention; do not silently buy PITR or upgrade plans.
 The current local PostgreSQL Docker rehearsal is not a provider restore.
+
+## R6B verified recovery-code replacement (not production activation)
+
+On the current feature branch, authenticated privileged staff may reissue their
+recovery codes only with the *current password* and an unused six-digit TOTP,
+from an already MFA-verified session. The database transaction invalidates all
+previous recovery codes, every old session and pending MFA challenge and
+creates a new verified session. Codes are returned one time in the browser.
+If the response is lost, the current TOTP device is still needed to log in;
+there is no password-only reset. Owner-controlled lost-device rescue and
+key rotation must be approved separately.
+
+**Danger:** the same MFA encryption key currently protects encrypted TOTP
+secrets and HMAC recovery-code storage. Do not change it in production
+without a separately verified keyring/re-encryption/recovery migration.
+A key change without proper rollout can lock out every staff account.
+Historical code already authenticates correctly only under its configured
+key; no keyring experiment is considered release-ready.

@@ -73,3 +73,21 @@ This document is a source-review record, not a claim of regulatory compliance or
 - **Source SHA `8c460042`: PASS**, https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42273223002. Unit/API **138 pass**, MFA dedicated browser **1 pass**, focused desktop **16 pass**, full desktop **56 pass + 3 intentional skips**, full mobile **56 pass + 3 intentional skips**; TypeScript, lint, isolated production build, HTTP smoke and offline PostgreSQL migration/restore **PASS**.
 - Customer data portability now restricts individual order-item JSON fields to public product ID, translations, package weight/quantity and displayed price/line total; a synthetic legacy fixture proves cost, internal memo and delivery metadata are not exported.
 - **Still release-blocked:** approved MFA key deployment and controlled recovery, real Supabase provider/role backup and restore, retention and erasure policy, consent/PII legal review, complete manual WCAG, independent CSP/staging security review and owner sign-off.
+
+## Verified R6B recovery-code replacement — 2026-11-07
+
+- **Commit `e9ec12b4`: PASS** both GitHub Actions jobs:
+  https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42308293749.
+  140 Unit/API passed; MFA browser 1; focused desktop 16;
+  desktop/mobile 112 passes with 6 established viewport/project skips;
+  TypeScript/lint/build/HTTP and disposable PostgreSQL migration/restore passed.
+- New staff recovery-code regeneration requires an already MFA-verified
+  session, password and fresh TOTP; all existing recovery codes, previous
+  sessions and pending challenges are atomically revoked. Ten replacements
+  display once; all sensitive data remain server-private except that one
+  response. Synthetic concurrency test confirms only one request succeeds.
+- **Release blocker remains:** owner-approved device-loss rescue, old-factor
+  replacement, encryption key/factor migration, key retirement and
+  independent staging security assessment are not completed. The
+  checked-in code must not be treated as an authorized production MFA
+  migration.
