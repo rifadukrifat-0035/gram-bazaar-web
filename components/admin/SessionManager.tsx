@@ -9,6 +9,9 @@ export default function SessionManager({ onSignedOut }: { onSignedOut: () => voi
   const [busy, setBusy] = useState(false);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [feedback, setFeedback] = useState("");
+  const [newRecoveryCodes, setNewRecoveryCodes] = useState<string[]>([]);
+  const [showRecoveryRotation, setShowRecoveryRotation] = useState(false);
+
   async function toggle() {
     if (opened) { setOpened(false); return; }
     setOpened(true);
@@ -61,6 +64,53 @@ export default function SessionManager({ onSignedOut }: { onSignedOut: () => voi
             ))}
           </ul>
           {!busy && sessions.length === 0 && <p className="subtle">No sessions listed.</p>}
+          <div>
+            <button type="button" disabled={busy}
+              aria-expanded={showRecoveryRotation}
+              onClick={() => { setShowRecoveryRotation((current) => !current); setNewRecoveryCodes([]); }}>
+              Replace recovery codes / রিকভারি কোড পরিবর্তন
+            </button>
+            {showRecoveryRotation && (newRecoveryCodes.length ? (
+              <div>
+                <p role="status">Store these new one-time codes securely. All earlier recovery codes and other sessions are invalidated. / নতুন কোডগুলো নিরাপদে সংরক্ষণ করুন।</p>
+                <ul aria-label="New one-time recovery codes">
+                  {newRecoveryCodes.map((code) => <li key={code}><code>{code}</code></li>)}
+                </ul>
+                <button type="button" onClick={() => { setNewRecoveryCodes([]); setShowRecoveryRotation(false); }}>
+                  I securely saved these codes / কোডগুলো সংরক্ষণ করেছি
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={async (event) => {
+                event.preventDefault();
+                if (busy) return;
+                const form = event.currentTarget;
+                const data = new FormData(form);
+                setBusy(true); setFeedback("");
+                try {
+                  const result = await api("auth/mfa/recovery/regenerate", {
+                    password:data.get("password"), code:data.get("code"),
+                  });
+                  setNewRecoveryCodes(result.recoveryCodes);
+                  setSessions([]);
+                  form.reset();
+                } catch (error) { setFeedback(errorMessage(error)); }
+                finally { setBusy(false); }
+              }}>
+                <p className="subtle">Confirm your password and an unused 6-digit authenticator code. Other devices will be signed out. / পাসওয়ার্ড ও নতুন অথেনটিকেটর কোড দিন।</p>
+                <label>Current password / পাসওয়ার্ড
+                  <input name="password" type="password" autoComplete="current-password" required minLength={10} maxLength={128} />
+                </label>
+                <label>Authenticator code / যাচাইকরণ কোড
+                  <input name="code" type="text" inputMode="numeric" pattern="[0-9]{6}"
+                    autoComplete="one-time-code" required minLength={6} maxLength={6} />
+                </label>
+                <button type="submit" disabled={busy}>
+                  Reissue recovery codes and revoke other sessions
+                </button>
+              </form>
+            ))}
+          </div>
           <button type="button" disabled={busy} onClick={() => void revokeAll()}>
             Sign out of all devices
           </button>

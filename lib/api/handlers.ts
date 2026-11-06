@@ -340,6 +340,68 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     clearChallengeCookie(response);
     return response;
   }
+  if (route === "auth/mfa/recovery/regenerate" && mut) {
+    // This sensitive action requires an existing *fully MFA-verified* staff
+    // session, the account password AND an unused TOTP step. A recovery code
+    // alone never authorizes regenerating the remaining recovery codes.
+    const input = z.object({
+      password:z.string().min(10).max(128),
+      code:z.string().regex(/^[0-9]{6}$/),
+    }).strict().parse(b);
+    const user = await requireRole(req, staff);
+    const rawSession = req.headers.get("cookie")
+      ?.match(/(?:^|; )gram_session=([^;]+)/)?.[1];
+    if (!rawSession) throw challengeFailure();
+    await rateLimit("mfa-recovery-rotate:" + user.id, 5, 900);
+    const key = mfaKey();
+    const nextToken = randomBytes(32).toString("hex");
+    const changed = await transaction(async tx => {
+      // Lock the presenting session before reviewing the factor. Parallel
+      // requests cannot use a session already revoked by the first commit.
+      const current = (await tx.query(
+        "SELECT token FROM sessions WHERE token=$1 AND user_id=$2 AND expires_at>now() AND mfa_verified_at IS NOT NULL FOR UPDATE",
+        [hash(rawSession), user.id],
+      )).rows[0];
+      if (!current) return null;
+      const account = (await tx.query(
+        "SELECT password,role FROM users WHERE id=$1 FOR UPDATE", [user.id],
+      )).rows[0];
+      if (!account || !PRIVILEGED_ROLES.has(account.role)) return null;
+      const factor = (await tx.query(
+        "SELECT enabled,secret_ciphertext,last_step FROM staff_mfa WHERE user_id=$1 FOR UPDATE",
+        [user.id],
+      )).rows[0];
+      if (!factor?.enabled || !(await passwordMatchesAsync(input.password, account.password)))
+        return null;
+      const secret = decryptMfaSecret(user.id, factor.secret_ciphertext, key);
+      const step = verifiedTotpStep(secret, input.code, Number(factor.last_step));
+      if (step === null) return null;
+      const codes = generateRecoveryCodes();
+      await tx.query("UPDATE staff_mfa SET last_step=$2 WHERE user_id=$1", [user.id, step]);
+      await tx.query("DELETE FROM mfa_recovery_codes WHERE user_id=$1", [user.id]);
+      for (const code of codes) await tx.query(
+        "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2)",
+        [user.id, recoveryCodeHash(user.id, code, key)],
+      );
+      // Revoke every other device and outstanding password-only challenge.
+      await tx.query("DELETE FROM sessions WHERE user_id=$1", [user.id]);
+      await tx.query("DELETE FROM mfa_challenges WHERE user_id=$1", [user.id]);
+      await tx.query(
+        "INSERT INTO sessions(token,user_id,expires_at,mfa_verified_at) VALUES($1,$2,now()+interval '7 days',now())",
+        [hash(nextToken),user.id],
+      );
+      await tx.query(
+        "INSERT INTO audit(id,actor,action,detail) VALUES($1,$2,$3,$4)",
+        [randomUUID(),user.id,"mfa.recovery_regenerated",JSON.stringify({sessionsRevoked:true})],
+      );
+      return codes;
+    });
+    if (!changed) throw challengeFailure();
+    const response = json({ok:true,recoveryCodes:changed,otherSessionsRevoked:true});
+    sessionCookie(response,nextToken);
+    clearChallengeCookie(response);
+    return response;
+  }
   if (route === "auth/sessions" && !mut) {
     const user = await userFor(req);
     if (!user) throw new Error("Forbidden");
