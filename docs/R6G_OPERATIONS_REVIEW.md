@@ -28,3 +28,21 @@
 
 This document is an internal engineering review, not independent security
 certification or a launch approval.
+
+## Verified offline scanner — source `4457492c` / 2026-11-07
+
+- `scripts/scan-committed-secrets.ts` checks tracked source using
+  `git ls-files --cached` for known private env filenames, PEM secret keys
+  and selected provider-token signatures. It is offline and prints only
+  file paths and category labels. No matching secret values go to logs.
+- `tests/r6-secret-scan.test.ts` uses generated strings only; GitHub's
+  `Offline committed-secret pattern gate` executes before regular Node tests.
+- Verified run https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42310238938:
+  scanner PASS; **142 Node Unit/API PASS**; all TS/lint/build/HTTP,
+  dedicated MFA browser, focused/full desktop+mobile E2E and
+  disposable PostgreSQL checks PASS. Full browser **112 passes and
+  6 intentional R4 viewport skips**.
+- **Open:** branch rulesets/PR required checks need owner authorization;
+  historical Git secrets, GitHub Advanced Security, dependency scanning/SBOM
+  and hosted secret stores are not verified. Alerting and real runtime
+  observability still require an approved provider.

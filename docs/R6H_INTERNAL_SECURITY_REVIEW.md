@@ -94,3 +94,30 @@ synthetic negative test. Source CI run 42273223002 completed successfully:
 full desktop/mobile 112 passed and 6 intentional viewport skips;
 disposable PostgreSQL upgrade/restore passed. Independent production data,
 backend-role and staging privacy review remains **BLOCKED**.
+
+## 2026-11-07 source re-review checkpoint (internal, not external sign-off)
+
+- **PASS in latest isolated CI** `4457492c`, run 42310238938:
+  142 Unit/API, scanner, TS/lint/build, 1 dedicated MFA browser,
+  16 focused browser, 112 full browser + 6 expected viewport skips,
+  disposable PostgreSQL migrations and offline actual pg_dump/pg_restore.
+- **MEDIUM fixed in source:** `scripts/scan-committed-secrets.ts` now
+  gates tracked private env files and selected high-confidence PEM/provider
+  secrets without printing matches. Positive/negative synthetic tests pass.
+  This is defense in depth, **not comprehensive secret detection** or
+  a historical Git scan. A future dependency/credential review remains OPEN.
+- **HIGH BLOCKED operationally:** existing MFA encryption key also keys
+  recovery HMACs; uncoordinated key change can lock out privileged staff.
+  Staged rekey/factor replacement, key escrow, safe old-key retirement and
+  owner-managed lost-factor recovery remain unimplemented in released branch.
+  No experimental keyring branch/commit has been merged into tested source.
+- **MEDIUM OPEN:** `script-src 'unsafe-inline'` remains until a
+  rigorously tested Next.js 16 per-request nonce deployment is verified.
+  `docs/R6A_CSP_NONCE_REVIEW.md` documents acceptance and current
+  `max-age=31536000` HSTS without subdomain/preload.
+- **HIGH BLOCKED externally:** Supabase actual backup/restore,
+  Storage objects and runtime role/RLS, privacy-retention policy,
+  independent WCAG/manual screen-reader, CSP/HTTPS staging, full
+  external security audit, monitoring and owner-approved deployment.
+- This is a second internal source-risk review, **not** independent
+  penetration testing, compliance certification or production approval.

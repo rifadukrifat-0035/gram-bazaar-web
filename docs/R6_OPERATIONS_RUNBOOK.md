@@ -99,3 +99,14 @@ without a separately verified keyring/re-encryption/recovery migration.
 A key change without proper rollout can lock out every staff account.
 Historical code already authenticates correctly only under its configured
 key; no keyring experiment is considered release-ready.
+
+## Offline CI secret-scanning gate — 2026-11-07
+
+New `scripts/scan-committed-secrets.ts` executes via the R6 CI
+workflow on checked-in source files and blocks certain private env
+files, PEM keys and recognized provider tokens without echoing
+secret values. It passed along with 142 Unit/API and the full
+desktop/mobile regression suite on CI run 42310238938. It does **not**
+scan historical Git commits, runtime provider secret stores or
+the entire dependency graph. Require a separate human/authorized
+historical scan, supply-chain review and deploy-time secrets audit.

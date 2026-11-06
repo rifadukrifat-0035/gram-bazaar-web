@@ -137,3 +137,16 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - **No CSP policy changed**: removing `unsafe-inline` before matching
   Next.js hydration/server scripts and true hosting validation could break
   checkout and admin sign-in. Production CSP security gate remains PARTIAL.
+
+## 2026-11-07 — R6G secret scan and final full CI: VERIFIED
+
+- Latest tested application source `4457492cd791f2db19273018e48bc73a9c2800d4`.
+  GitHub Actions https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42310238938: **SUCCESS** both `quality` and `disposable-postgres`.
+- New `scripts/scan-committed-secrets.ts`: offline scan of `git ls-files --cached` tracked text and private `.env` names; detects high-confidence private key PEM and selected cloud/provider token signatures. Prints ONLY file paths + categories; no actual token values, remote API calls, paid scanner or dependency addition.
+- `.github/workflows/r6-verification.yml` runs the scanner as a fail-closed job step after `npm ci`. `tests/r6-secret-scan.test.ts` checks synthetic positive and negative patterns without storing any real key.
+- **Secret scan PASS; 142/142 Unit/API PASS, 0 fail/skipped; TypeScript PASS, ESLint PASS, isolated build PASS, HTTP 200 login PASS; dedicated privileged-MFA browser 1 PASS; focused desktop 16 PASS.**
+- **Full desktop: 56 passed, 3 established viewport/project skips; mobile: 56 passed, 3 established skips. Full suite: 112 passed, 0 failed, 6 intentional skips.** Offline PostgreSQL 17 migration/MFA/RLS/pg_dump/pg_restore job PASS.
+- This is a high-confidence **current tracked files** check, not an exhaustive secret scanner, Git-history scan, dependency vulnerability audit, CI/provider secret classification or externally certified review. No checks were weakened or skipped.
+- Earlier R6B recovery-code regeneration remains verified on source SHA `e9ec12b4` (run 42308293749, 140 passed). R6C Supabase Free backup/restore checklist is documentation only; R6A Next.js 16 nonce-CSP review is documentation only; neither operated on production.
+- **Release remains BLOCKED** for safe production MFA encryption-key rotation and break-glass/lost device recovery, actual provider-specific Supabase backup/restore/RLS, independent staging CSP/HTTPS, legal erasure/retention, real WCAG/screen-reader/mobile and security review, alerts/rulesets, verified business content/domain and owner approval.
+- **Reproducible next step:** use the current HEAD of `feat/r6-work-completion`, keep Draft PR #12 unmerged, inspect `docs/R6B_PRIVILEGED_MFA_PLAN.md` and `docs/R6C_SUPABASE_RECOVERY_CHECKLIST.md`. Implement an isolated independently reviewed active/previous MFA keyring with per-request fail-closed factor decryptability, old recovery-hash key migration and a safe key-retirement preflight. Test on synthetic PGlite and offline PostgreSQL only. Preserve last green code SHA `4457492c`; rerun full CI and document actual outcomes. Never merge or deploy without owner consent.

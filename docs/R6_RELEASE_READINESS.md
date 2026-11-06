@@ -91,3 +91,10 @@ This document is a source-review record, not a claim of regulatory compliance or
   independent staging security assessment are not completed. The
   checked-in code must not be treated as an authorized production MFA
   migration.
+
+## Latest verified source gate — 2026-11-07 R6G
+
+- **Source SHA `4457492c` / full CI SUCCESS:** https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42310238938.
+- New offline tracked-file high-confidence secret scan **PASS** (private `.env` detection, PEM and selected AWS/GitHub/Supabase/payment tokens; fixture regression). **142/142 Unit/API tests**, TS/lint/build/HTTP login PASS; privileged-MFA browser **1 pass**, focused desktop **16 pass**; desktop **56 pass + 3 intentional skips**, mobile **56 pass + 3 intentional skips**. Total full desktop/mobile **112 pass, 0 fail, 6 established skips**. Disposable PostgreSQL migration/pg_dump/pg_restore PASS.
+- R6A separate nonce CSP review and HSTS correction are docs only (`1d35f33c`), not an implemented deployment CSP improvement. R6C Supabase Free manual backup/roles/storage checklist is docs only (`ac2bd200`), not a provider restore. Existing preview noindex remains enforced.
+- **BLOCKED for production:** MFA key rotation/owner lost-factor recovery, real Supabase role/RLS and storage/data restore rehearsal, privacy-retention approval, independent CSP/WCAG/pen test, dependency/historical secret scanning, monitoring/alerting, branch protection and merchant launch approval.
