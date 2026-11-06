@@ -120,3 +120,13 @@ export function recoveryCodeHash(userId: string, code: string, key: Buffer): str
     .update("gram-bazaar-mfa-recovery-v1\u0000" + userId + "\u0000" + code.replace(/-/g, "").toUpperCase())
     .digest("hex");
 }
+
+export function validMfaEnrollmentInvite(
+  supplied: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const expected = env.MFA_ENROLLMENT_CODE;
+  if (!expected || expected.length < 32 || expected.length > 256 ||
+      supplied.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
+}

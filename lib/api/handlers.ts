@@ -50,10 +50,34 @@ import {
   requireRole,
 } from "@/lib/auth";
 import { createOrder, updateOrder, audit } from "@/lib/orders";
+import {
+  PRIVILEGED_ROLES, staffNeedsMfa, mfaKey, newTotpSecret,
+  encryptMfaSecret, decryptMfaSecret, verifiedTotpStep,
+  provisioningUri, generateRecoveryCodes, recoveryCodeHash,
+  validMfaEnrollmentInvite,
+} from "@/lib/mfa";
 import { phone, productSchema } from "@/lib/domain";
 import { ApiRequest, json } from "./request";
 
 const staff = ["owner", "admin", "orders", "inventory"];
+const sessionCookie = (response: ReturnType<typeof json>, token: string) => {
+  response.cookies.set("gram_session", token, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production",
+    sameSite: "lax", path: "/", maxAge: 604800,
+  });
+};
+const challengeCookie = (response: ReturnType<typeof json>, token: string) => {
+  response.cookies.set("gram_mfa_challenge", token, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production",
+    sameSite: "lax", path: "/", maxAge: 300,
+  });
+};
+const clearChallengeCookie = (response: ReturnType<typeof json>) =>
+  response.cookies.set("gram_mfa_challenge", "", { maxAge: 0, path: "/" });
+const getChallenge = (req: Request) => req.headers.get("cookie")
+  ?.match(/(?:^|; )gram_mfa_challenge=([a-f0-9]{64})(?:;|$)/)?.[1];
+const challengeFailure = () => new Error("Invalid verification code");
+
 
 export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   const { path, route, mut, body: b } = parsed;
@@ -80,6 +104,9 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     if (t) await query("DELETE FROM sessions WHERE token=$1", [hash(t)]);
     const r = json({ ok: true });
     r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
+    const challenge = getChallenge(req);
+    if (challenge) await query("DELETE FROM mfa_challenges WHERE token_hash=$1", [hash(challenge)]);
+    clearChallengeCookie(r);
     return r;
   }
   if (route === "auth/logout-all" && mut) {
@@ -88,6 +115,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     await query("DELETE FROM sessions WHERE user_id=$1", [u.id]);
     const r = json({ ok: true });
     r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
+    clearChallengeCookie(r);
     return r;
   }
   if (["auth/login", "auth/register"].includes(route) && mut) {
@@ -126,6 +154,28 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     } else {
       if (!u || !(await passwordMatchesAsync(v.password, u.password)))
         throw new Error("Invalid email or password");
+      if (PRIVILEGED_ROLES.has(u.role) && staffNeedsMfa()) {
+        // No password-only privileged session, even if MFA is not yet enrolled.
+        // Missing key fails closed without impacting guest/customer checkout.
+        mfaKey();
+        const active = (await query(
+          "SELECT enabled FROM staff_mfa WHERE user_id=$1", [u.id]
+        )).rows[0]?.enabled === true;
+        const pending = randomBytes(32).toString("hex");
+        await transaction(async (tx) => {
+          await tx.query(
+            "DELETE FROM mfa_challenges WHERE user_id=$1", [u.id]
+          );
+          await tx.query(
+            "INSERT INTO mfa_challenges(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '5 minutes')",
+            [hash(pending), u.id],
+          );
+        });
+        const r = json({ mfaRequired: true, setupRequired: !active });
+        challengeCookie(r, pending);
+        r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
+        return r;
+      }
       await query(
         "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
         [hash(token), u.id],
@@ -134,14 +184,141 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const r = json({
       user: { id: u.id, name: u.name, email: u.email, role: u.role },
     });
-    r.cookies.set("gram_session", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 604800,
-    });
+    sessionCookie(r, token);
+    clearChallengeCookie(r);
     return r;
+  }
+  if (route === "auth/mfa/setup" && mut) {
+    // Password authentication yields only a restricted, 5-minute challenge.
+    // First enrollment additionally requires a separate owner-provided invite.
+    const input = z.object({ enrollmentCode: z.string().min(1).max(256) }).strict().parse(b);
+    const challenge = getChallenge(req);
+    if (!challenge) throw challengeFailure();
+    await rateLimit("mfa-setup:" + hash(challenge), 5, 300);
+    if (!validMfaEnrollmentInvite(input.enrollmentCode)) throw challengeFailure();
+    const key = mfaKey();
+    const secret = newTotpSecret();
+    const data = await transaction(async tx => {
+      const pending = (await tx.query(
+        "SELECT c.user_id,u.email,u.role FROM mfa_challenges c JOIN users u ON u.id=c.user_id WHERE c.token_hash=$1 AND c.expires_at>now() AND c.attempts<5 FOR UPDATE OF c",
+        [hash(challenge)],
+      )).rows[0];
+      if (!pending || !PRIVILEGED_ROLES.has(pending.role)) return null;
+      const existing = (await tx.query(
+        "SELECT enabled FROM staff_mfa WHERE user_id=$1 FOR UPDATE", [pending.user_id]
+      )).rows[0];
+      if (existing?.enabled) return null;
+      const encrypted = encryptMfaSecret(pending.user_id, secret, key);
+      await tx.query(
+        "INSERT INTO staff_mfa(user_id,secret_ciphertext,pending_until) VALUES($1,$2,now()+interval '10 minutes') ON CONFLICT(user_id) DO UPDATE SET secret_ciphertext=$2,pending_until=now()+interval '10 minutes',last_step=-1,updated_at=now() WHERE staff_mfa.enabled=false",
+        [pending.user_id, encrypted],
+      );
+      return { email: pending.email };
+    });
+    if (!data) throw challengeFailure();
+    return json({ secret, provisioningUri: provisioningUri(data.email, secret) });
+  }
+  if (["auth/mfa/activate", "auth/mfa/verify"].includes(route) && mut) {
+    const value = z.object({ code: z.string().min(6).max(80) }).strict().parse(b);
+    const challenge = getChallenge(req);
+    if (!challenge) throw challengeFailure();
+    await rateLimit("mfa-global", 500, 60);
+    await rateLimit("mfa-challenge:" + hash(challenge), 8, 300);
+    const key = mfaKey();
+    const activate = route === "auth/mfa/activate";
+    const token = randomBytes(32).toString("hex");
+    const result = await transaction(async tx => {
+      const c = (await tx.query(
+        "SELECT c.user_id,c.attempts,u.id,u.email,u.name,u.role FROM mfa_challenges c JOIN users u ON u.id=c.user_id WHERE c.token_hash=$1 AND c.expires_at>now() AND c.attempts<5 FOR UPDATE OF c",
+        [hash(challenge)],
+      )).rows[0];
+      if (!c || !PRIVILEGED_ROLES.has(c.role)) return null;
+      const factor = (await tx.query(
+        "SELECT enabled,secret_ciphertext,last_step,pending_until FROM staff_mfa WHERE user_id=$1 FOR UPDATE",
+        [c.user_id],
+      )).rows[0];
+      let accepted = false, usedRecovery = false, step: number | null = null;
+      if (factor && ((activate && !factor.enabled && factor.pending_until && new Date(factor.pending_until).getTime()>Date.now()) ||
+                    (!activate && factor.enabled))) {
+        if (!activate && /^[A-Z2-7-]{32,40}$/i.test(value.code)) {
+          const normalized = value.code.replace(/-/g, "").toUpperCase();
+          if (/^[A-Z2-7]{32}$/.test(normalized)) {
+            const digest = recoveryCodeHash(c.user_id, normalized, key);
+            const deleted = await tx.query(
+              "DELETE FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash=$2 RETURNING code_hash",
+              [c.user_id,digest],
+            );
+            accepted = deleted.rows.length === 1;
+            usedRecovery = accepted;
+          }
+        } else if (/^[0-9]{6}$/.test(value.code)) {
+          const secret = decryptMfaSecret(c.user_id, factor.secret_ciphertext, key);
+          step = verifiedTotpStep(secret, value.code, Number(factor.last_step));
+          accepted = step !== null;
+        }
+      }
+      if (!accepted) {
+        await tx.query(
+          "UPDATE mfa_challenges SET attempts=attempts+1 WHERE token_hash=$1",
+          [hash(challenge)],
+        );
+        return null;
+      }
+      let recoveryCodes: string[] | undefined;
+      if (step !== null) {
+        await tx.query(
+          "UPDATE staff_mfa SET last_step=$2 WHERE user_id=$1",
+          [c.user_id, step],
+        );
+      }
+      if (activate) {
+        await tx.query(
+          "UPDATE staff_mfa SET enabled=true,pending_until=NULL,updated_at=now() WHERE user_id=$1",
+          [c.user_id],
+        );
+        recoveryCodes = generateRecoveryCodes();
+        for (const code of recoveryCodes) await tx.query(
+          "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2)",
+          [c.user_id, recoveryCodeHash(c.user_id, code, key)],
+        );
+      }
+      await tx.query("DELETE FROM mfa_challenges WHERE user_id=$1", [c.user_id]);
+      await tx.query(
+        "INSERT INTO sessions(token,user_id,expires_at,mfa_verified_at) VALUES($1,$2,now()+interval '7 days',now())",
+        [hash(token),c.user_id],
+      );
+      await tx.query(
+        "INSERT INTO audit(id,actor,action,detail) VALUES($1,$2,$3,$4)",
+        [randomUUID(),c.user_id,activate ? "mfa.enrolled" : (usedRecovery ? "mfa.recovery_used" : "mfa.verified"),JSON.stringify({})],
+      );
+      return {
+        user: { id:c.id, email:c.email, name:c.name, role:c.role },
+        recoveryCodes,
+      };
+    });
+    if (!result) throw challengeFailure();
+    const response = json(result);
+    sessionCookie(response, token);
+    clearChallengeCookie(response);
+    return response;
+  }
+  if (route === "auth/sessions" && !mut) {
+    const user = await userFor(req);
+    if (!user) throw new Error("Forbidden");
+    const rows = (await query(
+      "SELECT token,expires_at,mfa_verified_at FROM sessions WHERE user_id=$1 AND expires_at>now() ORDER BY expires_at DESC LIMIT 50",
+      [user.id],
+    )).rows;
+    return json({ sessions: rows.map((s:any) => ({
+      id:s.token, expiresAt:s.expires_at, mfaVerified:!!s.mfa_verified_at,
+    })) });
+  }
+  if (route === "auth/sessions/revoke" && mut) {
+    const user = await userFor(req);
+    if (!user) throw new Error("Forbidden");
+    const input = z.object({ id: z.string().regex(/^[a-f0-9]{64}$/) }).strict().parse(b);
+    await query("DELETE FROM sessions WHERE token=$1 AND user_id=$2", [input.id,user.id]);
+    return json({ ok:true });
   }
   if (route === "orders" && mut) {
     await rateLimit("orders-global", 100, 60);

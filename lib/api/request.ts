@@ -338,6 +338,9 @@ export function errorResponse(error: unknown) {
   if (msg === "Invalid email or password") {
     return json({ error: "Invalid email or password" }, 401);
   }
+  if (msg === "Invalid verification code") {
+    return json({ error: "Invalid verification code" }, 401);
+  }
   if (msg === "Order not found" || msg === "Product not found" || msg === "Not found") {
     return json({ error: msg }, 404);
   }

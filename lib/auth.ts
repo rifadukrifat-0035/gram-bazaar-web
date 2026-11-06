@@ -7,6 +7,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { query } from "./db";
+import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKey } from "./mfa";
 const scryptAsync = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function passwordHash(password: string) {
@@ -38,14 +39,20 @@ export async function userFor(request: Request) {
     .get("cookie")
     ?.match(/(?:^|; )gram_session=([^;]+)/)?.[1];
   if (!token) return null;
-  return (
-    (
-      await query(
-        "SELECT u.id,u.email,u.name,u.role,u.addresses FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1 AND s.expires_at>now()",
-        [hash(token)],
-      )
-    ).rows[0] || null
-  );
+  // Re-evaluate current database role and MFA enrollment every request.
+  // Historical password-only cookies cannot become privileged after rollout.
+  const row = (await query(
+    "SELECT u.id,u.email,u.name,u.role,u.addresses,s.mfa_verified_at,m.enabled AS mfa_enabled,m.updated_at AS mfa_updated_at FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN staff_mfa m ON m.user_id=u.id WHERE s.token=$1 AND s.expires_at>now()",
+    [hash(token)],
+  )).rows[0];
+  if (!row) return null;
+  if (PRIVILEGED_ROLES.has(row.role) && staffNeedsMfa()) {
+    try { mfaKey(); } catch { return null; }
+    if (!row.mfa_enabled || !row.mfa_verified_at || !row.mfa_updated_at ||
+        new Date(row.mfa_verified_at).getTime() < new Date(row.mfa_updated_at).getTime())
+      return null;
+  }
+  return { id: row.id, email: row.email, name: row.name, role: row.role, addresses: row.addresses };
 }
 export async function requireRole(request: Request, roles: string[]) {
   const u = await userFor(request);
