@@ -45,6 +45,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Offline committed-secret pattern gate
+        run: node --import tsx scripts/scan-committed-secrets.ts
       - name: Unit and API regression tests
         run: npm test
       - name: TypeScript validation
