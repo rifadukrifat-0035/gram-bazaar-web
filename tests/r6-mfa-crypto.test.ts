@@ -52,3 +52,13 @@ test("R6B TOTP agrees with RFC 6238 SHA-1/30s reference vector (6-digit projecti
   const rfcSecret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
   assert.equal(totpCode(rfcSecret, 1), "287082");
 });
+
+test("R6B enrollment invite rejects non-ASCII and invalid length without throwing", async () => {
+  const { validMfaEnrollmentInvite } = await import("../lib/mfa");
+  const valid = "R6-local-owner-invitation-NEVER-PRODUCTION-2026";
+  const env = { ...process.env, MFA_ENROLLMENT_CODE: valid };
+  assert.equal(validMfaEnrollmentInvite(valid, env), true);
+  assert.equal(validMfaEnrollmentInvite("€".repeat(valid.length), env), false);
+  assert.equal(validMfaEnrollmentInvite("x".repeat(valid.length), env), false);
+  assert.equal(validMfaEnrollmentInvite(valid.slice(1), env), false);
+});

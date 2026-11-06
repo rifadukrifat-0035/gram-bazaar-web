@@ -9,6 +9,9 @@ const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "gram-bazaar-e2e-"));
 const ownerMarker = path.join(dataDir, ".owned-by-e2e-server");
 await fs.writeFile(ownerMarker, "gram-bazaar-e2e\n", { flag: "wx" });
 const inherited = process.env;
+// This opt-in mode exists only in the same marker-owned, disposable PGlite
+// browser harness. Fixture keys are intentionally NOT production credentials.
+const forcedMfaBrowser = inherited.R6_MFA_BROWSER_TEST === "true";
 const env = {
   PATH: inherited.PATH,
   HOME: inherited.HOME,
@@ -24,6 +27,11 @@ const env = {
   DATA_DIR: dataDir,
   ALLOWED_ORIGINS: `http://127.0.0.1:${port}`,
   NEXT_TELEMETRY_DISABLED: "1",
+  ...(forcedMfaBrowser ? {
+    R6_FORCE_STAFF_MFA: "true",
+    MFA_ENCRYPTION_KEY: Buffer.alloc(32, 0x59).toString("hex"),
+    MFA_ENROLLMENT_CODE: "R6-local-owner-invitation-NEVER-PRODUCTION-2026",
+  } : {}),
 };
 const setupEnv = {
   ...env,

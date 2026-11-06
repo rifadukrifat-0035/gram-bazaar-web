@@ -126,7 +126,10 @@ export function validMfaEnrollmentInvite(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const expected = env.MFA_ENROLLMENT_CODE;
-  if (!expected || expected.length < 32 || expected.length > 256 ||
+  // ASCII-only avoids Unicode-length ambiguities in timingSafeEqual and
+  // enforces a copyable, high-entropy owner-issued invite format.
+  const pattern = /^[A-Za-z0-9._~-]{32,256}$/;
+  if (!expected || !pattern.test(expected) || !pattern.test(supplied) ||
       supplied.length !== expected.length) return false;
   return timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
 }
