@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { lineTotal, shippingFee, phone, canTransition } from "../lib/domain";
 import { createOrder, updateOrder } from "../lib/orders";
-import { passwordHash, passwordMatches, passwordHashAsync, passwordMatchesAsync, hash } from "../lib/auth";
+import { passwordHash, passwordMatches, passwordHashAsync, passwordMatchesAsync, hash, rateLimit } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
 import { isProductPurchaseEligible } from "../components/storefront-types";
 import { getCatalog } from "../lib/catalog";
@@ -379,4 +379,14 @@ test("migration ledger records applied files and detects checksum tampering", as
       first.checksum,
     ]);
   }
+});
+
+
+test("authentication rate limiter enforces its counter instead of silently bypassing it", async () => {
+  const key = "r6-rate-limit-" + randomUUID();
+  await rateLimit(key, 2, 900);
+  await rateLimit(key, 2, 900);
+  await assert.rejects(() => rateLimit(key, 2, 900), /Too many requests/);
+  const row = await query("SELECT count FROM rate_limits WHERE key=$1", [hash(key)]);
+  assert.equal(row.rows[0].count, 3);
 });
