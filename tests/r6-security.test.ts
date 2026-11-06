@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Readable } from "node:stream";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import {
   validateProductionConfig,
   validateDatabaseUrl,
   validateE2EIsolation,
   isAllowedMutationOrigin,
   ConfigurationError,
+  isVerifiedIsolatedE2EEnv,
 } from "../lib/config";
 import {
   parseApiRequest,
@@ -474,5 +478,63 @@ test("API parser enforces exact JSON media type with HTTP 415", async () => {
   } finally {
     if (previous === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
     else Reflect.set(process.env, "NODE_ENV", previous);
+  }
+});
+
+test("only a verified disposable E2E loopback harness may use production-mode HTTP origins", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "gram-bazaar-e2e-"));
+  const loopback = "http://127.0.0.1:4173";
+  const valid = {
+    NODE_ENV: "production",
+    E2E_ISOLATED: "true",
+    DATABASE_URL: "e2e-isolation-disabled",
+    DATA_DIR: dir,
+    ALLOWED_ORIGINS: loopback,
+  };
+  try {
+    assert.equal(isVerifiedIsolatedE2EEnv(valid), false, "missing owner marker");
+    assert.throws(() => validateProductionConfig(valid), /E2E isolation is not configured safely/);
+    await writeFile(path.join(dir, ".owned-by-e2e-server"), "gram-bazaar-e2e\n");
+    assert.equal(isVerifiedIsolatedE2EEnv(valid), true);
+    assert.doesNotThrow(() => validateProductionConfig(valid));
+    assert.equal(isAllowedMutationOrigin(loopback, loopback, valid), true);
+
+    for (const badOrigin of [
+      "http://localhost:4173", "http://0.0.0.0:4173",
+      "http://127.0.0.1:4174", "http://127.0.0.1:4173/path",
+      "http://127.0.0.1:4173?x=1", "http://127.0.0.1:4173#x",
+      "http://user:pass@127.0.0.1:4173",
+      "https://attacker.example", "null", "",
+    ]) {
+      assert.equal(isAllowedMutationOrigin(badOrigin, loopback, valid), false, badOrigin);
+    }
+    assert.equal(isAllowedMutationOrigin(loopback, "http://evil.example", valid), false);
+    assert.equal(isAllowedMutationOrigin(loopback, "http://127.0.0.1:4174", valid), false);
+    for (const invalid of [
+      { DATABASE_URL: "postgresql://user@prod.example/shop" },
+      { DATABASE_URL: undefined },
+      { E2E_ISOLATED: undefined },
+      { DATA_DIR: os.tmpdir() },
+      { ALLOWED_ORIGINS: "*" },
+      { ALLOWED_ORIGINS: "http://127.0.0.1:4173,http://evil.example" },
+      { SITE_URL: "https://shop.example" },
+      { ALLOW_LOCAL_DB: "true" },
+    ]) {
+      const env = { ...valid, ...invalid };
+      assert.equal(isAllowedMutationOrigin(loopback, loopback, env), false, JSON.stringify(invalid));
+      assert.equal(isVerifiedIsolatedE2EEnv(env), false, JSON.stringify(invalid));
+    }
+    assert.equal(isAllowedMutationOrigin(loopback, loopback, {
+      ...valid, E2E_ISOLATED: undefined,
+      DATABASE_URL: "postgresql://user@prod.example/shop",
+      SITE_URL: "https://shop.example",
+    }), false);
+
+    // File ownership is checked, not merely the presence of an E2E flag.
+    await writeFile(path.join(dir, ".owned-by-e2e-server"), "untrusted\n");
+    assert.equal(isAllowedMutationOrigin(loopback, loopback, valid), false);
+    assert.throws(() => validateProductionConfig(valid), /E2E isolation/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });
