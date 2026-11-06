@@ -42,6 +42,25 @@ async function assertSnapshot() {
   );
   assert.equal(policy.rows.length, 4);
   assert(policy.rows.every((r: any) => r.relrowsecurity === true));
+  const mfaTables = await query(
+    "SELECT relname,relrowsecurity FROM pg_class WHERE relname IN ('staff_mfa','mfa_challenges','mfa_recovery_codes')"
+  );
+  assert.equal(mfaTables.rows.length,3);
+  assert(mfaTables.rows.every((r: any) => r.relrowsecurity === true));
+  const column = await query(
+    "SELECT column_name FROM information_schema.columns WHERE table_name='sessions' AND column_name='mfa_verified_at'"
+  );
+  assert.equal(column.rows.length,1);
+  const factor = (await query(
+    "SELECT enabled,last_step FROM staff_mfa WHERE user_id='r6_legacy_user'"
+  )).rows[0];
+  assert.equal(factor.enabled,true);
+  assert.equal(Number(factor.last_step),40);
+  const persisted = await query(
+    "SELECT code_hash FROM mfa_recovery_codes WHERE user_id='r6_legacy_user' AND code_hash=$1",
+    ["f".repeat(64)],
+  );
+  assert.equal(persisted.rows.length,1);
 }
 try {
   if (mode === "upgrade") {
@@ -64,6 +83,17 @@ try {
         "UPDATE schema_migrations SET checksum=$1 WHERE filename='001_initial.sql'", [previous]
       );
     }
+    // A single-use recovery code is protected against concurrent consumption
+    // across independent real PostgreSQL pool connections.
+    await query(
+      "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES('r6_legacy_user',$1)",
+      ["a".repeat(64)],
+    );
+    const consumed = await Promise.all([
+      query("DELETE FROM mfa_recovery_codes WHERE user_id='r6_legacy_user' AND code_hash=$1 RETURNING code_hash",["a".repeat(64)]),
+      query("DELETE FROM mfa_recovery_codes WHERE user_id='r6_legacy_user' AND code_hash=$1 RETURNING code_hash",["a".repeat(64)]),
+    ]);
+    assert.equal(consumed[0].rows.length+consumed[1].rows.length,1);
     // A failed DDL transaction must leave no partial table.
     await assert.rejects(async () => transaction(async (tx) => {
       await tx.query("CREATE TABLE r6_failed_transaction (id int)");

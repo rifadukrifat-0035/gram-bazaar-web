@@ -67,7 +67,9 @@ try {
     "INSERT INTO users(id,email,name,password) VALUES('r6_legacy_user','r6-legacy@example.test','Legacy Fixture','unused');",
     "INSERT INTO sessions(token,user_id,expires_at) VALUES('r6-legacy-session','r6_legacy_user',now()+interval '1 day');",
     "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,reserved,image,gallery) VALUES('r6_legacy_product','R6-LEGACY','Legacy','লিগেসি','Test','টেস্ট','r6',30000,15000,2000,500,'/liquid.svg','[{\"url\":\"/mango.svg\"}]'::jsonb);",
-    "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,method) VALUES('GB-R6-LEGACY','test','r6-key','r6-hash','r6_legacy_user','{}','[]',15000,0,15000,'home');"
+    "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,method) VALUES('GB-R6-LEGACY','test','r6-key','r6-hash','r6_legacy_user','{}','[]',15000,0,15000,'home');",
+    "INSERT INTO staff_mfa(user_id,secret_ciphertext,enabled,last_step) VALUES('r6_legacy_user','synthetic-fixture-only',true,40);",
+    "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES('r6_legacy_user','" + "f".repeat(64) + "');"
   ].join("\n"));
   verify("upgrade");
   // Use the actual PostgreSQL binary backup and restore on the *same*
