@@ -245,9 +245,26 @@ export function isAllowedMutationOrigin(
   const normOrigin = normalizeOrigin(origin);
   if (!normOrigin) return false;
   if (env.NODE_ENV === "production" && !normOrigin.startsWith("https:")) {
-    return origin === E2E_LOOPBACK_ORIGIN &&
+    const validHarness = isVerifiedIsolatedE2EEnv(env);
+    const accepted = origin === E2E_LOOPBACK_ORIGIN &&
       requestOrigin === E2E_LOOPBACK_ORIGIN &&
-      isVerifiedIsolatedE2EEnv(env);
+      validHarness;
+    if (env.R6_E2E_DIAGNOSTICS === "true" && !accepted) {
+      console.error("[R6 isolated-origin diagnostic]", JSON.stringify({
+        origin,
+        requestOrigin,
+        exactOrigin: origin === E2E_LOOPBACK_ORIGIN,
+        exactRequest: requestOrigin === E2E_LOOPBACK_ORIGIN,
+        verifiedHarness: validHarness,
+        prod: env.NODE_ENV === "production",
+        isolatedFlag: env.E2E_ISOLATED === "true",
+        sentinel: env.DATABASE_URL === "e2e-isolation-disabled",
+        allowlistMatch: env.ALLOWED_ORIGINS === E2E_LOOPBACK_ORIGIN,
+        siteUrlConfigured: Boolean(env.SITE_URL),
+        dataDirPresent: Boolean(env.DATA_DIR),
+      }));
+    }
+    return accepted;
   }
 
   const allowed = getConfiguredOrigins(env);

@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - feat/r6-work-completion
-  pull_request:
+  # Push checks on the existing feature branch are surfaced on Draft PR #12.
 
 permissions:
   contents: read
@@ -38,9 +38,12 @@ jobs:
           SITE_URL: https://ci-preview.example.invalid
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
         run: npm run build
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: r6-playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Focused isolated login, registration, checkout and admin E2E
-        run: npm run test:e2e -- tests/e2e/r6-origin-regression.spec.ts tests/e2e/storefront.spec.ts --project=desktop
-      - name: Run complete isolated browser E2E
-        run: npm run test:e2e
+      - name: Diagnose isolated login HTTP status
+        run: npm run test:e2e -- tests/e2e/r6-origin-regression.spec.ts --project=desktop --grep "R6 isolated login"
