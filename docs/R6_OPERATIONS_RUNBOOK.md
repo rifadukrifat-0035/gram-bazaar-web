@@ -73,3 +73,11 @@ test counts and skipped tests before considering a release gate satisfied.
 - Protect exported customer JSON files locally; never attach them to
   public support tickets or analytics. Do not collect a real customer's
   data to test the feature.
+
+## Supabase Free-plan recovery prerequisite (research only)
+
+See [the Supabase-specific backup/RLS/restore checklist](R6C_SUPABASE_RECOVERY_CHECKLIST.md).
+The provider documents that Free projects lack automatic daily backups, so a
+launch on Free requires an owner-approved, tested manual encrypted backup
+schedule and off-site retention; do not silently buy PITR or upgrade plans.
+The current local PostgreSQL Docker rehearsal is not a provider restore.

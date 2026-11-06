@@ -65,3 +65,13 @@ roll back compatible application code rather than deleting data.
 - Production Supabase migration, actual application database-role policy,
   provider backup/restoration, and preservation of real customer records
   remain unexecuted by design pending owner authorization.
+
+## 2026-11-07 provider-specific checklist
+
+A new non-executing checklist is at
+[`docs/R6C_SUPABASE_RECOVERY_CHECKLIST.md`](R6C_SUPABASE_RECOVERY_CHECKLIST.md).
+Current Supabase guidance explicitly says Free projects lack automatic daily
+backups and recommends independently managed CLI logical exports. The
+checklist distinguishes PostgreSQL data from Storage API objects, database
+role grants from RLS, and local synthetic restore from provider recovery.
+No Supabase connection or configuration change was made.

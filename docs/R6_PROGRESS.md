@@ -72,3 +72,17 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - `tests/r6-privacy.test.ts` now inserts a synthetic order item containing `cost`, `internal_memo`, `delivery_rules` and nested `malformed.token`, asserts public values survive, and verifies all internal fields are absent from the user's portable export.
 - Verified CI: **138/138 Unit/API**, TypeScript/lint/build/HTTP smoke **PASS**, MFA browser **1 passed**, focused desktop E2E **16 passed**; full desktop **56 passed, 3 skips**, mobile **56 passed, 3 skips**. Combined full suite **112 passed, 0 failed, 6 intentional project/viewport skips**. Offline PostgreSQL 17 migration/restore job **PASS**.
 - This prevents a nested JSON internal-field exposure in customer exports. It does not authorize production erasure, legal retention decisions, live database migrations or deployment. **R6D remains PARTIAL; R6H release remains BLOCKED**.
+
+## 2026-11-07 — R6C provider research (no external operation)
+
+- Added `docs/R6C_SUPABASE_RECOVERY_CHECKLIST.md` based on current official
+  Supabase backup, CLI restore and RLS guidance.
+- Provider documentation confirms **no automatic daily database backups on
+  Supabase Free**; owner-approved manual encrypted export, off-site storage
+  and actual restore rehearsal are necessary before a Free-plan launch.
+- Provider backup excludes uploaded Supabase Storage API object contents,
+  and `service_role` bypasses RLS; test the real application role and grants
+  separately when an authorized disposable clone exists.
+- **No** Supabase connection, role audit, backup, restore, spend or production
+  data change was performed. This milestone is provider-specific documentation,
+  **not a passing provider recovery gate**.
