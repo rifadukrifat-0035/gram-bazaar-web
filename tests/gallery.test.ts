@@ -166,9 +166,14 @@ test("omitted gallery preserves associations on old-client and inventory updates
     200,
   );
   assert.deepEqual((await saved()).gallery, gallery);
+  const { cost: _privateCost, ...inventoryProduct } = product;
   assert.equal(
-    (await request("admin/product", "inventory", { ...product, stock: 12000 }))
-      .status,
+    (
+      await request("admin/product", "inventory", {
+        ...inventoryProduct,
+        stock: 12000,
+      })
+    ).status,
     200,
   );
   assert.deepEqual((await saved()).gallery, gallery);

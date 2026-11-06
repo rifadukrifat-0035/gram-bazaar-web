@@ -403,3 +403,13 @@ R5F final targeted fix: Dhaka reporting and analytics windows now use explicit t
 R5A–F are implemented and accepted within the documented provider/policy boundaries. Final corrected source passed 90/90 unit/API tests, typecheck, lint, build, git diff --check, and 84 browser cases with six intentional duplicate viewport/project skips (5.2m). PostgreSQL 17.11 fresh/repeated/legacy, independent worker/reservation locking, keysets and DST-independent Dhaka SQL checks passed in the owned network-disabled disposable container. Both shopper hub COD/reorder and merchant failed-delivery/return/quarantine/notification/cost/audit journeys passed on desktop/mobile Chromium.
 
 73 changed files match the exact inventory; protected design/source trees and dependency manifests are unchanged. No further R5 feature work is pending. Live courier/email/SMS/webhooks/payments, verified licensed administrative geography, preorder/expiry/refund/accounting policy and R6 production readiness remain separate owner-controlled gates. Next action after safe feature delivery: independent code review; no merge or deployment by this task. See R5_REVIEW.md, R5_OPERATIONS.md, R5_PROVIDERS.md and R5_MIGRATIONS.md. Final task response supplies verified GitHub delivery details.
+
+R5 independent-review corrections, cycle1 (2026-11-06): required shipping/shipment
+snapshots, role-scoped private-cost projections, inventory server-side cost
+preservation, per-submission checkout locking and strict outbox lease completion
+are implemented. Seven new cases reproduced the starting risks. Corrected unit/API
+97/97, static/build gates and six desktop/mobile two-session/role checks passed.
+Actual PostgreSQL17.11 application/pg.Pool checks proved independent-product
+progress and retained reservation/idempotency/cart/outbox invariants. See
+R5_REVIEW_CORRECTIONS.md. Existing PR11 API read is Forbidden; no new PR was made.
+Cycle2 and full final regression follow before correction delivery.

@@ -56,7 +56,7 @@ export interface Order {
   total: number;
   subtotal: number;
   shipping: number;
-  cost: number;
+  cost?: number;
   created_at: string;
   method: string;
   customer: Customer;
@@ -74,7 +74,7 @@ export interface Product {
   description_bn: string;
   category: string;
   price: number;
-  cost: number;
+  cost?: number;
   stock: number;
   reserved: number;
   quarantined?: number;

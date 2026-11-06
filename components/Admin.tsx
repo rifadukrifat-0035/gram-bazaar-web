@@ -358,7 +358,7 @@ export default function Admin() {
                       ...editing,
                       ...f,
                       price: Math.round(+f.price * 100),
-                      cost: Math.round(+f.cost * 100),
+                      ...(owner ? { cost: Math.round(+f.cost * 100) } : {}),
                       stock: Math.round(+f.stock * 1000),
                       threshold: Math.round(+f.threshold * 1000),
                       weights: f.weights.split(",").map(Number),
@@ -454,21 +454,23 @@ export default function Admin() {
                       ["cost", "Cost / kg (BDT)", 100],
                       ["stock", "On-hand stock (kg)", 1000],
                       ["threshold", "Low-stock threshold (kg)", 1000],
-                    ].map(([k, l, d]: any) => (
-                      <label key={k}>
-                        {l}
-                        <input
-                          name={k}
-                          type="number"
-                          min="0"
-                          step=".01"
-                          defaultValue={
-                            Number(productField(editing, k)) / Number(d)
-                          }
-                          required
-                        />
-                      </label>
-                    ))}
+                    ]
+                      .filter(([k]) => owner || k !== "cost")
+                      .map(([k, l, d]: any) => (
+                        <label key={k}>
+                          {l}
+                          <input
+                            name={k}
+                            type="number"
+                            min="0"
+                            step=".01"
+                            defaultValue={
+                              Number(productField(editing, k)) / Number(d)
+                            }
+                            required
+                          />
+                        </label>
+                      ))}
                     <label>
                       Package weights (grams, comma-separated)
                       <input

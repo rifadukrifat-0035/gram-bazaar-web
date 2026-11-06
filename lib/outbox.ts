@@ -293,10 +293,18 @@ export async function processOutboxBatch(
       externalId: string | null = null,
       backoff = 0,
     ) => {
-      await query(
-        "UPDATE notification_outbox SET status=$1,failure_category=$2,external_id=$3,next_attempt_at=now()+($4*interval '1 second'),updated_at=now() WHERE id=$5 AND lease_token=$6 AND status IN ('processing','unknown')",
+      const changed = await query(
+        "UPDATE notification_outbox SET status=$1,failure_category=$2,external_id=$3,next_attempt_at=clock_timestamp()+($4*interval '1 second'),updated_at=clock_timestamp() WHERE id=$5 AND lease_token=$6 AND status='processing' AND lease_until>clock_timestamp() RETURNING id",
         [status, category, externalId, backoff, row.id, row.lease_token],
       );
+      if (changed.rows.length) return true;
+      // An expired/recovered/superseded worker has lost authority to confirm or retry.
+      // Preserve unknown even if its old provider promise later reports success/no-send.
+      await query(
+        "UPDATE notification_outbox SET status='unknown',failure_category='expired_lease_unknown_outcome',updated_at=clock_timestamp() WHERE id=$1 AND lease_token=$2 AND status='processing' AND lease_until<=clock_timestamp()",
+        [row.id, row.lease_token],
+      );
+      return false;
     };
     const order = row.order_id
       ? (
@@ -308,8 +316,8 @@ export async function processOutboxBatch(
     const recipient =
       row.channel === "sms" ? order?.customer.phone : order?.customer.email;
     if (!recipient) {
-      await finish("failed", "recipient_missing");
-      result.failed++;
+      if (await finish("failed", "recipient_missing")) result.failed++;
+      else result.unknown++;
       continue;
     }
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -330,13 +338,14 @@ export async function processOutboxBatch(
         }),
       ]);
       if (
-        output.confirmed &&
+        output.confirmed === true &&
         typeof output.providerId === "string" &&
         output.providerId.trim() &&
         output.providerId.length <= 200
       ) {
-        await finish("confirmed", null, output.providerId);
-        result.confirmed++;
+        if (await finish("confirmed", null, output.providerId))
+          result.confirmed++;
+        else result.unknown++;
       } else {
         await finish("unknown", "provider_confirmation_missing");
         result.unknown++;
@@ -344,13 +353,14 @@ export async function processOutboxBatch(
     } catch (error) {
       if (error instanceof ConfirmedNotSent) {
         const retry = error.retryable && row.attempts < 5;
-        await finish(
+        const recorded = await finish(
           retry ? "retry" : "failed",
           retry ? "confirmed_not_sent" : "attempts_exhausted",
           null,
           Math.min(3600, 60 * 2 ** (row.attempts - 1)),
         );
-        if (retry) result.retry++;
+        if (!recorded) result.unknown++;
+        else if (retry) result.retry++;
         else result.failed++;
       } else {
         await finish("unknown", "provider_outcome_unknown");

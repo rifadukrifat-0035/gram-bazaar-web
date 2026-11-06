@@ -4,7 +4,9 @@ import { randomUUID } from "node:crypto";
 import type { DB } from "./db";
 export class ShipmentConflictError extends Error {
   constructor() {
-    super("Shipment changed. Reload the order before saving.");
+    super(
+      "Shipment snapshot is missing or changed. Reload the order before saving.",
+    );
   }
 }
 export const shipmentSchema = z.object({

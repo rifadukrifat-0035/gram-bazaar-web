@@ -68,7 +68,7 @@ export type ShippingSettings = z.infer<typeof shippingSettingsSchema>;
 export type DeliveryRules = z.infer<typeof deliveryRulesSchema>;
 export class ShippingConflictError extends Error {
   constructor() {
-    super("Delivery settings changed. Reload before saving.");
+    super("Delivery snapshot is missing or changed. Reload before saving.");
   }
 }
 export const normalizeDistrict = (value: string) =>

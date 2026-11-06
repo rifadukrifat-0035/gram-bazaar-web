@@ -414,7 +414,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         .parse(parsed.url.searchParams.get("id"));
       const order = (
         await query(
-          "SELECT id,user_id,customer,items,total,subtotal,shipping,cost,status,payment,method,shipment,history,created_at FROM orders WHERE id=$1",
+          `SELECT id,customer,items,total,subtotal,shipping${["owner", "admin"].includes(u.role) ? ",cost" : ""},status,payment,method,shipment,history,created_at FROM orders WHERE id=$1`,
           [id],
         )
       ).rows[0];
@@ -469,7 +469,9 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           ]);
         }
         if (v.shipment) {
-          if (b.expectedShipment !== undefined) {
+          if (b.expectedShipment === undefined)
+            throw new ShipmentConflictError();
+          {
             const expected = z
               .record(z.string().max(50), z.unknown())
               .parse(b.expectedShipment);
@@ -544,13 +546,22 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     }
     if (route === "admin/products" && !mut)
       return json(
-        (await query("SELECT * FROM products ORDER BY created_at,id")).rows,
+        (
+          await query(
+            `SELECT id,sku,en,bn,description_en,description_bn,category,price,stock,reserved,quarantined,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules,created_at${["owner", "admin"].includes(u.role) ? ",cost" : ""} FROM products ORDER BY created_at,id`,
+          )
+        ).rows,
       );
     if (route === "admin/product" && mut) {
       await requireRole(req, ["owner", "admin", "inventory"]);
       if (u.role === "inventory" && Object.hasOwn(b, "gallery"))
         throw new Error("Forbidden");
-      const v = productSchema.parse(b);
+      // Inventory edits never receive or echo procurement cost. Preserve it under the row lock.
+      if (u.role === "inventory" && Object.hasOwn(b, "cost"))
+        throw new Error("Forbidden");
+      const v = productSchema.parse(
+        u.role === "inventory" ? { ...b, cost: 0 } : b,
+      );
       await transaction(async (db) => {
         const old = (
           await db.query("SELECT * FROM products WHERE id=$1 FOR UPDATE", [
@@ -559,11 +570,9 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         ).rows[0];
         if (old && v.stock < old.reserved)
           throw new Error("Stock cannot be below reserved quantity");
-        if (
-          u.role === "inventory" &&
-          (!old || v.price !== old.price || v.cost !== old.cost)
-        )
+        if (u.role === "inventory" && (!old || v.price !== old.price))
           throw new Error("Forbidden");
+        if (u.role === "inventory") v.cost = old.cost;
         if (
           u.role === "inventory" &&
           v.delivery_rules !== undefined &&
@@ -679,14 +688,18 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           : undefined;
       await transaction(async (db) => {
         if (key === "shipping") {
+          if (b.expectedShipping === undefined)
+            throw new ShippingConflictError();
+          const expected = z
+            .record(z.string().max(50), z.unknown())
+            .parse(b.expectedShipping);
           const row = (
             await db.query(
               "SELECT value,value=$1::jsonb AS matches FROM settings WHERE key='shipping' FOR UPDATE",
-              [JSON.stringify(b.expectedShipping ?? {})],
+              [JSON.stringify(expected)],
             )
           ).rows[0];
-          if (b.expectedShipping !== undefined && !row?.matches)
-            throw new ShippingConflictError();
+          if (!row?.matches) throw new ShippingConflictError();
           // Legacy rate edits retain new restrictions unless explicitly supplied.
           for (const field of ["zones", "allowUnlisted"] as const)
             if (

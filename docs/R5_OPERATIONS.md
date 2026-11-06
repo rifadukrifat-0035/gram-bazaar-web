@@ -31,3 +31,27 @@ Provider boundaries: no live email/SMS, webhook, scheduler, courier booking or o
 Review cart account switching/debounce fences; product-row lock ordering and inventory return caps; claim leases, expired/unknown outcomes and provider idempotency; public/private projections; independent refund/payment states and exact report definitions. Run the disposable tests before approving deployment. Native PostgreSQL SQL checks do not certify hosted application pg.Pool, Supabase RLS roles or operational production permissions.
 
 Before any separately authorized production change: approve backup/restore and migration/index lock plan, verify maintained identity/session recovery/MFA/staff provisioning, validate hosted RLS using actual restricted roles, confirm privacy/retention/consent requirements, obtain current official courier/email/SMS contracts and signing specifications, design unknown-outcome reconciliation, approve preorder/expiry/refund policies, verify costs/refund ledger needs, configure CI/security scans/observability, and perform real-device/multi-browser accessibility. No GA4, scheduler, webhook, provider sending or deployment is enabled by this task.
+
+## Independent-review contract corrections (2026-11-06)
+
+`POST admin/settings` for shipping requires `expectedShipping`, and manual
+`POST admin/order` shipment edits require `expectedShipment`, including initial
+empty shipments (`{}`). Missing/stale snapshots return409 under the existing row
+locks; reload current data and explicitly reconcile local edits. Legacy omission
+of optional zone/product fields still preserves the supported fields, but cannot
+bypass concurrency. A generic old client must update its write contract; silently
+overwriting another administrator is no longer supported.
+
+Product procurement cost and aggregate order procurement cost are owner/admin
+only. Inventory and orders product lists omit cost. Inventory product updates
+must omit cost and retain the locked current server value; attempted cost fields
+are forbidden. Orders staff keep sale price/customer totals and operational
+courier costs needed for fulfillment/manual booking records; payment mutation and
+financial reports remain owner/admin. Inventory staff retain catalog/stock edits,
+with existing pricing/purchase-policy/gallery limitations unchanged.
+
+Checkout idempotency is serialized per submission key, alongside existing account
+and sorted product row locks. Outbox completion requires an unexpired current
+processing lease; stale workers cannot convert unknown into confirmed/retry or
+report a confirmation that was not recorded. Unknown delivery needs future
+explicit provider reconciliation; no external retry activation was introduced.

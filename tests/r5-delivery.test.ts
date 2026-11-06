@@ -201,6 +201,16 @@ test("shipping edits detect stale snapshots and legacy rate edits retain configu
   );
   assert.equal(
     (await request("admin/settings", { key: "shipping", value: rates })).status,
+    409,
+  );
+  assert.equal(
+    (
+      await request("admin/settings", {
+        key: "shipping",
+        value: rates,
+        expectedShipping: configured,
+      })
+    ).status,
     200,
   );
   const saved = (await query("SELECT value FROM settings WHERE key='shipping'"))
@@ -313,6 +323,7 @@ test("courier compatibility and disabled live providers cannot fabricate booking
     (
       await request("admin/order", {
         id: o.id,
+        expectedShipment: {},
         shipment: {
           courier: "Steadfast",
           reference: "MANUAL",

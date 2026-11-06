@@ -19,7 +19,12 @@ export async function createOrder(
   const v = checkoutSchema.parse(input);
   const fingerprint = hash(JSON.stringify(v));
   return transaction(async (db) => {
-    await db.query("SELECT pg_advisory_xact_lock(42175)");
+    // Serialize only retries of this submission. Hash collisions merely wait;
+    // product/account row locks still protect stock and the post-checkout cart fence.
+    await db.query(
+      "SELECT pg_advisory_xact_lock(hashtextextended($1::text,42175))",
+      [v.key],
+    );
     const prior = (
       await db.query(
         "SELECT id,request_hash,total,user_id FROM orders WHERE request_key=$1",
@@ -238,7 +243,7 @@ export async function updateOrder(id: string, status: string, actor: string) {
           (quantities.get(i.id) ?? 0) + i.weight * i.quantity,
         );
       for (const [productId, n] of [...quantities].sort(([a], [b]) =>
-        a.localeCompare(b),
+        a < b ? -1 : a > b ? 1 : 0,
       )) {
         await db.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [
           productId,
