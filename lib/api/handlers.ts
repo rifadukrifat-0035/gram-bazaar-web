@@ -95,6 +95,17 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       },
     });
   }
+  // Public probes expose only boolean service state: no PII, credentials,
+  // hostnames or SQL errors. Liveness is deliberately separate from DB readiness.
+  if (route === "health" && !mut) return json({status:"ok"});
+  if (route === "ready" && !mut) {
+    try {
+      const r = await query("SELECT 1 AS healthy");
+      return json({ready:r.rows[0]?.healthy===1});
+    } catch {
+      return json({ready:false},503);
+    }
+  }
   if (route === "catalog" && !mut) return json(await getCatalog());
   if (route === "auth/me" && !mut) return json({ user: await userFor(req) });
   if (route === "auth/logout" && mut) {
