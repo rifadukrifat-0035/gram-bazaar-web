@@ -69,6 +69,10 @@ export function resetRuntimeConfigCache(): void {
 export function normalizeOrigin(value: string): string | null {
   if (!value || typeof value !== "string") return null;
   const trimmed = value.trim();
+  // A bare trailing '?' or '#' becomes empty URL.search/hash after parsing.
+  // Reject these raw delimiters so malformed Origin headers never normalize
+  // silently to an otherwise trusted production origin.
+  if (trimmed.includes("?") || trimmed.includes("#")) return null;
   // Reject origins with control characters, spaces, or dangerous characters
   if (/[\s\u0000-\u001f\u007f\\<>"'`]/.test(trimmed)) {
     return null;
