@@ -81,7 +81,7 @@ All pre-existing features, transactions, bilingual capabilities, and domain guar
 - **Cross-Origin Isolation**: `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`.
 - **Cross-Domain Policy**: `X-Permitted-Cross-Domain-Policies: none`.
 - **Permissions Policy**: Restricts camera, microphone, geolocation, payment, USB, sensors, and wake lock.
-- **HSTS**: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload` (in production).
+- **HSTS (verified current source)**: `Strict-Transport-Security: max-age=31536000` in production; `includeSubDomains` and `preload` are intentionally **not** enabled before final domain/subdomain approval.
 
 ### 2.6 Zod Runtime Compatibility with Restrictive CSP (`lib/zod-config.ts`)
 - **Issue**: Zod v4 includes a JIT evaluation probe (`allowsEval`) that invokes `new Function("")` on startup. Under a strict CSP where `'unsafe-eval'` is omitted, this probe triggers browser CSP violation reports (`securitypolicyviolation`) and fails in restricted execution contexts.
@@ -117,3 +117,13 @@ The authenticated-encryption seed, pre-MFA session boundary and recovery
 code handling are documented in `docs/R6B_PRIVILEGED_MFA_PLAN.md`.
 This does not settle the original CSP `unsafe-inline` deployment risk;
 R6A independent deployment security review remains PARTIAL.
+
+## 2026-11-07 CSP deployment review
+
+See [`R6A_CSP_NONCE_REVIEW.md`](R6A_CSP_NONCE_REVIEW.md).
+The Next.js 16 App Router requires request-scoped nonces in `proxy.ts`
+plus dynamic rendering and a verified browser hydration/navigation gate
+if the app is to remove script `unsafe-inline`. The current source retains
+`unsafe-inline` without `unsafe-eval`. No proxy/CSP runtime code was changed,
+because a nonced deployment has not been independently validated and
+an untested removal could break real commerce.

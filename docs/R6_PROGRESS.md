@@ -123,3 +123,17 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - The production owner/staff identity rollout, lost-device recovery,
   old-factor replacement, secure key escrow/rotation, staging CSP and
   external security review remain **BLOCKED**; R6B overall **PARTIAL**.
+
+## 2026-11-07 — R6A source review and deployment-specific CSP decision
+
+- Reviewed the actual `next.config.ts` security headers against current
+  Next.js 16 App Router guidance at
+  https://nextjs.org/docs/app/guides/content-security-policy.
+- Corrected an outdated R6A design-document HSTS claim: source uses
+  `max-age=31536000`, not two years with subdomain/preload.
+- Added `docs/R6A_CSP_NONCE_REVIEW.md` describing the request-scoped
+  `proxy.ts` nonce migration, multi-route browser acceptance matrix,
+  dynamic rendering and hosting/cache implications.
+- **No CSP policy changed**: removing `unsafe-inline` before matching
+  Next.js hydration/server scripts and true hosting validation could break
+  checkout and admin sign-in. Production CSP security gate remains PARTIAL.
