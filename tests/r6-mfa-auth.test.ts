@@ -101,6 +101,10 @@ test("R6B privileged MFA enrollment and recovery are enforced at the API, includ
   assert.equal(activated.recoveryCodes.length,10);
   const staffSession = cookie(activation,"gram_session");
   assert.equal((await get("admin/products",staffSession)).status,200);
+  // A valid-looking MFA key is required on every privileged request.
+  delete process.env.MFA_ENCRYPTION_KEY;
+  assert.equal((await get("admin/products",staffSession)).status,403);
+  process.env.MFA_ENCRYPTION_KEY = key;
   assert.equal((await post("auth/mfa/activate",{code:totpCode(enrollment.secret)},preauth)).status,401);
 
   const secondLogin = await post("auth/login",{email:staffEmail,password:staffPass});
@@ -126,8 +130,14 @@ test("R6B privileged MFA enrollment and recovery are enforced at the API, includ
   assert(sessions.length>=3);
   assert(sessions.every((s: {id:string})=>/^[a-f0-9]{64}$/.test(s.id)));
   assert.equal((await post("auth/sessions/revoke",{id:sessions[0].id},newestSession)).status,200);
+  // New pending challenges must not survive a deliberate logout-all.
+  const fourthLogin = await post("auth/login",{email:staffEmail,password:staffPass});
+  const abandonedChallenge = cookie(fourthLogin,"gram_mfa_challenge");
   const all = await post("auth/logout-all",{},staffSession);
   assert.equal(all.status,200);
+  assert.equal((await post("auth/mfa/verify",{
+    code: activated.recoveryCodes[2],
+  },abandonedChallenge)).status,401);
   assert.equal((await get("admin/products",staffSession)).status,403);
   assert.equal((await get("admin/products",recoverySession)).status,403);
 });
@@ -141,4 +151,60 @@ test("R6B customer sessions remain password-only and cannot access admin", async
   const session = cookie(login,"gram_session");
   assert.equal((await get("admin/products",session)).status,403);
   assert.equal((await get("account",session)).status,200);
+});
+
+test("R6B concurrent recovery code submissions consume exactly once", async () => {
+  const login = await post("auth/login",{email:staffEmail,password:staffPass});
+  const challenge = cookie(login,"gram_mfa_challenge");
+  const code = (await query(
+    "SELECT code_hash FROM mfa_recovery_codes WHERE user_id='r6-privileged-owner' ORDER BY code_hash LIMIT 1"
+  )).rows[0]?.code_hash;
+  assert(code);
+  // The server never exposes hashes as credentials. Generate a new controlled
+  // recovery code in this isolated fixture, then compete over the same row.
+  const { recoveryCodeHash, generateRecoveryCodes } = await import("../lib/mfa");
+  const raw = generateRecoveryCodes(1)[0];
+  await query(
+    "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2)",
+    ["r6-privileged-owner",recoveryCodeHash("r6-privileged-owner",raw,Buffer.from(key,"hex"))],
+  );
+  const outcomes = await Promise.all([
+    post("auth/mfa/verify",{code:raw},challenge),
+    post("auth/mfa/verify",{code:raw},challenge),
+  ]);
+  assert.deepEqual(outcomes.map((r)=>r.status).sort(),[200,401]);
+  const remaining = await query(
+    "SELECT count(*)::int AS n FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash=$2",
+    ["r6-privileged-owner",recoveryCodeHash("r6-privileged-owner",raw,Buffer.from(key,"hex"))],
+  );
+  assert.equal(remaining.rows[0].n,0);
+});
+
+test("R6B all staff roles reject stale password-only sessions and customer-to-staff upgrades", async () => {
+  for (const role of ["admin","orders","inventory"]) {
+    const id = "r6-mfa-" + role, token = randomUUID();
+    await query(
+      "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5)",
+      [id,role+"-r6@example.test","Test Staff",await passwordHashAsync(staffPass),role],
+    );
+    await query(
+      "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '1 day')",
+      [hash(token),id],
+    );
+    assert.equal((await get("auth/me","gram_session="+token)).status,200);
+    assert.equal((await (await get("auth/me","gram_session="+token)).json()).user,null);
+    assert.equal((await get("admin/products","gram_session="+token)).status,403);
+  }
+  const legacyCustomerToken = randomUUID();
+  await query(
+    "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '1 day')",
+    [hash(legacyCustomerToken),"r6-mfa-customer"],
+  );
+  assert.equal((await (await get("auth/me","gram_session="+legacyCustomerToken)).json()).user.role,"customer");
+  await query("UPDATE users SET role='orders' WHERE id='r6-mfa-customer'");
+  try {
+    assert.equal((await get("admin/products","gram_session="+legacyCustomerToken)).status,403);
+  } finally {
+    await query("UPDATE users SET role='customer' WHERE id='r6-mfa-customer'");
+  }
 });

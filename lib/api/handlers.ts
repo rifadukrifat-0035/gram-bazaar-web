@@ -112,7 +112,12 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   if (route === "auth/logout-all" && mut) {
     const u = await userFor(req);
     if (!u) throw new Error("Forbidden");
-    await query("DELETE FROM sessions WHERE user_id=$1", [u.id]);
+    await transaction(async (tx) => {
+      await tx.query("DELETE FROM sessions WHERE user_id=$1", [u.id]);
+      // A password-authenticated MFA challenge is also an active sign-in
+      // capability. Revoke it with all sessions to prevent post-logout access.
+      await tx.query("DELETE FROM mfa_challenges WHERE user_id=$1", [u.id]);
+    });
     const r = json({ ok: true });
     r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
     clearChallengeCookie(r);
