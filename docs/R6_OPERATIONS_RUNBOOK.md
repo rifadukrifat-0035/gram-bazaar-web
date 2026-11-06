@@ -38,3 +38,38 @@ The GitHub workflow checks TypeScript, ESLint, Unit/API tests and safe build.
 It also runs Playwright against the existing `scripts/e2e-server.mjs` isolation
 guard, not a persistent or remote database. Verify the exact run conclusion,
 test counts and skipped tests before considering a release gate satisfied.
+
+
+## Privileged MFA — prelaunch security checklist (not activated)
+
+- Store `MFA_ENCRYPTION_KEY` (32 random bytes encoded as 64 hex chars) in
+  the hosting provider's encrypted server-side secrets; never in Git or chat.
+  Keep an encrypted offsite recovery copy under owner-controlled procedure.
+- Provision `MFA_ENROLLMENT_CODE` as a distinct high-entropy 32+
+  character ASCII secret in approved secure storage and convey it through
+  a separate trusted channel to the intended staff account holder.
+  Rotate/revoke it after onboarding; treat it as sensitive.
+- In deployed production, staff password-only legacy sessions do **not**
+  satisfy the new `mfa_verified_at` server-side requirement. Enroll owner,
+  admin, orders and inventory users in an explicitly approved migration window.
+  Confirm secure recovery and device replacement before enforcing access.
+- A missing MFA key deliberately refuses privileged sessions while leaving
+  guest COD/customer pathways separate. Never set a public/static fixture
+  encryption key to make production login succeed.
+- `R6_FORCE_STAFF_MFA` and `R6_MFA_BROWSER_TEST` exist for **isolated
+  validation**, not as deployment toggles. Test-only keys in the E2E harness
+  are not suitable for real accounts.
+- Recheck active sessions and pending MFA challenges after account changes,
+  factor enrollment/replacement, owner recovery and key rotation. Preserve
+  PII-safe security audit events.
+- Independent human sign-off and provider-specific emergency recovery remain
+  mandatory before launch.
+
+## Customer privacy operations (review queue only)
+
+- Pending correction/deletion requests are recorded without erasing data.
+  Approve retention rules, identify linked orders/tax/audit records and
+  define a verified, reversible dry-run process before implementing erasure.
+- Protect exported customer JSON files locally; never attach them to
+  public support tickets or analytics. Do not collect a real customer's
+  data to test the feature.

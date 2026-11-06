@@ -17,11 +17,11 @@
 
 | Severity | Area | Finding / launch requirement |
 | --- | --- | --- |
-| High — release blocker | Privileged identity | Owner/admin/staff MFA and robust recovery are not yet implemented and independently tested. |
+| High — release blocker | Privileged identity | Encrypted TOTP, pre-MFA challenges, one-time recovery codes and server-side staff-session enforcement are now implemented; latest MFA browser/parallel-recovery CI is pending, and real owner/staff enrollment, key rotation, independent security review and operational recovery are not approved. |
 | High — release blocker | Data durability | Disposable real PostgreSQL 17 migration plus actual dump/restore **passed** with synthetic fixtures, but the intended Supabase project, actual app role/RLS, production-data clone upgrade, provider backups, recovery-time objectives and operational restore plan remain unverified. |
 | High — release blocker | Full verification | Browser E2E is now green in isolated CI (96 passed, 6 skipped), but cross-role security, manual accessibility and genuine staging/deployment smoke tests are not independently signed off. |
 | Medium | CSP | Production script CSP uses `'unsafe-inline'`; choose a safely verified Next.js nonce/hash deployment strategy before claiming strong XSS CSP. |
-| Medium | Privacy | Customer retention/deletion, PII-safe logging, analytics consent UX, and third-party transfer impact reviews need business/legal sign-off. |
+| Medium | Privacy | A private JSON export and non-destructive correction/deletion-review queue now exist in source (CI pending). Real erasure, retention decisions, PII-safe logging review, consent UX and third-party transfer impact reviews still require merchant/legal sign-off. |
 | Medium | Operations | Observability, incident procedures, enforced CI branch rules and audited deployment rollback remain incomplete. |
 | Medium | SEO | Domain, canonical, product schema and sitemap must be confirmed; retain noindex until owner publication approval. |
 | Medium | Accessibility | WCAG 2.2 AA audit and screen reader/mobile/keyboard checks still need execution. |
@@ -43,3 +43,18 @@ This document is a source-review record, not a claim of regulatory compliance or
 - Final verified full run: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42244224113 — 96 passed, 0 failed, 6 skipped; 15/15 additional focused checks; 125/125 unit/API tests and all static/build checks.
 - Distinct desktop/mobile disposable PGlite stores prevent accumulated test-order/rate-limit state from one browser project influencing the next. Production rate limits were not changed or disabled. The six skipped project/width combinations in `tests/e2e/r4-audit.spec.ts` are intentionally assigned to the opposite project, where the corresponding widths run.
 - A green isolated browser suite is **not** equivalent to owner/staff MFA, secure recovery, live PostgreSQL migration/restore assurance, independent accessibility or production security approval.
+
+
+## R6B/R6D change checkpoint — current validation pending
+
+- Source commit `8f10d91c` contains the isolated real-MFA browser test,
+  additional all-role and concurrent recovery-code tests, MFA RLS/restore
+  assertions and customer privacy review/export/API/browser work.
+- CI: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42264033043
+  — do not claim success until both PostgreSQL and complete desktop/mobile
+  quality jobs finish.
+- The first dedicated MFA browser attempt reached final replay rejection
+  but failed only due ambiguous Next.js route-announcer/alert selector; code
+  targeted the own login form alert in the subsequent commit. See run
+  https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42263207779.
+- No real database or personal data was used. **Release remains BLOCKED.**

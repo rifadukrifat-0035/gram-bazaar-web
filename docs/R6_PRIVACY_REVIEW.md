@@ -1,15 +1,57 @@
-# R6D — Privacy/Data Review (Partial)
+# R6D — Privacy/Data Review and Non-Destructive Customer Requests
 
-Existing application data includes account names/emails, delivery phones and
-addresses, customer orders, hashed session tokens, private operational
-notes/costs, and opt-in analytics events. Existing role-scoped reporting and CSV
-formula neutralization are confirmed by source and R5 regression tests.
+**Status:** PARTIAL. No real customer information was accessed, exported,
+modified or erased. Source changes are on the development feature branch.
 
-Outstanding release requirements: document retention periods, implement and
-test scoped customer export/account deletion procedures without deleting real
-records, verify consent and withdrawal UX in Bengali/English, audit PII-safe
-logging and administrative access, and review data transfers to future courier
-or notification providers. Treat these as pending business/legal decisions,
-not as implemented regulatory certification.
+## Personal data inventory and flow boundaries
 
-No customer data was exported or deleted in this development phase.
+| Data | Storage/access | Exposure restriction |
+| --- | --- | --- |
+| Account name, email, password hash, saved addresses | `users`; `auth/me`, own account | Password hash never exposed; current database user ID binds all account writes |
+| Hashed session tokens, MFA encrypted seeds and recovery hashes | `sessions`, `staff_mfa`, `mfa_challenges`, `mfa_recovery_codes` | Server-only; own session list exposes an opaque *hashed identifier* for revocation, not live cookie token |
+| Checkout contact and delivery address, order history | `orders.customer`, private order records | Guest tracking requires private token; customers limited to their own `user_id` |
+| Order costs, payment settlements, shipment details | `orders`, `products`, financial reports | Procurement costs for owner/admin only, never in public catalogue or own-account JSON export |
+| Customer notes | `customer_notes` | Owner/admin access; never in customer data export without a separate approved policy |
+| Consent-based analytics events | `events` | First-party reporting; consent refusal and withdrawal need independent browser/privacy validation |
+| Privacy requests | `privacy_requests` | Customer own status; review queue available only to owner/admin |
+| CSV exports | R5 reporting endpoints | Existing formula neutralization and financial field restrictions retained |
+
+## Newly implemented (pending final current CI)
+
+- `GET /api/account/privacy/export` returns a no-store, user-scoped
+  portable JSON copy of account name/email/addresses, preferences and
+  up to 1,000 linked orders; explicitly excludes password/session
+  hashes, idempotency secrets, procurement cost and internal shipment
+  metadata. It states if additional orders are not included. Export
+  access has a bounded rate limit and a PII-minimized audit entry.
+- `POST /api/account/privacy/request` records a non-destructive
+  `delete_account` or `correct_data` request, unique per pending
+  user/type. Duplicate requests return the existing request ID.
+  No data is removed. Customers may view their own requests.
+- `GET /api/admin/privacy/requests` lists at most 100 pending requests
+  to owner/admin only. Staff with orders/inventory roles cannot
+  read the review queue.
+- A bilingual customer account panel supports local JSON download
+  and review requests. This panel makes clear that account deletion
+  is not automatic. Both Node API and desktop/mobile Playwright
+  regressions are included in pending run 23.
+
+## Unresolved legal/business decisions
+
+- No retention or deletion period is approved. Suggested scope for
+  merchant/legal review: order/tax records based on applicable Bangladesh
+  obligations, analytics events with a minimal opt-in duration, and
+  access/audit records for a documented security window. **These are
+  proposals, not configured policy values or legal advice.**
+- A real erasure/rectification workflow needs identity verification,
+  legal-retention exceptions, backups/replicas, dependent order records,
+  audit preservation, reviewed execution and appeal/recovery procedures.
+  No actual erasure endpoint has been implemented.
+- Review PII-safe structured logging, consent state across devices,
+  actual data portability beyond 1,000 orders, deletion SLA and
+  external courier/payment/messaging transfer agreements.
+- A fresh independent adversarial privacy/code review is required.
+
+The privacy request table intentionally prevents silent removal of an account
+with pending review records. The merchant must approve an eventual
+referentially safe deletion/redaction procedure before enabling it.

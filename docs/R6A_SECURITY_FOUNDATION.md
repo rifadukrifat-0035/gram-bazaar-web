@@ -105,3 +105,15 @@ The following items are deferred to R6B (and subsequent releases) and are not pa
 3. Edge proxy rate-limiting with client-IP trust verification.
 4. Automated production database backup and point-in-time recovery tooling.
 5. Live third-party provider integrations (couriers, payments, SMS, email).
+
+
+## R6B follow-on (separate identity boundary)
+
+Privileged userFor() now requires full MFA verification in real production,
+including for legacy sessions. The code explicitly denies staff access if the
+required encryption key is absent or malformed; a marker-owned disposable
+PGlite E2E harness is the only exception for old browser regression flows.
+The authenticated-encryption seed, pre-MFA session boundary and recovery
+code handling are documented in `docs/R6B_PRIVILEGED_MFA_PLAN.md`.
+This does not settle the original CSP `unsafe-inline` deployment risk;
+R6A independent deployment security review remains PARTIAL.

@@ -49,3 +49,19 @@ roll back compatible application code rather than deleting data.
   production-like *sanitized* fixtures.
 - Obtain explicit owner approval and a restorable backup before any connection
   to or migration of persistent business data.
+
+
+## R6B/R6D additive migration extensions
+
+- `011_r6_privileged_mfa.sql` adds a nullable session verification marker,
+  MFA enrollment/challenge/recovery tables, new indexes and RLS.
+- `012_r6_privacy_requests.sql` adds a non-destructive, user-scoped
+  deletion/correction review queue with its own RLS and uniqueness rules.
+- Files are additive and covered by the versioned migration ledger. The
+  latest source-branch PostgreSQL job also checks R6B MFA table RLS,
+  session-marker columns, preserved synthetic MFA state and simultaneous
+  recovery-code consumption. Verify the **actual latest CI conclusion**
+  before treating these extensions as a passed integration gate.
+- Production Supabase migration, actual application database-role policy,
+  provider backup/restoration, and preservation of real customer records
+  remain unexecuted by design pending owner authorization.

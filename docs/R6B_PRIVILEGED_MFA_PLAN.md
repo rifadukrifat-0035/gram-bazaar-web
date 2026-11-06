@@ -1,50 +1,75 @@
-# R6B — Privileged MFA & Recovery: Implementation Plan (Not Implemented)
+# R6B — Privileged MFA, Sessions and Recovery
 
-**Status:** HIGH PRIORITY / BLOCKED. The app currently uses password + session
-authentication; adding an OTP helper alone is not MFA. No new customer or staff
-authentication protection is claimed by this document.
+**Source implementation:** PARTIAL / INDEPENDENT RELEASE REVIEW REQUIRED.
+Source files: `lib/mfa.ts`, `lib/auth.ts`, `lib/api/handlers.ts`,
+`migrations/011_r6_privileged_mfa.sql`,
+`components/admin/AdminLogin.tsx`,
+`components/admin/SessionManager.tsx`.
+This is a development branch; no real production factor/key was provisioned.
 
-## Required security boundary
+## Implemented design
 
-- Cover **owner, admin, orders and inventory** roles consistently; customer
-  accounts may use separate policies. Privileged routes must reject incomplete
-  second-factor sessions, including existing cookies from before the rollout.
-- Use a two-phase session: password authentication creates a short-lived,
-  limited pre-MFA challenge. Grant normal admin API roles only after successful
-  second factor verification. No fallback to password-only admin routes.
-- Preferred phishing-resistant WebAuthn/passkeys where feasible; if supporting
-  authenticator-app TOTP, use time windows, replay-counter fencing, constant-time
-  verification, per-account and aggregate challenge rate limits.
-- Secrets must be encrypted at rest using a separately provisioned key in
-  secret management, never in Git. Recovery codes must be randomly generated,
-  salted/keyed-hashed, individually consumed **once** in an atomic transaction,
-  and shown only at enrollment.
-- New enrollment, recovery, factor replacement and factor removal require
-  re-authentication, audit events, session revocation, and a documented
-  owner-controlled break-glass procedure. Never implement email-only MFA
-  downgrade or store/send raw secrets in logs/analytics.
-- UI must cover enrollment, verification, backup codes, expired/replayed code,
-  lost-device recovery, bilingual messages where relevant, keyboard access
-  and small mobile layouts without leaking factor state.
+- Owner, admin, orders and inventory roles require password + independently
+  verified TOTP (or a previously generated one-time recovery code) in normal
+  `NODE_ENV=production`. Password-only historical sessions, role-upgraded
+  customer cookies and pre-MFA cookies fail the server-side role check.
+- A privileged password verification issues only a five-minute, HttpOnly,
+  SameSite=Lax `gram_mfa_challenge` token, hashed in the DB. It does not
+  create a privileged session. After MFA verification the server atomically
+  consumes the challenge, advances the per-user TOTP step or deletes a recovery
+  code, and creates a new short-lived verified admin session. Existing
+  password hashes and customer login/guest COD remain supported.
+- TOTP uses RFC 6238-style HMAC-SHA1, 30-second time step and six digits,
+  accepts at most one adjacent clock window, and prevents reuse of an accepted
+  counter using a locked `last_step` field. Secrets are random and encrypted
+  at rest using AES-256-GCM with per-user AAD.
+- `MFA_ENCRYPTION_KEY` must be **64 hex characters / 32 random bytes** in
+  approved server-side secret storage. Missing or malformed keys deny staff
+  sessions; never replace with a committed/static production key.
+- First enrollment requires BOTH password preauthentication and a separate
+  32+ character ASCII `MFA_ENROLLMENT_CODE` delivered securely by the owner.
+  Re-enrollment of already active MFA is not allowed through this route.
+- Ten 160-bit recovery codes are generated once at enrollment. The DB stores
+  only keyed SHA-256 HMACs; use consumes the code atomically with issuing the
+  verified session. Sensitive codes are never written to audit logs.
+- The accessible admin login UI supports enrollment, OTP/recovery verification,
+  and one-time recovery display. Authenticated staff may list/revoke their own
+  session hashes or sign out of all devices. Logout-all also invalidates
+  pending challenges.
+- Production's validated E2E isolation exception retains legacy password
+  login only inside a verified marker-owned disposable PGlite harness for
+  regression coverage. `R6_FORCE_STAFF_MFA=true` activates MFA even inside
+  a *separate* explicitly isolated browser test. No real DB URL is accepted.
 
-## Safe order of implementation
+## Tests and evidence
 
-1. Threat-model privileged session lifecycle, backup-factor/key rotation and
-   factor enrollment. Choose encryption/key management before migration.
-2. Add additive MFA and restricted-session migrations with least-privilege
-   access and atomic per-user replay/recovery-code state.
-3. Implement verified factor algorithms and a fail-closed authorization
-   boundary for every privileged endpoint, including existing sessions.
-4. Provide independently validated enrollment/verification/recovery screens,
-   tests and operational access-recovery procedures.
-5. Test valid/invalid/replayed TOTP, parallel recovery-code consumption,
-   stolen/pre-MFA/expired sessions, cross-role access, rate limiting and
-   deployments without keys. Do not use external SMS/paid services.
-6. Only after explicit merchant authorization, provision secrets and plan a
-   recoverable migration to production. This remains an unmet R6B gate.
+- Crypto tests: AES-GCM nonce/key/user binding, tamper rejection, RFC 6238
+  sample, TOTP replay, recovery-code hashing, enrollment invite validation.
+- Isolated API tests: pre-MFA admin denial, customer authentication, owner
+  enrollment, recovery-code consumption/replay, missing key, all privileged
+  roles, upgrade to staff, session revocation, password-only cookie denial,
+  and adversarial concurrent consumption.
+- A separately configured marker-owned browser suite exercises actual
+  onboarding/verification/recovery UI. The first dedicated browser run (22)
+  reached the final replay-error UI but failed due a duplicate Playwright
+  `role=alert` selector. The selector was corrected in commit `8f10d91c`;
+  read run 23's actual result for the complete gate.
+- Last fully successful historical full E2E: 96 pass, 6 intentional skips
+  on SHA `cca2f0fc`, run 42261720880.
+- Disposable PostgreSQL CI checks R6 MFA tables/RLS and simultaneous
+  recovery-code use in a network-disabled synthetic database.
 
-## Evidence and release policy
+## High-risk work NOT complete
 
-Full isolated E2E passed at SHA `8842db98`, and offline PostgreSQL migration/
-restore checks passed at SHA `7f20eb6`; neither includes privileged MFA.
-No release, merge or production login-policy change is approved.
+1. Real production identity and secure key-store provisioning, enrolling and
+   recovering all existing privileged users, owner-controlled break-glass
+   without a permanent password-only bypass.
+2. Safely rotating encryption keys without losing enrolled factors, secure
+   factor replacement, old-factor reauthentication, and factor-loss procedures.
+3. Independent threat modeling, anti-phishing review, real deployment/RLS role
+   checks, trusted-device review, performance and assistive-technology testing.
+4. Merchant approval for a rollout with backup/restore and a controlled
+   maintenance/access recovery window.
+
+**Do not deploy or enable this branch on live commerce until all of the above
+and an independent security sign-off are complete.**
