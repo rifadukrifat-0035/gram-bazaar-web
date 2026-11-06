@@ -23,7 +23,7 @@ export default function PrivacyTools({ lang }: {lang:"bn"|"en"}) {
         link.href = url; link.download = "gram-bazaar-my-data.json";
         document.body.appendChild(link);
         link.click(); link.remove();
-      } finally { URL.revokeObjectURL(url); }
+      } finally { window.setTimeout(() => URL.revokeObjectURL(url), 0); }
       setMessage(t("আপনার তথ্যের ফাইল তৈরি হয়েছে।","Your private data export has been prepared."));
     } catch(e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
     finally {setBusy(false);}
