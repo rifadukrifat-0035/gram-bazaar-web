@@ -1,3 +1,4 @@
+import { deliveryQuote, deliveryRulesSchema } from "./shipping-rules";
 import { gallerySchema } from "./gallery";
 import { z } from "zod";
 export const phone = z
@@ -35,6 +36,7 @@ export const checkoutSchema = z
     accepted: z.literal(true),
     expectedTotal: z.number().int().min(0).optional(),
     analyticsSession: z.string().uuid().optional(),
+    locale: z.enum(["bn","en"]).optional(),
   })
   .superRefine((v, c) => {
     if (v.method === "home" && v.customer.address.length < 8)
@@ -68,15 +70,13 @@ export function lineTotal(price: number, grams: number, quantity: number) {
     throw new Error("Unsupported price precision");
   return n / 1000;
 }
-export function shippingFee(settings: any, method: string, grams: number, district = "") {
-  if (!settings[method]?.enabled)
-    throw new Error("Delivery method unavailable");
-  const local = ["rajshahi","রাজশাহী"].includes(district.trim().toLowerCase());
-  const base = local ? settings[method].base : (settings[method].outsideBase ?? settings[method].base);
-  return (
-    base +
-    Math.max(0, Math.ceil(grams / 1000) - 1) * settings[method].extra
-  );
+export function shippingFee(
+  settings: any,
+  method: string,
+  grams: number,
+  district = "",
+) {
+  return deliveryQuote(settings, method, grams, district).amount;
 }
 export function canTransition(from: string, to: string) {
   return transitions[from]?.includes(to) || false;
@@ -101,4 +101,9 @@ export const productSchema = z.object({
     .max(1000),
   featured: z.boolean(),
   gallery: gallerySchema.optional(),
+  min_quantity: z.number().int().min(1).max(50).optional(),
+  max_quantity: z.number().int().min(1).max(50).optional(),
+  quantity_step: z.number().int().min(1).max(50).optional(),
+  stock_reason: z.string().trim().max(500).optional(),
+  delivery_rules: deliveryRulesSchema.optional(),
 });

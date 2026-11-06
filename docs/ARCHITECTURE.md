@@ -129,3 +129,38 @@ adds six-width bilingual captures, adversarial content, real disposable checkout
 font/resource evidence and reduced motion. Screenshots write to
 `/tmp/gram-r4-${R4_CAPTURE_STAGE}`. Representative captures in docs/r4-evidence
 are evidence, never runtime product assets. No production database was accessed.
+
+## R5A cart and customer boundary
+
+`lib/cart-domain.ts` owns bounded cart normalization, deterministic maximum merge
+and reconciliation messages. `lib/cart.ts` owns authenticated revisioned storage
+and owned-order reorder drafts. Cart replacement locks the account then compares
+its expected revision; read/write identity is session-derived. Migration 006 is
+additive. `components/shopping/useShoppingCart.ts` owns scoped guest/account drafts,
+request generations, bounded saves and explicit conflict reload. Storefront
+retains shared cart ownership through this hook; API price/stock authority is
+unchanged. Checkout updates saved-cart revisions inside its order transaction.
+
+## R5D/E operations boundaries
+
+Business mutations enqueue internal events and disabled external rows transactionally via `lib/outbox.ts`; external delivery is never called from checkout. Typed test adapters exercise claim/lease/retry behavior without real sends. Unknown outcomes require human/provider reconciliation before any separately reviewed future activation. Admin routes never inject an adapter.
+
+`lib/reporting.ts` owns scoped chronological order keysets, exact-contact customer lookup, repeatable-read financial SQL aggregates, bounded PII-minimized exports and SQL consent metrics. `orders.cost_items` is private immutable reporting data and is deliberately absent from public order items, tracking and customer account projections. Legacy orders retain their aggregate cost and report unavailable per-product breakdown explicitly. Admin loads summaries first and one detail record on demand. Browser navigation stores prior cursors rather than using SQL offsets.
+
+R5F reporting correction: a refund payment state is independent of delivered order status. Gross/delivered/date/product sales and cost predicates exclude payment-marked refunds as well as excluded order states. Recorded shipping expenses still include explicitly recorded costs incurred on returned/refunded parcels. Financial reports are current-state cohorts by order creation date, not a historical cash-flow ledger.
+
+### R5 independent-review corrections
+
+Shipping and manual shipment edits require exact current JSON snapshots under
+row locks; omitted snapshots cannot enter a legacy overwrite path. Staff product
+responses use explicit projections, with procurement cost restricted to owner/admin.
+Inventory writes preserve the locked server cost without receiving or echoing it.
+Checkout uses a namespaced request-key advisory lock plus existing account and
+lexically ordered product locks; dispatch/cancellation uses the same ordering.
+Outbox completion uses an unexpired matching processing lease and checks RETURNING
+before reporting confirmation/retry. Unknown outcomes require reconciliation.
+
+The separate R5 review PostgreSQL harness exercises actual application pg.Pool,
+authorized API handlers and fake-adapter concurrency inside an owned network-disabled
+container over its Unix socket. This complements the retained SQL compatibility
+script; neither certifies production Supabase roles, live providers or deployment.

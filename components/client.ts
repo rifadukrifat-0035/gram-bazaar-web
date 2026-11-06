@@ -31,5 +31,14 @@ export async function api(path: string, data?: any) {
       ),
       r.status,
     );
+  if (["auth/login", "auth/register", "auth/logout"].includes(path)) {
+    try {
+      localStorage.setItem(
+        "gram-auth-event",
+        String(Date.now()) + Math.random(),
+      );
+    } catch {}
+    window.dispatchEvent(new Event("gram-auth-updated"));
+  }
   return body;
 }

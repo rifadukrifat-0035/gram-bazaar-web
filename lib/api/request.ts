@@ -1,3 +1,6 @@
+import { ShipmentConflictError } from "@/lib/shipments";
+import { ShippingConflictError } from "@/lib/shipping-rules";
+import { CartConflictError } from "@/lib/cart";
 import { ContentConflictError } from "@/lib/content-images";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -78,15 +81,18 @@ export function errorResponse(error: unknown) {
   const e = error as any;
   const msg = e?.message || "Request failed";
   const status =
-    e instanceof ContentConflictError
+    e instanceof ContentConflictError ||
+    e instanceof CartConflictError ||
+    e instanceof ShippingConflictError ||
+    e instanceof ShipmentConflictError
       ? 409
       : msg === "Forbidden"
-      ? 403
-      : msg === "Too many requests"
-        ? 429
-        : e instanceof z.ZodError
-          ? 400
-          : 400;
+        ? 403
+        : msg === "Too many requests"
+          ? 429
+          : e instanceof z.ZodError
+            ? 400
+            : 400;
   return json(
     {
       error:

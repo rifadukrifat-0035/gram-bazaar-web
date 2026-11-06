@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { randomId } from "@/lib/browser-id";
+import { assertProductDelivery } from "@/lib/shipping-rules";
+import { errorLabel } from "@/lib/locale";
 import { shippingFee } from "@/lib/domain";
 import { api, money } from "./client";
 import type { CartLine, CheckoutData, SavedAddress, Translator } from "./storefront-types";
@@ -31,6 +33,8 @@ interface CheckoutProps {
   t: Translator;
   lang: "bn" | "en";
   onDone: () => void;
+  bagReview?: React.ReactNode;
+  canSubmit?: boolean;
 }
 
 export default function Checkout({
@@ -41,6 +45,8 @@ export default function Checkout({
   t,
   lang,
   onDone,
+  bagReview,
+  canSubmit = true,
 }: CheckoutProps) {
   const confirmationHeading = useRef<HTMLHeadingElement>(null);
   const [copyMessage, setCopyMessage] = useState("");
@@ -98,10 +104,17 @@ export default function Checkout({
     (s: number, i: any) => s + i.weight * i.quantity,
     0,
   );
-  const fee = data.shipping[method]?.enabled ? shippingFee(data.shipping, method, grams, form.district) : 0;
+  let fee = 0, deliveryError = "";
+  try {
+    fee = shippingFee(data.shipping,method,grams,form.district);
+    const needed = new Map<string,{id:string;grams:number;delivery_rules:any}>();
+    for(const line of lines){const current=needed.get(line.id);needed.set(line.id,{id:line.id,grams:(current?.grams??0)+line.weight*line.quantity,delivery_rules:line.p?.delivery_rules});}
+    assertProductDelivery([...needed.values()],method,form.district);
+  } catch(error:any) { deliveryError = errorLabel(error.message,lang); }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!identity) return;
+    if (!identity || !canSubmit || deliveryError) return;
     const attempt = identity;
     setBusy(true);
     setError("");
@@ -109,6 +122,7 @@ export default function Checkout({
       sessionStorage.setItem("gram-attempt", JSON.stringify(attempt));
       const r = (await api("orders", {
         ...attempt,
+        locale: lang,
         items: lines.map(({ id, weight, quantity }: any) => ({
           id,
           weight,
@@ -184,6 +198,8 @@ export default function Checkout({
         {t("ব্যাগ → ডেলিভারি → নিশ্চিতকরণ", "BAG → DELIVERY → CONFIRMATION")}
       </p>
       <h1>{t("অর্ডার সম্পন্ন করুন", "A few details, then you’re done.")}</h1>
+      {bagReview}
+      {deliveryError && <p className="error" role="status">{deliveryError}</p>}
       <form className="checkout-grid" onSubmit={submit}>
         <div className="panel">
           <h2>01 · {t("আপনার তথ্য", "Your details")}</h2>
@@ -203,7 +219,8 @@ export default function Checkout({
             ))}
           </div>
           <h2>02 · {t("ডেলিভারি", "Delivery")}</h2>
-          {savedAddresses?.length>0 && <label>{t("সংরক্ষিত ঠিকানা ব্যবহার করুন","Use a saved address")}<select defaultValue="" onChange={e=>setForm({...form,address:e.target.value})}><option value="">{t("বেছে নিন","Choose an address")}</option>{savedAddresses.map((a:string,i:number)=><option key={i}>{a}</option>)}</select></label>}
+          <p className="subtle">{t("জেলা ও উপজেলা নিজে লিখুন। তালিকা অনুমান করা হয় না; নির্বাচিত ঠিকানা পরে সম্পাদনা করতে পারবেন।", "Enter your district and upazila manually. Locations are not inferred; saved address text remains editable.")}</p>
+          {savedAddresses?.length>0 && <label>{t("সংরক্ষিত ঠিকানা ব্যবহার করুন","Use a saved address")}<select value={savedAddresses.includes(form.address) ? form.address : ""} onChange={e=>{if(e.target.value)setForm({...form,address:e.target.value})}}><option value="">{t("বেছে নিন","Choose an address")}</option>{savedAddresses.map((a:string,i:number)=><option key={i}>{a}</option>)}</select></label>}
           <div className="pills">
             {["home", "hub"]
               .filter((m) => data.shipping[m].enabled)
@@ -348,7 +365,7 @@ export default function Checkout({
               {error}
             </p>
           )}
-          <button className="button full" disabled={busy || !identity || !data.shipping[method]?.enabled}>
+          <button className="button full" disabled={!!deliveryError || !canSubmit || busy || !identity || !data.shipping[method]?.enabled}>
             {busy
               ? t("জমা হচ্ছে…", "Submitting…")
               : t("অর্ডার নিশ্চিত করুন", "Place test order")}

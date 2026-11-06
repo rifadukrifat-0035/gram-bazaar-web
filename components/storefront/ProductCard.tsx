@@ -1,5 +1,6 @@
 "use client";
 
+import { availability, availabilityLabel, purchaseRules } from "@/lib/purchase-rules";
 import { productImageLabel } from "@/lib/product-image";
 
 import EditorialImage from "../presentation/EditorialImage";
@@ -18,7 +19,7 @@ interface ProductCardProps {
   categories: Array<{ id: string; en: string; bn: string }>;
   wished: boolean;
   onWish: (id: string) => void;
-  onAdd: (product: Product, weight: number) => void;
+  onAdd: (product: Product, weight: number) => void | boolean;
 }
 
 export default function ProductCard({
@@ -38,7 +39,7 @@ export default function ProductCard({
     return () => clearTimeout(timer);
   }, [added]);
   const [weight, setWeight] = useState(p.weights[0]);
-  const live = isProductPurchaseEligible(p, weight);
+  const live = isProductPurchaseEligible(p, weight * purchaseRules(p).min_quantity);
   return (
     <article className="product">
       <div className="product-visual">
@@ -51,11 +52,7 @@ export default function ProductCard({
           />
         </Link>
         <span className={"badge " + (!live ? "muted" : "")}>
-          {live
-            ? t("এখন পাওয়া যাচ্ছে", "Available now")
-            : p.status === "active"
-              ? t("স্টক শেষ", "Out of stock")
-              : t("মৌসুমের অপেক্ষায়", "Awaiting the season")}
+          {availabilityLabel(availability(p),lang)}
         </span>
         <button
           className={"heart " + (wished ? "selected" : "")}
@@ -97,8 +94,7 @@ export default function ProductCard({
           className="add"
           disabled={!live}
           onClick={() => {
-            onAdd(p, weight);
-            setAdded(true);
+            if (onAdd(p, weight) !== false) setAdded(true);
           }}
         >
           {live

@@ -1,3 +1,5 @@
+import { assertProductDelivery } from "./shipping-rules";
+import { quantityAllowed } from "./purchase-rules";
 import { randomUUID } from "node:crypto";
 import { transaction, DB } from "./db";
 import {
@@ -7,17 +9,9 @@ import {
   canTransition,
 } from "./domain";
 import { hash } from "./auth";
-export async function audit(
-  db: DB,
-  actor: string,
-  action: string,
-  detail: any,
-) {
-  await db.query(
-    "INSERT INTO audit(id,actor,action,detail) VALUES($1,$2,$3,$4)",
-    [randomUUID(), actor, action, JSON.stringify(detail)],
-  );
-}
+import { audit } from "./audit";
+export { audit } from "./audit";
+import { enqueueBusinessEvent, lowStockEvent } from "./outbox";
 export async function createOrder(
   input: unknown,
   userId: string | null = null,
@@ -25,20 +19,29 @@ export async function createOrder(
   const v = checkoutSchema.parse(input);
   const fingerprint = hash(JSON.stringify(v));
   return transaction(async (db) => {
-    await db.query("SELECT pg_advisory_xact_lock(42175)");
+    // Serialize only retries of this submission. Hash collisions merely wait;
+    // product/account row locks still protect stock and the post-checkout cart fence.
+    await db.query(
+      "SELECT pg_advisory_xact_lock(hashtextextended($1::text,42175))",
+      [v.key],
+    );
     const prior = (
       await db.query(
-        "SELECT id,request_hash,total FROM orders WHERE request_key=$1",
+        "SELECT id,request_hash,total,user_id FROM orders WHERE request_key=$1",
         [v.key],
       )
     ).rows[0];
     if (prior) {
-      if (prior.request_hash !== fingerprint)
+      if (prior.request_hash !== fingerprint || prior.user_id !== userId)
         throw new Error("Submission key already used");
       return { id: prior.id, total: prior.total };
     }
+    if (userId)
+      await db.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
     const settings = (
-      await db.query("SELECT value FROM settings WHERE key='shipping'")
+      await db.query(
+        "SELECT value FROM settings WHERE key='shipping' FOR SHARE",
+      )
     ).rows[0].value;
     if (v.method === "hub" && !settings.hubs.includes(v.customer.hub))
       throw new Error("Unsupported pickup hub");
@@ -54,6 +57,20 @@ export async function createOrder(
         throw new Error("Insufficient stock or product unavailable");
       products.set(id, p);
     }
+    const packageCounts = new Map<string, { id: string; quantity: number }>();
+    for (const i of v.items) {
+      const key = i.id + ":" + i.weight;
+      const old = packageCounts.get(key);
+      packageCounts.set(key, {
+        id: i.id,
+        quantity: (old?.quantity ?? 0) + i.quantity,
+      });
+    }
+    for (const value of packageCounts.values())
+      if (!quantityAllowed(products.get(value.id), value.quantity))
+        throw new Error(
+          "Quantity does not match the product minimum, maximum or step",
+        );
     let subtotal = 0,
       cost = 0,
       grams = 0;
@@ -64,13 +81,44 @@ export async function createOrder(
       subtotal += total;
       cost += lineTotal(p.cost, i.weight, i.quantity);
       grams += i.weight * i.quantity;
-      return { ...i, en: p.en, bn: p.bn, price: p.price, total };
+      return {
+        ...i,
+        en: p.en,
+        bn: p.bn,
+        price: p.price,
+        total,
+        delivery_rules: p.delivery_rules ?? {},
+      };
     });
-    const shipping = shippingFee(settings, v.method, grams, v.customer.district),
+    assertProductDelivery(
+      [...needed].map(([id, grams]) => ({
+        id,
+        grams,
+        delivery_rules: products.get(id).delivery_rules,
+      })),
+      v.method,
+      v.customer.district,
+    );
+    const shipping = shippingFee(
+        settings,
+        v.method,
+        grams,
+        v.customer.district,
+      ),
       id = "GB-" + randomUUID().slice(0, 8).toUpperCase();
-    if(v.expectedTotal!==undefined && v.expectedTotal!==subtotal+shipping)throw new Error("Price changed; refresh the order summary");
+    if (
+      ![subtotal, cost, subtotal + shipping].every(
+        (n) => Number.isSafeInteger(n) && n >= 0 && n <= 2000000000,
+      )
+    )
+      throw new Error("Order exceeds supported money limits");
+    if (
+      v.expectedTotal !== undefined &&
+      v.expectedTotal !== subtotal + shipping
+    )
+      throw new Error("Price changed; refresh the order summary");
     await db.query(
-      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+      "INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,cost,method,history,locale,cost_items) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
       [
         id,
         hash(v.token),
@@ -85,19 +133,94 @@ export async function createOrder(
         cost,
         v.method,
         JSON.stringify([{ status: "awaiting", at: new Date().toISOString() }]),
+        v.locale ?? "bn",
+        JSON.stringify(
+          v.items.map((i) => {
+            const p = products.get(i.id);
+            return {
+              id: p.id,
+              en: p.en,
+              category: p.category,
+              grams: i.weight * i.quantity,
+              revenue: lineTotal(p.price, i.weight, i.quantity),
+              cost: lineTotal(p.cost, i.weight, i.quantity),
+            };
+          }),
+        ),
       ],
     );
+    await enqueueBusinessEvent(db, {
+      key: `order:${id}:received`,
+      kind: "received",
+      orderId: id,
+      locale: v.locale ?? "bn",
+      customerNotification: true,
+    });
     for (const [pid, n] of needed) {
       await db.query("UPDATE products SET reserved=reserved+$1 WHERE id=$2", [
         n,
         pid,
       ]);
+      const product = products.get(pid);
+      await lowStockEvent(db, {
+        key: `reservation:${id}:${pid}`,
+        productId: pid,
+        before: product.stock - product.reserved,
+        after: product.stock - product.reserved - n,
+        threshold: product.threshold,
+      });
       await db.query(
         "INSERT INTO inventory(id,product_id,order_id,delta,kind) VALUES($1,$2,$3,$4,$5)",
         [randomUUID(), pid, id, -n, "reservation"],
       );
     }
-    if(v.analyticsSession)await db.query("INSERT INTO events(id,session,kind,path,source) VALUES($1,$2,$3,$4,$5)",[randomUUID(),v.analyticsSession,"completed","/checkout","checkout"]);
+    if (v.analyticsSession)
+      await db.query(
+        "INSERT INTO events(id,session,kind,path,source) VALUES($1,$2,$3,$4,$5)",
+        [
+          randomUUID(),
+          v.analyticsSession,
+          "completed",
+          "/checkout",
+          "checkout",
+        ],
+      );
+    if (userId) {
+      const saved = (
+        await db.query("SELECT items FROM carts WHERE user_id=$1 FOR UPDATE", [
+          userId,
+        ])
+      ).rows[0];
+      if (saved) {
+        const purchased = new Map(
+          v.items.map((i) => [i.id + ":" + i.weight, 0]),
+        );
+        for (const i of v.items)
+          purchased.set(
+            i.id + ":" + i.weight,
+            (purchased.get(i.id + ":" + i.weight) ?? 0) + i.quantity,
+          );
+        const remaining = saved.items
+          .map((i: any) => ({
+            ...i,
+            quantity: Math.max(
+              0,
+              i.quantity - (purchased.get(i.id + ":" + i.weight) ?? 0),
+            ),
+          }))
+          .filter((i: any) => i.quantity > 0);
+        await db.query(
+          "UPDATE carts SET items=$1,revision=revision+1,updated_at=now() WHERE user_id=$2",
+          [JSON.stringify(remaining), userId],
+        );
+      } else {
+        // Even an empty/unsaved cart advances: a delayed pre-checkout write must not resurrect it.
+        await db.query(
+          "INSERT INTO carts(user_id,items,revision) VALUES($1,'[]',1)",
+          [userId],
+        );
+      }
+    }
     await audit(db, userId || "guest", "order.created", { id });
     return { id, total: subtotal + shipping };
   });
@@ -113,19 +236,29 @@ export async function updateOrder(id: string, status: string, actor: string) {
       status === "cancelled" ||
       (status === "shipped" && o.status !== "failed")
     ) {
-      for (const i of o.items) {
-        const n = i.weight * i.quantity;
+      const quantities = new Map<string, number>();
+      for (const i of o.items)
+        quantities.set(
+          i.id,
+          (quantities.get(i.id) ?? 0) + i.weight * i.quantity,
+        );
+      for (const [productId, n] of [...quantities].sort(([a], [b]) =>
+        a < b ? -1 : a > b ? 1 : 0,
+      )) {
+        await db.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [
+          productId,
+        ]);
         await db.query(
           status === "cancelled"
             ? "UPDATE products SET reserved=reserved-$1 WHERE id=$2"
             : "UPDATE products SET reserved=reserved-$1,stock=stock-$1 WHERE id=$2",
-          [n, i.id],
+          [n, productId],
         );
         await db.query(
           "INSERT INTO inventory(id,product_id,order_id,delta,kind,actor) VALUES($1,$2,$3,$4,$5,$6)",
           [
             randomUUID(),
-            i.id,
+            productId,
             id,
             status === "cancelled" ? n : -n,
             status === "cancelled" ? "release" : "dispatch",
@@ -140,6 +273,24 @@ export async function updateOrder(id: string, status: string, actor: string) {
       JSON.stringify(history),
       id,
     ]);
+    const kinds = {
+      confirmed: "confirmed",
+      cancelled: "cancelled",
+      ready: "packing_completed",
+      shipped: "dispatched",
+      delivered: "delivered",
+      failed: "delivery_failed",
+      returned: "return_recorded",
+    } as const;
+    const kind = kinds[status as keyof typeof kinds];
+    if (kind)
+      await enqueueBusinessEvent(db, {
+        key: `order:${id}:status:${history.length}:${status}`,
+        kind,
+        orderId: id,
+        locale: o.locale ?? "bn",
+        customerNotification: true,
+      });
     await audit(db, actor, "order.status", { id, status });
     return { ok: true };
   });

@@ -298,8 +298,9 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page.getByRole("heading", { name: "Your business, at a glance." })).toBeVisible();
 
-  await page.getByRole("button", { name: "Orders" }).click();
+  await page.getByRole("button", { name: "Orders", exact: true }).click();
   await page.getByPlaceholder("Search reference, customer or phone").fill(order.id);
+  await page.getByRole("button",{name:"Search orders",exact:true}).click();
   const row = page.getByRole("row").filter({ hasText: order.id });
   await expect(row).toBeVisible();
   await page.getByRole("button", { name: "Export CSV" }).click();
@@ -340,8 +341,9 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await expect(page.getByText("Disposable Admin Product")).toBeVisible();
 
   await page.getByRole("button", { name: "Customers" }).click();
-  await expect(page.getByText("Admin Disposable Customer")).toBeVisible();
-  await page.getByText("Admin Disposable Customer").click();
+  await page.getByLabel("Customer phone",{exact:true}).fill("01700000000");
+  await page.getByRole("button",{name:"Find customer",exact:true}).click();
+  await expect(page.getByRole("button",{name:new RegExp(order.id)})).toBeVisible();
   await page.getByLabel("Private staff note").fill("Disposable customer note");
   await page.getByRole("button", { name: "Save note" }).click();
 
@@ -360,7 +362,7 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await page.getByLabel("Password").fill("E2E-staff-password-2026!");
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page.getByRole("button", { name: "Products" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Orders" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Orders", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add product" })).toHaveCount(0);
   await page.request.post("/api/auth/logout", {
     headers: { Origin: "http://127.0.0.1:4173" },
@@ -370,6 +372,6 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await page.getByLabel("Email").fill("e2e-orders@example.test");
   await page.getByLabel("Password").fill("E2E-staff-password-2026!");
   await page.getByRole("button", { name: "Sign in securely" }).click();
-  await expect(page.getByRole("button", { name: "Orders" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Orders", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Customers" })).toHaveCount(0);
 });

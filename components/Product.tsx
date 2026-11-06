@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { purchaseRules, nextQuantity } from "@/lib/purchase-rules";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -22,22 +23,40 @@ import type {
 } from "./storefront-types";
 
 interface ProductProps {
+  related?: ProductData[];
   p?: ProductData;
-  add: (product: ProductData, weight: number, quantity?: number) => void;
+  add: (
+    product: ProductData,
+    weight: number,
+    quantity?: number,
+  ) => void | boolean;
   t: Translator;
   lang: "bn" | "en";
   href: Href;
 }
 
-export default function Product({ p, add, t, lang, href }: ProductProps) {
+export default function Product({
+  p,
+  add,
+  t,
+  lang,
+  href,
+  related = [],
+}: ProductProps) {
   const router = useRouter();
   const [weight, setWeight] = useState(0),
-    [q, setQ] = useState(1);
+    [quantity, setQ] = useState(0);
+  useEffect(() => {
+    setWeight(0);
+    setQ(0);
+  }, [p?.id]);
   if (!p)
     return (
       <div className="empty">{t("পণ্য পাওয়া যায়নি", "Product not found")}</div>
     );
   const w = weight || p.weights[0];
+  const rules = purchaseRules(p),
+    q = quantity || rules.min_quantity;
   return (
     <section className="section product-detail">
       <ProductGallery
@@ -85,18 +104,24 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
             </button>
           ))}
         </div>
+        <p className="subtle">
+          {t(
+            `প্রতি ওজনে ${rules.min_quantity}–${rules.max_quantity}টি প্যাকেট, ধাপ ${rules.quantity_step}।`,
+            `${rules.min_quantity}–${rules.max_quantity} packages per weight, step ${rules.quantity_step}.`,
+          )}
+        </p>
         <div className="purchase">
           <div className="quantity">
             <button
               aria-label={t("পরিমাণ কমান", "Decrease quantity")}
-              onClick={() => setQ(Math.max(1, q - 1))}
+              onClick={() => setQ(nextQuantity(p, q, -1))}
             >
               <Minus size={16} />
             </button>
             {q}
             <button
               aria-label={t("পরিমাণ বাড়ান", "Increase quantity")}
-              onClick={() => setQ(Math.min(50, q + 1))}
+              onClick={() => setQ(nextQuantity(p, q, 1))}
             >
               <Plus size={16} />
             </button>
@@ -115,8 +140,7 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
           className="button secondary full buy-now"
           disabled={p.status !== "active" || p.stock < w * q}
           onClick={() => {
-            add(p, w, q);
-            router.push(href("checkout"));
+            if (add(p, w, q) !== false) router.push(href("checkout"));
           }}
         >
           {t("এখনই কিনুন", "Buy now")}
@@ -125,7 +149,14 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
         <div className="product-facts">
           <span>
             <Truck size={18} />
-            {t("হোম বা হাব ডেলিভারি", "Home delivery or hub pickup")}
+            {p.delivery_rules?.methods
+              ?.map((method) =>
+                method === "home"
+                  ? t("হোম ডেলিভারি", "Home delivery")
+                  : t("হাব থেকে সংগ্রহ", "Hub pickup"),
+              )
+              .join(" / ") ||
+              t("হোম বা হাব ডেলিভারি", "Home delivery or hub pickup")}
           </span>
           <span>
             <ShieldCheck size={18} />
@@ -136,6 +167,22 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
             {t("স্টক যাচাই করে অর্ডার নিশ্চিত", "Stock validated at checkout")}
           </span>
         </div>
+        {p.delivery_rules?.[
+          lang === "bn" ? "packaging_bn" : "packaging_en"
+        ] && (
+          <p className="subtle">
+            {p.delivery_rules[lang === "bn" ? "packaging_bn" : "packaging_en"]}
+          </p>
+        )}
+        {p.delivery_rules?.maxGrams && (
+          <p className="subtle">
+            {t(
+              "এই পণ্যের ডেলিভারি ওজনসীমা",
+              "Delivery weight limit for this product",
+            )}
+            : {p.delivery_rules.maxGrams / 1000} {t("কেজি", "kg")}
+          </p>
+        )}
         <details className="product-notes">
           <summary>{t("অর্ডারের আগে জেনে নিন", "Before you order")}</summary>
           <p>
@@ -150,6 +197,20 @@ export default function Product({ p, add, t, lang, href }: ProductProps) {
           {t("ডেলিভারির বিস্তারিত", "Delivery details")}
           <ArrowRight size={16} />
         </Link>
+        {related.length > 0 && (
+          <aside className="related-products">
+            <h2>{t("একই সংগ্রহ থেকে", "From the same collection")}</h2>
+            {related.map((item) => (
+              <Link key={item.id} href={href("products/" + item.id)}>
+                <span>{item[lang]}</span>
+                <small>
+                  {money(item.price)} / {t("কেজি", "kg")}
+                </small>
+                <ArrowRight size={16} />
+              </Link>
+            ))}
+          </aside>
+        )}
       </div>
     </section>
   );

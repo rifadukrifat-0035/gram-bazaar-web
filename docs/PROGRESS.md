@@ -349,3 +349,80 @@ Tests use a temporary isolated PGlite database and call actual route handlers, n
 - [ ] GitHub remote/CI and authorized hosting/deployment.
 
 Optional wishlist exists locally. Coupons, reviews and stock-notification signup were not added; no fake reviews, urgency or ratings appear. This report intentionally does not mark the user's complete 34-section production specification as finished.
+
+## R5 implementation in progress
+
+Verified merged R4 base `bfb11a3993ba7cfd05f31e7e59e249a3339cc4e8`.
+R5A is implemented and package-verified: 59 unit/API tests, typecheck, lint,
+build and 18 focused R5A/R4 browser checks passed; the corrected existing
+commerce/R5A run passed 30 checks. R5B–F remain in progress/not implemented. See R5_ACCEPTANCE_MATRIX.md and R5_REVIEW.md for precise status,
+cart policy, defects and test evidence. Baseline passed 52 unit/API and 58 browser
+tests (six intentional width/project skips), typecheck, lint and build. No R5
+production readiness, migration, external provider activation or merge is claimed.
+
+R5B package-verified: 66 unit/API tests and 14 focused inventory/shopping/gallery
+browser checks passed, with typecheck/lint/build. Migration 007 retains legacy
+quantity defaults and separates quarantine. Preorders and automatic COD expiry
+remain OFF. Inventory adjustments require explanations and preserve reservations.
+
+
+### Historical R5 execution-limit checkpoint — capacity subsequently restored
+
+R5A is committed and confirmed pushed at
+`fd6d468591622181c61cdb5a2a1fb6582fe56167`.
+R5B is committed locally at `a8e7c4ec408ffee321bfce67ba151950d29d0566`;
+its remote publication has not been confirmed. R5C source remains uncommitted:
+72 unit/API tests passed, but its final browser command was not executed because
+automatic approval review reached the usage limit. Current C static/build outcome
+is not claimed without its missing process result. R5D–F and the consolidated
+reviews/final audit are unfinished. No merge, deployment, production migration,
+real notification, payment or courier booking occurred.
+
+See R5_CONTINUATION.md and the verified complete patch/bundle artifacts. Restore
+approval-review capacity before resuming the blocked validation/publication work;
+do not bypass the approval mechanism. R5 is not ready for independent acceptance.
+
+
+R5C package acceptance after resumed capacity: **72 unit/API tests**, typecheck,
+lint, build and **32/32** delivery/inventory/storefront browser checks passed.
+Merchant zones and optional product restrictions use shared exact quotes; manual
+shipment events preserve separate order/COD states and private notes/costs. Live
+Pathao/Steadfast contracts remain unverified/disabled after proxy CONNECT 403;
+manual geography remains nonblocking. See R5_PROVIDERS.md. R5D–F are not complete.
+
+R5D implementation: durable notification outbox and internal center are integrated. External sending remains disabled; only isolated tests inject fake providers. Unit/API 79/79, typecheck, lint and build passed. Browser verification rerun is in progress; R5E/F remain pending at this checkpoint.
+R5D accepted: corrected desktop/mobile browser checks 2/2 passed. No external messages were sent. R5E is next.
+
+R5E accepted: bounded server order/customer history, financial SQL aggregates, private cost breakdown snapshots, PII-minimized filtered CSV, actual invoice and SQL consent analytics. 87 unit/API tests passed; typecheck/lint/build passed; 34 R4/storefront browser regressions and two final financial journeys passed. R5F integrated acceptance and consolidated review remain next.
+
+R5F integration: two consolidated self-reviews corrected payment-refund revenue exclusion, delayed-language previews, unsaved customer-note paging and narrow operational filter layout. 89 unit/API tests and static/build gates passed; corrected focused browser run 8/8 passed at all six required widths in desktop/mobile Chromium. PostgreSQL 17.11 SQL/multi-connection checks passed in a temporary network-disabled container. Full final browser regression is running; no production service was contacted.
+R5F final targeted fix: Dhaka reporting and analytics windows now use explicit timestamp conversion and fixed hours, verified under a DST-observing database timezone. Physical delivered counts remain distinct from refund-excluded financial value. Release unit/API 90/90 and typecheck/lint/build passed. Added integrated merchant failed-delivery/return/quarantine/event/cost/audit acceptance. Full browser release run is pending completion at this entry.
+
+## R5 final acceptance
+
+R5A–F are implemented and accepted within the documented provider/policy boundaries. Final corrected source passed 90/90 unit/API tests, typecheck, lint, build, git diff --check, and 84 browser cases with six intentional duplicate viewport/project skips (5.2m). PostgreSQL 17.11 fresh/repeated/legacy, independent worker/reservation locking, keysets and DST-independent Dhaka SQL checks passed in the owned network-disabled disposable container. Both shopper hub COD/reorder and merchant failed-delivery/return/quarantine/notification/cost/audit journeys passed on desktop/mobile Chromium.
+
+73 changed files match the exact inventory; protected design/source trees and dependency manifests are unchanged. No further R5 feature work is pending. Live courier/email/SMS/webhooks/payments, verified licensed administrative geography, preorder/expiry/refund/accounting policy and R6 production readiness remain separate owner-controlled gates. Next action after safe feature delivery: independent code review; no merge or deployment by this task. See R5_REVIEW.md, R5_OPERATIONS.md, R5_PROVIDERS.md and R5_MIGRATIONS.md. Final task response supplies verified GitHub delivery details.
+
+R5 independent-review corrections, cycle1 (2026-11-06): required shipping/shipment
+snapshots, role-scoped private-cost projections, inventory server-side cost
+preservation, per-submission checkout locking and strict outbox lease completion
+are implemented. Seven new cases reproduced the starting risks. Corrected unit/API
+97/97, static/build gates and six desktop/mobile two-session/role checks passed.
+Actual PostgreSQL17.11 application/pg.Pool checks proved independent-product
+progress and retained reservation/idempotency/cart/outbox invariants. See
+R5_REVIEW_CORRECTIONS.md. Existing PR11 API read is Forbidden; no new PR was made.
+Cycle2 and full final regression follow before correction delivery.
+
+R5 independent-review corrections accepted (2026-11-06): both review cycles are
+complete. Final corrected code passed99/99 unit/API,90 browser cases with six
+intentional duplicate viewport/project skips (5.4m), typecheck/lint/build/diff and
+both PostgreSQL17.11 scripts. Native verification now includes actual pg.Pool/API
+snapshot races, checkout/cart/stock/idempotency and outbox completion, beyond SQL
+compatibility. Supported inventory writes omit private cost; shipping/shipment
+snapshots are mandatory. No new schema/dependencies/protected-tree changes.
+Exact21-file correction inventory and failures/fixes are in
+R5_REVIEW_CORRECTIONS.md. Existing PR11 Git head is verifiable; GitHub API metadata
+reads are Forbidden, so Draft boolean/description changes remain unavailable.
+Push corrections only to the existing R5 branch and stop for independent review;
+no merge, deployment, production migration or live provider activation occurred.

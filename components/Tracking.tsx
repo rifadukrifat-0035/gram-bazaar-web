@@ -16,12 +16,27 @@ export default function Tracking({ t, lang }: TrackingProps) {
     [token, setToken] = useState(""),
     [order, setOrder] = useState<any>(null),
     [error, setError] = useState("");
-  useEffect(()=>{try{const last=JSON.parse(sessionStorage.getItem("gram-last-order")||"null");if(last){setId(last.id);setToken(last.token);}}catch{}},[]);
+  useEffect(() => {
+    try {
+      const last = JSON.parse(
+        sessionStorage.getItem("gram-last-order") || "null",
+      );
+      if (last) {
+        setId(last.id);
+        setToken(last.token);
+      }
+    } catch {}
+  }, []);
   return (
     <section className="section narrow tracking-page">
       <p className="eyebrow">GRAM BAZAAR</p>
       <h1>{t("আপনার অর্ডার কোথায়?", "Follow your order")}</h1>
-      <p className="lead">{t("অর্ডার নম্বর ও গোপন কোড দিয়ে সর্বশেষ সংরক্ষিত অবস্থা দেখুন।", "Use your order reference and private code to see the latest recorded status.")}</p>
+      <p className="lead">
+        {t(
+          "অর্ডার নম্বর ও গোপন কোড দিয়ে সর্বশেষ সংরক্ষিত অবস্থা দেখুন।",
+          "Use your order reference and private code to see the latest recorded status.",
+        )}
+      </p>
       <form
         className="panel"
         onSubmit={async (e) => {
@@ -53,18 +68,26 @@ export default function Tracking({ t, lang }: TrackingProps) {
           />
         </label>
         <button className="button">{t("অর্ডার দেখুন", "Find my order")}</button>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
       </form>
       {order && (
         <div className="panel">
           <h2>{order.id}</h2>
           <p>
-            {money(order.total)} · {stateLabel(order.payment,lang)}
+            {money(order.total)} · {stateLabel(order.payment, lang)}
           </p>
           <Timeline history={order.history} lang={lang} />
           {order.shipment.reference && (
             <p>
+              {t("হাতে নথিভুক্ত চালান", "Manually recorded shipment")} ·{" "}
               {order.shipment.courier}: {order.shipment.reference}
+              {order.shipment.status && (
+                <small>{stateLabel(order.shipment.status, lang)}</small>
+              )}
             </p>
           )}
         </div>

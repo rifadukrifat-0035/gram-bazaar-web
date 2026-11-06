@@ -1,6 +1,8 @@
+import type { DeliveryRules } from "@/lib/shipping-rules";
 import type { GalleryImage } from "@/lib/gallery";
 import type { ComponentType } from "react";
 import {
+  Bell,
   BarChart3,
   LayoutDashboard,
   Package,
@@ -10,7 +12,15 @@ import {
 
 export type StaffRole = "owner" | "admin" | "inventory" | "customer" | string;
 export type AdminTab =
-  "Overview" | "Orders" | "Products" | "Customers" | "Analytics" | "Settings";
+  | "Overview"
+  | "Orders"
+  | "Products"
+  | "Inventory"
+  | "Notifications"
+  | "Customers"
+  | "Reports"
+  | "Analytics"
+  | "Settings";
 
 export interface AdminUser {
   id?: string;
@@ -46,7 +56,7 @@ export interface Order {
   total: number;
   subtotal: number;
   shipping: number;
-  cost: number;
+  cost?: number;
   created_at: string;
   method: string;
   customer: Customer;
@@ -64,9 +74,14 @@ export interface Product {
   description_bn: string;
   category: string;
   price: number;
-  cost: number;
+  cost?: number;
   stock: number;
   reserved: number;
+  quarantined?: number;
+  delivery_rules?: DeliveryRules;
+  min_quantity?: number;
+  max_quantity?: number;
+  quantity_step?: number;
   threshold: number;
   status: string;
   weights: number[];
@@ -95,6 +110,7 @@ export interface ShippingSettings {
 
 export interface Overview {
   orders: Order[];
+  report?: any;
   traffic?: {
     today?: number;
     week?: number;
@@ -132,8 +148,11 @@ export const tabIcons: Record<AdminTab, ComponentType<{ size?: number }>> = {
   Overview: LayoutDashboard,
   Orders: ShoppingBag,
   Products: Package,
+  Inventory: Package,
+  Notifications: Bell,
   Customers: ShoppingBag,
   Analytics: BarChart3,
+  Reports: BarChart3,
   Settings,
 };
 
@@ -143,11 +162,16 @@ export function tabsForRole(role: StaffRole): AdminTab[] {
       "Overview",
       "Orders",
       "Products",
+      "Inventory",
+      "Notifications",
       "Customers",
+      "Reports",
       "Analytics",
       "Settings",
     ];
-  return role === "inventory" ? ["Products"] : ["Orders", "Products"];
+  return role === "inventory"
+    ? ["Products", "Inventory", "Notifications"]
+    : ["Orders", "Products", "Notifications"];
 }
 
 export function filterOrders(
@@ -209,7 +233,7 @@ export function csvForOrders(orders: Order[]): string {
         .map(
           (value) =>
             `"${String(value)
-              .replace(/^[=+@-]/, "'$&")
+              .replace(/^[\s\u0000-\u001f]*[=+@-]/, "'$&")
               .replace(/"/g, '""')}"`,
         )
         .join(","),
@@ -224,6 +248,6 @@ export function errorMessage(error: unknown): string {
 export function productField(
   product: EditingProduct,
   field: string,
-): string | number | boolean | number[] | GalleryImage[] | undefined {
+): EditingProduct[keyof EditingProduct] {
   return product[field as keyof EditingProduct];
 }

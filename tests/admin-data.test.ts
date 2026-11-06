@@ -17,7 +17,7 @@ const order = {
   cost: 0,
   created_at: "2026-11-04T00:00:00.000Z",
   method: "home",
-  customer: { name: "A \"Customer\"", phone: "01700000000" },
+  customer: { name: 'A "Customer"', phone: "01700000000" },
   items: [],
   history: [],
   shipment: {},
@@ -28,12 +28,23 @@ test("admin tabs remain scoped to staff roles", () => {
     "Overview",
     "Orders",
     "Products",
+    "Inventory",
+    "Notifications",
     "Customers",
+    "Reports",
     "Analytics",
     "Settings",
   ]);
-  assert.deepEqual(tabsForRole("inventory"), ["Products"]);
-  assert.deepEqual(tabsForRole("orders"), ["Orders", "Products"]);
+  assert.deepEqual(tabsForRole("inventory"), [
+    "Products",
+    "Inventory",
+    "Notifications",
+  ]);
+  assert.deepEqual(tabsForRole("orders"), [
+    "Orders",
+    "Products",
+    "Notifications",
+  ]);
 });
 
 test("admin order filtering matches references and customers", () => {

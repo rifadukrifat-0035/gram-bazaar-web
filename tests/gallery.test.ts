@@ -25,6 +25,7 @@ const product = {
   price: 50000,
   cost: 30000,
   stock: 10000,
+  stock_reason: "Gallery test stock adjustment",
   threshold: 1000,
   status: "active",
   weights: [500, 1000],
@@ -165,9 +166,14 @@ test("omitted gallery preserves associations on old-client and inventory updates
     200,
   );
   assert.deepEqual((await saved()).gallery, gallery);
+  const { cost: _privateCost, ...inventoryProduct } = product;
   assert.equal(
-    (await request("admin/product", "inventory", { ...product, stock: 12000 }))
-      .status,
+    (
+      await request("admin/product", "inventory", {
+        ...inventoryProduct,
+        stock: 12000,
+      })
+    ).status,
     200,
   );
   assert.deepEqual((await saved()).gallery, gallery);
