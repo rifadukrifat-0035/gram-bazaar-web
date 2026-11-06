@@ -370,7 +370,8 @@ test("migration ledger records applied files and detects checksum tampering", as
   assert.ok(first?.checksum);
   await initialize();
   const count = await query("SELECT count(*)::int AS count FROM schema_migrations");
-  assert.equal(count.rows[0].count, 10);
+  const migrationFiles = (await (await import("node:fs/promises")).readdir("migrations")).filter((f) => f.endsWith(".sql"));
+  assert.equal(count.rows[0].count, migrationFiles.length);
   await query("UPDATE schema_migrations SET checksum='tampered' WHERE filename='001_initial.sql'");
   try {
     await assert.rejects(() => initialize(), /Migration checksum mismatch: 001_initial.sql/);
