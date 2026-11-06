@@ -39,3 +39,13 @@
 Only temporary, network-disabled PostgreSQL container fixture databases were migrated and restored. No existing business or Supabase database was connected, migrated, backed up, restored, or modified. No production deployment, payment, courier, SMS or email provider was activated.
 
 **Last fully verified complete CI: `cca2f0fc` (run 42261720880). Latest R6B/R6D code awaits run 23. Overall release status: BLOCKED.** `main` must remain unchanged until independent review and explicit merge/deployment authorization.
+
+## 2026-11-07 — Rotation checkpoint: R6D consent and R6E route validation
+
+- Recovered newer source work at branch SHA `b4acf32c`, rather than overwriting changes since the prior `dc4806f7` handoff. Draft PR #12 is still open and unmerged; `main` remains at `b3f8a811`.
+- **Run 42266917883 / SHA `b4acf32c`: FAILED overall.** The offline PostgreSQL job, Unit/API, typecheck, lint, isolated build, HTTP login, dedicated privileged-MFA E2E and focused desktop E2E all passed. Full desktop: **54 passed, 1 failed, 3 skipped**; the single failure was a Bengali analytics-consent test locator matching three buttons because it used a non-exact name `না`. Mobile was skipped when desktop failed.
+- **Commit `f5cf8564`:** Fixed only the Bengali consent test selector with `exact:true`; preserved the existing privacy behavior and all tests.
+- **Commit `9f888d95`:** Fixed a distinct R6E route-validation defect: product/category detail URLs now require exactly one resource ID. Added a browser regression for a valid product URL and four surplus-segment 404 cases.
+- **Current verification:** https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42271400061 — source SHA `9f888d95`; offline PostgreSQL has passed, and full browser checks are **pending** as of this checkpoint. Do not claim the new source commit passes complete CI until the run completes.
+- Current release blockers: owner-approved MFA enrollment/secure secret provisioning and recovery/rotation drills; provider-specific Supabase backup/restore and RLS; real staging HTTPS/CSP behavior; independent WCAG, privacy, performance and security assessments; domain/business review, branch protection and explicit deployment authorization.
+- **Next action:** inspect completed run 42271400061, fix any remaining failures without disabling tests, update this file and `docs/R6_RELEASE_READINESS.md`, and append exact verified evidence to Draft PR #12. Continue R6A–R6H only on the existing branch. Never merge, deploy or connect to persistent business data.
