@@ -82,3 +82,15 @@ provider billing is authorized. Close the high-severity release gates,
 obtain an independent reviewer, enable branch rules only with owner approval,
 and receive explicit merchant sign-off before release. This is an engineering
 checkpoint, **not a release-ready certificate**.
+
+## Addendum — R6D item-level data minimization (2026-11-07)
+
+**Finding (MEDIUM, mitigated in source):** private customer JSON export used
+a safe top-level SQL SELECT but returned nested order-item JSON unfiltered.
+Legacy or imported records could include internal cost or delivery metadata.
+Commit `8c460042` added an explicit item-level field/type allowlist and
+synthetic negative test. Source CI run 42273223002 completed successfully:
+138 Unit/API passed, dedicated MFA browser passed, focused E2E 16 passed,
+full desktop/mobile 112 passed and 6 intentional viewport skips;
+disposable PostgreSQL upgrade/restore passed. Independent production data,
+backend-role and staging privacy review remains **BLOCKED**.

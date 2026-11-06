@@ -79,3 +79,20 @@ made the selector exact; it did **not** loosen the consent implementation.
 These tests verify client-side suppression of *future* first-party analytics
 after withdrawal. They do not constitute a legal consent or historical erasure
 assessment; analytics retention and backend erasure remain owner decisions.
+
+## Verified nested order item projection — 2026-11-07
+
+A security second-pass found a potential disclosure in the private JSON
+export: top-level SQL fields were explicitly selected, but each order's nested
+`items` JSON was returned verbatim. Historic/imported order snapshots can
+contain internal fields not present in the modern order constructor.
+Commit `8c460042` now emits only customer-facing item properties:
+`id`, `en`, `bn`, `weight`, `quantity`, `price`, `total`. A synthetic
+regression asserts `cost`, `internal_memo`, `delivery_rules`, and other
+nested metadata cannot leak. Unknown/untrusted item field types are omitted.
+
+Verification: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42273223002
+— 138 Unit/API passed, full browser 112 passed with 6 established
+viewport/project skips, offline PostgreSQL job passed. No customer data or
+persistent database accessed. Retention, actual erasure and provider controls
+still require approval.

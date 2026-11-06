@@ -67,3 +67,9 @@ This document is a source-review record, not a claim of regulatory compliance or
 - Full desktop **56 pass, 3 intentional skips**; full mobile **56 pass, 3 intentional skips**. Combined full E2E **112 pass / 0 fail / 6 intentionally skipped**.
 - Bengali analytics consent selector ambiguity fixed (test-only, `f5cf8564`); strict product/category path cardinality and positive/negative browser regression added (`9f888d95`).
 - **Release remains BLOCKED:** actual production MFA key provisioning, owner-staff enrollment/factor reset, real-hosting backup/restore/RLS and independent CSP/WCAG/privacy/security audits are still missing. No public indexing, deployment or production data access approved.
+
+## 2026-11-07 nested privacy-export hardening — current source gate
+
+- **Source SHA `8c460042`: PASS**, https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42273223002. Unit/API **138 pass**, MFA dedicated browser **1 pass**, focused desktop **16 pass**, full desktop **56 pass + 3 intentional skips**, full mobile **56 pass + 3 intentional skips**; TypeScript, lint, isolated production build, HTTP smoke and offline PostgreSQL migration/restore **PASS**.
+- Customer data portability now restricts individual order-item JSON fields to public product ID, translations, package weight/quantity and displayed price/line total; a synthetic legacy fixture proves cost, internal memo and delivery metadata are not exported.
+- **Still release-blocked:** approved MFA key deployment and controlled recovery, real Supabase provider/role backup and restore, retention and erasure policy, consent/PII legal review, complete manual WCAG, independent CSP/staging security review and owner sign-off.

@@ -64,3 +64,11 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - **Defect R6E:** Previously product/category routes accepted trailing path segments. `9f888d95` enforces exactly one identifier and adds a positive valid-product check plus four 404 negative cases.
 - No live courier, payment, email, SMS, remote database, merge, branch-protection policy or deployment changed.
 - **Next safe milestone:** threat-model and strengthen MFA key/factor rotation and owner-controlled recovery; review Supabase-specific backup/restore checklist, WCAG 2.2 AA and R6A CSP/staging behavior. These remain **BLOCKED/PARTIAL**, not validated by isolated CI.
+
+## R6D nested JSON export hardening — verified 2026-11-07
+
+- Source SHA `8c4600427a5a1bb0237ae8f8e675cc8b903caee0`, workflow https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42273223002: **SUCCESS** in both `quality` and `disposable-postgres`.
+- Customer privacy export SQL already selected permitted top-level order columns but returned the stored `items` JSON unchanged. Legacy/imported snapshots may contain additional internal procurement or delivery-rules metadata nested in items. `lib/api/handlers.ts` now explicitly projects only string `id/en/bn` and finite numeric `weight/quantity/price/total` from each item.
+- `tests/r6-privacy.test.ts` now inserts a synthetic order item containing `cost`, `internal_memo`, `delivery_rules` and nested `malformed.token`, asserts public values survive, and verifies all internal fields are absent from the user's portable export.
+- Verified CI: **138/138 Unit/API**, TypeScript/lint/build/HTTP smoke **PASS**, MFA browser **1 passed**, focused desktop E2E **16 passed**; full desktop **56 passed, 3 skips**, mobile **56 passed, 3 skips**. Combined full suite **112 passed, 0 failed, 6 intentional project/viewport skips**. Offline PostgreSQL 17 migration/restore job **PASS**.
+- This prevents a nested JSON internal-field exposure in customer exports. It does not authorize production erasure, legal retention decisions, live database migrations or deployment. **R6D remains PARTIAL; R6H release remains BLOCKED**.
