@@ -41,5 +41,5 @@ test("real privileged enrollment requires password, owner invite and TOTP before
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await page.getByLabel(/Verification code/).fill(recovery);
   await page.getByRole("button", { name: "Verify and sign in" }).click();
-  await expect(page.getByRole("alert")).toContainText("Invalid verification code");
+  await expect(page.locator('.admin-login [role="alert"]')).toContainText("Invalid verification code");
 });
