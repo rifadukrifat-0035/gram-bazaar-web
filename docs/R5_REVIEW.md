@@ -225,3 +225,14 @@ Inspected real 320px Orders, 1440px Reports and Bengali 390px product captures. 
 Diff inventory: 73 files, exactly matching R5_FILE_INVENTORY.md. No changes to hosting-preview, design-studies, dependency manifests, original requirements or original design specification. Targeted private-key/service-key pattern scan returned no changed-file matches. No production secrets, Supabase data, setup, migrations, messages, bookings, charges, merge or deploy were used.
 
 No known unresolved critical/high in-scope defect remains after the self-reviews and targeted correction. External independent review is still required. Live providers, authoritative licensed geography, expense/refund accounting policy and all R6 production gates remain explicitly incomplete/disabled. GitHub branch/PR confirmation is reported separately after the feature push; this commit does not claim a merge, deployment or provider activation.
+
+## Independent-review correction follow-up (2026-11-06)
+
+The owner supplied an external correction checklist after the original R5 handoff.
+Current corrections and revalidation supersede the original cost/optional-snapshot
+contracts and final test counts above. See R5_REVIEW_CORRECTIONS.md. In particular,
+shipping/shipment snapshots are mandatory, procurement cost is owner/admin-only,
+checkout submission locking is scoped, and outbox completion requires current
+unexpired lease authority. Local actual pg.Pool transactions are now exercised
+by a separate guarded network-disabled container harness; hosted RLS/production
+Supabase remain unverified and untouched.

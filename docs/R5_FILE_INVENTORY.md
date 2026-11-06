@@ -1,6 +1,6 @@
 # R5 changed file inventory
 
-Compared with verified R4 base `bfb11a3993ba7cfd05f31e7e59e249a3339cc4e8`.
+Compared with verified R4 base `bfb11a3993ba7cfd05f31e7e59e249a3339cc4e8`, including independent-review corrections.
 No dependency, hosting-preview, design-studies, production secret or original specification changes.
 
 | File | Purpose |
@@ -38,6 +38,7 @@ No dependency, hosting-preview, design-studies, production secret or original sp
 | `docs/R5_OPERATIONS.md` | Implementation, evidence, requirements or handoff documentation |
 | `docs/R5_PROVIDERS.md` | Implementation, evidence, requirements or handoff documentation |
 | `docs/R5_REVIEW.md` | Implementation, evidence, requirements or handoff documentation |
+| `docs/R5_REVIEW_CORRECTIONS.md` | Independent-review defects, contracts, measurements and revalidation |
 | `lib/api/handlers.ts` | Authorized additive/compatible R5 route integration |
 | `lib/api/request.ts` | Conflict responses with existing request protections |
 | `lib/audit.ts` | Shared existing audit helper |
@@ -63,6 +64,8 @@ No dependency, hosting-preview, design-studies, production secret or original sp
 | `migrations/010_operations_reporting.sql` | Additive repeatable migration; details in R5_MIGRATIONS.md |
 | `scripts/setup.ts` | Additional E2E-only isolated staff identities; no production setup run |
 | `scripts/verify-r5-postgres.mjs` | Own disposable network-disabled PostgreSQL SQL/concurrency check |
+| `scripts/verify-r5-review-postgres.mjs` | Owned network-disabled native application PostgreSQL container harness |
+| `scripts/verify-r5-review-postgres.ts` | Actual pg.Pool/API optimistic concurrency, checkout/cart/outbox invariants |
 | `tests/admin-data.test.ts` | Retained role/gallery compatibility regression |
 | `tests/e2e/r4-design.spec.ts` | Retained regression assertions adapted to actual new controls |
 | `tests/e2e/r5-delivery.spec.ts` | Real disposable-server R5 browser acceptance |
@@ -70,6 +73,7 @@ No dependency, hosting-preview, design-studies, production secret or original sp
 | `tests/e2e/r5-inventory.spec.ts` | Real disposable-server R5 browser acceptance |
 | `tests/e2e/r5-notifications.spec.ts` | Real disposable-server R5 browser acceptance |
 | `tests/e2e/r5-reporting.spec.ts` | Real disposable-server R5 browser acceptance |
+| `tests/e2e/r5-review.spec.ts` | Two authorized browser sessions, preserved drafts/reconciliation and inventory cost privacy |
 | `tests/e2e/r5-shopping.spec.ts` | Real disposable-server R5 browser acceptance |
 | `tests/e2e/storefront.spec.ts` | Retained regression assertions adapted to actual new controls |
 | `tests/gallery.test.ts` | Retained role/gallery compatibility regression |
@@ -77,4 +81,5 @@ No dependency, hosting-preview, design-studies, production secret or original sp
 | `tests/r5-inventory.test.ts` | Disposable PGlite unit/API and concurrency regression |
 | `tests/r5-notifications.test.ts` | Disposable PGlite unit/API and concurrency regression |
 | `tests/r5-reporting.test.ts` | Disposable PGlite unit/API and concurrency regression |
+| `tests/r5-review.test.ts` | Disposable PGlite independent-review privacy, snapshot and worker regressions |
 | `tests/r5-shopping.test.ts` | Disposable PGlite unit/API and concurrency regression |

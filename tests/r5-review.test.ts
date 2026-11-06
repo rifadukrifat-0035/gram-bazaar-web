@@ -368,3 +368,84 @@ test("late timeout result and superseded lease never fabricate worker success", 
   assert.equal(swapped.confirmed, 0);
   assert.equal(swapped.unknown, 1);
 });
+
+test("inventory stale drafts preserve a newer owner cost and malformed snapshots do not bypass conflicts", async () => {
+  const product = (
+    await (await request("admin/products", undefined, "inventory")).json()
+  )[0];
+  const { gallery, ...draft } = product;
+  await query("UPDATE products SET cost=42800 WHERE id='item'");
+  assert.equal(
+    (await request("admin/product", draft, "inventory")).status,
+    200,
+  );
+  assert.equal(
+    (await query("SELECT cost FROM products WHERE id='item'")).rows[0].cost,
+    42800,
+  );
+  await query("UPDATE products SET cost=31400 WHERE id='item'");
+  assert.equal(
+    (
+      await request(
+        "admin/settings",
+        { key: "shipping", value: rates, expectedShipping: null },
+        "admin-b",
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await request(
+        "admin/settings",
+        { key: "shipping", value: rates, expectedShipping: {} },
+        "admin-b",
+      )
+    ).status,
+    409,
+  );
+});
+test("expired completion before recovery and nonboolean provider confirmation cannot claim success", async () => {
+  const expired = await queued();
+  const result = await processOutboxBatch({
+    limit: 1,
+    adapter: {
+      async send() {
+        await query(
+          "UPDATE notification_outbox SET lease_until=clock_timestamp()-interval '1 second' WHERE id=$1",
+          [expired],
+        );
+        return { confirmed: true, providerId: "local-expired" };
+      },
+    },
+  });
+  assert.equal(result.confirmed, 0);
+  assert.equal(result.unknown, 1);
+  assert.equal(
+    (
+      await query("SELECT status FROM notification_outbox WHERE id=$1", [
+        expired,
+      ])
+    ).rows[0].status,
+    "unknown",
+  );
+  const invalid = await queued();
+  const bad = await processOutboxBatch({
+    limit: 1,
+    adapter: {
+      async send() {
+        return { confirmed: "yes", providerId: "local-invalid" } as any;
+      },
+    },
+  });
+  assert.equal(bad.confirmed, 0);
+  assert.equal(bad.unknown, 1);
+  assert.equal(
+    (
+      await query("SELECT external_id FROM notification_outbox WHERE id=$1", [
+        invalid,
+      ])
+    ).rows[0].external_id,
+    null,
+  );
+});

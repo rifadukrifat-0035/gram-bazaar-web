@@ -76,3 +76,114 @@ passed in14.3s. No assertion was disabled.
 Cycle2 will exercise concurrent native API snapshot writes, stale inventory edits
 after owner cost changes, stricter provider confirmation and ownership conflicts,
 then run the full final suite. Final results supersede intermediate checkpoints.
+
+## Cycle2: independent adversarial scenarios
+
+Native PostgreSQL/API tests now submit two authenticated concurrent shipping and
+shipment writes against the same snapshots: exactly one200 and one409, with one
+shipment event. New PGlite cases prove a stale inventory draft cannot overwrite a
+newer owner cost, malformed snapshots cannot bypass enforcement, and expired
+completion before recovery or nonboolean provider confirmation cannot claim
+success. Nine correction-focused PGlite cases passed. Actual pg.Pool concurrency
+and API cases passed again (unrelated product B5.65ms before release in that run).
+Added native concurrent duplicate-event identity verification for final execution.
+
+Reviewed the corrected lock ordering, exact request-key/hash/owner checks, cart
+fence, lease-token/expiry/state predicate, SQL projection allowlists, invoice/COD
+fields, gallery compatibility and UI draft/reload behavior. No additional serious
+implementation defect was found in cycle2; its changes strengthen independent
+regressions rather than weaken assertions. No third implementation correction
+cycle was required after these passing cases. Final full suite follows.
+
+### Coverage refinement during final validation
+
+The retained inventory purchase-rule test now sends a valid cost-free/gallery-free
+inventory payload as an allowed control before asserting that changing purchase
+policy is forbidden. This ensures its rejection is attributable to the intended
+rule, rather than an earlier private-field guard. All original stock/gallery and
+policy assertions remain. The complete unit/API suite was rerun afterward:99/99
+passed; typecheck and lint passed again. Application implementation remained
+unchanged during the full browser regression.
+
+## Exact correction file inventory
+
+Compared with starting revision f3db510882c70b29f772db94198b9adfe6dac3bb:
+
+| File | Purpose |
+| --- | --- |
+| components/Admin.tsx | Hide procurement input and omit inventory cost writes |
+| components/admin-data.ts | Role-aware optional private cost fields |
+| lib/api/handlers.ts | Mandatory snapshot guards and explicit private projections |
+| lib/orders.ts | Submission-key lock and consistent product ordering |
+| lib/outbox.ts | Current lease authority, strict confirmation and truthful counters |
+| lib/shipments.ts | Explicit missing/stale snapshot conflict message |
+| lib/shipping-rules.ts | Explicit missing/stale snapshot conflict message |
+| scripts/verify-r5-review-postgres.mjs | Owned network-disabled actual-application database runner |
+| scripts/verify-r5-review-postgres.ts | Native API/checkout/cart/outbox concurrency and measurements |
+| tests/r5-review.test.ts | Nine focused correction/privacy/lease regressions |
+| tests/e2e/r5-review.spec.ts | Two independent admin sessions and inventory privacy workflows |
+| tests/gallery.test.ts | Cost-free inventory fixture with retained gallery assertions |
+| tests/r5-delivery.test.ts | Mandatory snapshots and safe field-preserving legacy contract |
+| tests/r5-inventory.test.ts | Valid inventory control before purchase-policy denial |
+| docs/ARCHITECTURE.md | Corrected locking, projections and native verification boundaries |
+| docs/PROGRESS.md | Correction checkpoints and final status |
+| docs/R5_ACCEPTANCE_MATRIX.md | Independent-review acceptance entries |
+| docs/R5_FILE_INVENTORY.md | Complete R5 inventory including review corrections |
+| docs/R5_OPERATIONS.md | Required snapshots, role impact and completion semantics |
+| docs/R5_REVIEW.md | Pointer superseding the initial R5 handoff |
+| docs/R5_REVIEW_CORRECTIONS.md | Reproduction, reviews, evidence and exact handoff |
+
+ShippingSettingsForm.tsx and ShipmentEditor.tsx were inspected and retained:
+they already supplied snapshots, retained drafts on errors and offered explicit
+reload/discard controls. Browser tests now independently demonstrate that behavior.
+
+No migrations, dependency manifests, hosting-preview or design-studies changed.
+No production migration, credentials, business data, real messages/bookings,
+merge or deployment were used. Future rollout must coordinate older checkout
+server versions that use the previous lock protocol; the database request-key
+uniqueness constraint remains the final duplicate-order protection.
+
+## Final correction-release acceptance
+
+| Command | Actual final outcome |
+| --- | --- |
+| npm test | 99/99 PASS; rerun after the final inventory control refinement |
+| npm run typecheck | PASS; rerun after final test refinement |
+| npm run lint | PASS; rerun after final test refinement |
+| NEXT_TELEMETRY_DISABLED=1 npm run build | PASS |
+| CHROMIUM_PATH=/usr/bin/chromium NEXT_TELEMETRY_DISABLED=1 npm run test:e2e | 90 PASS, six intentional duplicated viewport/project skips, zero failures;5.4m |
+| node scripts/verify-r5-postgres.mjs | PostgreSQL17.11 fresh/repeat/legacy/SQL compatibility PASS |
+| node scripts/verify-r5-review-postgres.mjs | PostgreSQL17.11 actual pg.Pool/API concurrency PASS |
+| git diff --check | PASS |
+
+Final native run: unrelated product B completed in11.17ms before product A's lock
+was released (total fixture51.91ms), compared with the measured starting global
+lock wait501.28ms. Concurrent authorized shipping/shipment writers yielded one200
+and one409; concurrent duplicate event keys yielded one internal/email/SMS row
+each. Same-key retry/conflict, stock limits, deterministic ordering, cart fence,
+single dispatch and outbox lease/claim checks passed. No production benchmark,
+Supabase deployment or live provider compatibility is claimed.
+
+The full browser suite retained all R3 gallery/CMS/media and R4 bilingual/design,
+shopping, account, COD, tracking, staff and financial regression coverage. New
+review browser cases passed in both desktop and Pixel7 Chromium. Required widths
+320/360/390/768/1024/1440 remain covered. The six skips only divide retained R4
+viewport cases across input projects; no meaningful assertion was disabled.
+
+Logs: `/tmp/gram-r5-corrections-final-*`, with the last unit/static reruns named
+`*-unit-verified.log`, `*-typecheck-verified.log`, `*-lint-verified.log`.
+Before-fix evidence: `/tmp/gram-r5-review-reproduction.log` (seven new failing
+cases) and `/tmp/gram-r5-review-pg-before.log` (measured global serialization).
+Intermediate failures and their fixture/coordinator corrections are recorded above.
+
+## Delivery boundary
+
+Existing PR11's Git ref was independently verified at the starting f3db510 revision.
+Both GraphQL and a normal REST read returned Forbidden, so review comments,
+description and live Draft boolean could not be read or changed through that API.
+No new PR or readiness-state mutation is attempted. The final task handoff records
+the exact pushed correction SHA and verified existing PR head after branch update.
+Main was not merged, reset or deployed; no force push or production provider work.
+
+Verdict for corrected code: READY FOR INDEPENDENT CODE REVIEW. Hosted identity/RLS,
+production rollout, provider activation and R6 policies remain separate gates.

@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import { initialize, query, database, close } from "../lib/db";
+import { initialize, query, database, close, transaction } from "../lib/db";
 import { createOrder, updateOrder } from "../lib/orders";
 import { writeCart } from "../lib/cart";
-import { processOutboxBatch, ConfirmedNotSent } from "../lib/outbox";
+import {
+  processOutboxBatch,
+  ConfirmedNotSent,
+  enqueueBusinessEvent,
+} from "../lib/outbox";
+import { hash } from "../lib/auth";
+import { POST } from "../app/api/[...path]/route";
 if (
   process.env.R5_REVIEW_DISPOSABLE !== "owned-network-none" ||
   process.env.DATABASE_URL !==
@@ -106,6 +112,107 @@ try {
       "CONFIRMED: global checkout advisory lock serializes unrelated products",
     );
   } else {
+    for (const actor of ["admin-a", "admin-b"]) {
+      await query(
+        "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$1,'unused','admin')",
+        [actor, actor + "@example.test"],
+      );
+      await query(
+        "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '1 day')",
+        [hash(actor), actor],
+      );
+    }
+    async function request(route: string, body: unknown, actor: string) {
+      return POST(
+        new Request("http://localhost/api/" + route, {
+          method: "POST",
+          headers: {
+            Origin: "http://localhost",
+            "Content-Type": "application/json",
+            Cookie: "gram_session=" + actor,
+          },
+          body: JSON.stringify(body),
+        }),
+        { params: Promise.resolve({ path: route.split("/") }) },
+      );
+    }
+    const shipping = (
+      await query("SELECT value FROM settings WHERE key='shipping'")
+    ).rows[0].value;
+    const edits = await Promise.all(
+      ["admin-a", "admin-b"].map((actor, i) =>
+        request(
+          "admin/settings",
+          {
+            key: "shipping",
+            value: {
+              ...shipping,
+              home: { ...shipping.home, base: 11000 + i * 1000 },
+            },
+            expectedShipping: shipping,
+          },
+          actor,
+        ),
+      ),
+    );
+    assert.deepEqual(edits.map((r) => r.status).sort(), [200, 409]);
+    const shipmentOrder = await createOrder(input());
+    const shipmentEdits = await Promise.all(
+      ["admin-a", "admin-b"].map((actor) =>
+        request(
+          "admin/order",
+          {
+            id: shipmentOrder.id,
+            expectedShipment: {},
+            shipment: {
+              courier: actor,
+              reference: actor,
+              cost: 4100,
+              costRecorded: true,
+            },
+          },
+          actor,
+        ),
+      ),
+    );
+    assert.deepEqual(shipmentEdits.map((r) => r.status).sort(), [200, 409]);
+    assert.equal(
+      (
+        await query(
+          "SELECT count(*)::int AS n FROM shipment_events WHERE order_id=$1",
+          [shipmentOrder.id],
+        )
+      ).rows[0].n,
+      1,
+    );
+    console.log(
+      "PASS actual pg.Pool API: concurrent shipping/shipment snapshots give exactly one 200 and one 409 across independent authorized sessions",
+    );
+    const eventKey = "pg-duplicate-" + randomUUID();
+    await Promise.all(
+      [1, 2, 3].map(() =>
+        transaction((db) =>
+          enqueueBusinessEvent(db, {
+            key: eventKey,
+            kind: "received",
+            orderId: shipmentOrder.id,
+            customerNotification: true,
+          }),
+        ),
+      ),
+    );
+    assert.equal(
+      (
+        await query(
+          "SELECT count(*)::int AS n FROM notification_outbox WHERE event_key=$1",
+          [eventKey],
+        )
+      ).rows[0].n,
+      3,
+    );
+    console.log(
+      "PASS actual pg.Pool: concurrent duplicate event keys create exactly one internal/email/SMS identity",
+    );
     const same = input();
     const before = (await query("SELECT reserved FROM products WHERE id='a'"))
       .rows[0].reserved;

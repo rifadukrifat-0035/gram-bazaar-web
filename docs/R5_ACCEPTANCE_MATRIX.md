@@ -30,3 +30,16 @@ This matrix is updated at validated package checkpoints; planned work is not com
 | D1–D8 | Implemented in R5 (safe local framework); live delivery blocked pending separately reviewed provider activation | Durable deduplicated events, role-scoped center, BN/EN templates, manual review sweeps, bounded leased worker, unknown-outcome quarantine; no actual email/SMS or schedule |
 
 Final boundary evidence: both delivered/refunded-payment financial exclusion and physical delivered counts are tested; Dhaka reporting/analytics cutoffs pass under a DST-observing database timezone. Full release unit/API run: 90/90 passed. Final complete browser run: 84 passed, six intentional duplicate project/width skips, zero failures (5.2m). GitHub delivery confirmation is recorded in the final task handoff.
+
+## Independent-review correction acceptance
+
+| Review item | Classification | Evidence |
+| --- | --- | --- |
+| Shipping/shipment mandatory optimistic concurrency | Corrected; focused validation passed | Omitted/stale snapshots409; two independent browser sessions retain drafts and explicitly reconcile; native concurrent API pairs produce one200/one409. |
+| Procurement-cost role boundary | Corrected; focused validation passed | Explicit staff projections, owner/admin-only cost, inventory cost-free writes preserve latest locked cost; private snapshots remain absent from public/customer responses. |
+| Checkout global serialization | Corrected; actual pg.Pool validation passed | Per-submission advisory lock, sorted product/account locks, same-key retries/conflicts, no oversell/duplicate consumption/cart resurrection. |
+| Outbox completion races | Corrected; focused validation passed | Expired/lost leases cannot confirm/retry or revive unknown; late timeout confirmation remains safely unknown; retry/backoff/event identity preserved. |
+
+Full correction-release evidence and GitHub PR11 verification are recorded in
+R5_REVIEW_CORRECTIONS.md and the task final report. These results supersede the
+original optional-snapshot/cost projections and earlier test counts.

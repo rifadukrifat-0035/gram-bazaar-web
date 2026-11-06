@@ -143,9 +143,19 @@ test("product rule edits preserve old-client configuration and require audited s
       .rows[0].min_quantity,
     3,
   );
+  const { cost: _privateCost, gallery: _gallery, ...inventoryBody } = body;
   assert.equal(
-    (await request("admin/product", { ...body, min_quantity: 1 }, "inventory"))
-      .status,
+    (await request("admin/product", inventoryBody, "inventory")).status,
+    200,
+  );
+  assert.equal(
+    (
+      await request(
+        "admin/product",
+        { ...inventoryBody, min_quantity: 1 },
+        "inventory",
+      )
+    ).status,
     403,
   );
   assert.equal(

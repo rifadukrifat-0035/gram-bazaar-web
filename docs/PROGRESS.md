@@ -413,3 +413,16 @@ Actual PostgreSQL17.11 application/pg.Pool checks proved independent-product
 progress and retained reservation/idempotency/cart/outbox invariants. See
 R5_REVIEW_CORRECTIONS.md. Existing PR11 API read is Forbidden; no new PR was made.
 Cycle2 and full final regression follow before correction delivery.
+
+R5 independent-review corrections accepted (2026-11-06): both review cycles are
+complete. Final corrected code passed99/99 unit/API,90 browser cases with six
+intentional duplicate viewport/project skips (5.4m), typecheck/lint/build/diff and
+both PostgreSQL17.11 scripts. Native verification now includes actual pg.Pool/API
+snapshot races, checkout/cart/stock/idempotency and outbox completion, beyond SQL
+compatibility. Supported inventory writes omit private cost; shipping/shipment
+snapshots are mandatory. No new schema/dependencies/protected-tree changes.
+Exact21-file correction inventory and failures/fixes are in
+R5_REVIEW_CORRECTIONS.md. Existing PR11 Git head is verifiable; GitHub API metadata
+reads are Forbidden, so Draft boolean/description changes remain unavailable.
+Push corrections only to the existing R5 branch and stop for independent review;
+no merge, deployment, production migration or live provider activation occurred.
