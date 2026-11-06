@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
+import { createHash } from "node:crypto";
 import { validateDatabaseUrl, validateE2EIsolation, validateProductionConfig } from "./config";
 export type DB = {
   query: (sql: string, args?: any[]) => Promise<{ rows: any[] }>;
@@ -55,12 +56,36 @@ export async function transaction<T>(fn: (db: DB) => Promise<T>): Promise<T> {
   }
 }
 export async function initialize() {
-  await (await database()).exec?.("SELECT 1");
-  const db=await database();
-  const directory=path.join(process.cwd(),"migrations");
-  for(const filename of (await fs.readdir(directory)).filter(f=>f.endsWith(".sql")).sort()){
-    const sql=await fs.readFile(path.join(directory,filename),"utf8");
-    if(db.exec)await db.exec(sql);else await db.query(sql);
+  const db = await database();
+  // Ledger creation is additive. Existing installations are safely backfilled
+  // through the repository's historically repeatable SQL migrations.
+  await db.query(
+    "CREATE TABLE IF NOT EXISTS schema_migrations (filename text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())",
+  );
+  const directory = path.join(process.cwd(), "migrations");
+  const filenames = (await fs.readdir(directory))
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const filename of filenames) {
+    const sql = await fs.readFile(path.join(directory, filename), "utf8");
+    const checksum = createHash("sha256").update(sql).digest("hex");
+    await transaction(async (tx) => {
+      const previous = (
+        await tx.query("SELECT checksum FROM schema_migrations WHERE filename=$1", [filename])
+      ).rows[0];
+      if (previous) {
+        if (previous.checksum !== checksum) {
+          throw new Error("Migration checksum mismatch: " + filename);
+        }
+        return;
+      }
+      if (typeof (tx as any).exec === "function") await (tx as any).exec(sql);
+      else await tx.query(sql);
+      await tx.query(
+        "INSERT INTO schema_migrations(filename,checksum) VALUES($1,$2)",
+        [filename, checksum],
+      );
+    });
   }
 }
 export async function close() {

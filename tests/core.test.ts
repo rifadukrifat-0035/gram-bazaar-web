@@ -362,3 +362,21 @@ test("atomic signup and logout-all invalidate every customer session", async () 
   }
   assert.equal((await request("auth/logout-all", {})).status, 403);
 });
+
+test("migration ledger records applied files and detects checksum tampering", async () => {
+  const first = (
+    await query("SELECT filename, checksum FROM schema_migrations WHERE filename='001_initial.sql'")
+  ).rows[0];
+  assert.ok(first?.checksum);
+  await initialize();
+  const count = await query("SELECT count(*)::int AS count FROM schema_migrations");
+  assert.equal(count.rows[0].count, 10);
+  await query("UPDATE schema_migrations SET checksum='tampered' WHERE filename='001_initial.sql'");
+  try {
+    await assert.rejects(() => initialize(), /Migration checksum mismatch: 001_initial.sql/);
+  } finally {
+    await query("UPDATE schema_migrations SET checksum=$1 WHERE filename='001_initial.sql'", [
+      first.checksum,
+    ]);
+  }
+});
