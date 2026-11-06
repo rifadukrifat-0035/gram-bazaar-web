@@ -3,8 +3,11 @@ import { test, expect } from "@playwright/test";
 for (const lang of ["en","bn"] as const) {
   test("R6D " + lang + " analytics consent withdrawal prevents future first-party events", async ({page})=>{
     await page.addInitScript(()=>{
-      localStorage.setItem("gram-consent","yes");
-      sessionStorage.setItem("gram-analytics","seeded-test-tab-id");
+      if (!sessionStorage.getItem("r6-consent-test-initialized")) {
+        localStorage.setItem("gram-consent","yes");
+        sessionStorage.setItem("gram-analytics","seeded-test-tab-id");
+        sessionStorage.setItem("r6-consent-test-initialized","1");
+      }
     });
     await page.goto("/"+lang);
     const withdraw=page.getByRole("button",{
