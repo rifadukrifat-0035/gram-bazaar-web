@@ -22,14 +22,14 @@ export function passwordMatches(password: string, stored: string) {
 // Async worker-pool variants for request paths; keep legacy sync helpers for seed scripts.
 export async function passwordHashAsync(password: string): Promise<string> {
   const salt = randomBytes(16).toString("hex");
-  const key = await scryptAsync(password, salt, 64);
+  const key = (await scryptAsync(password, salt, 64)) as Buffer;
   return salt + ":" + key.toString("hex");
 }
 export async function passwordMatchesAsync(password: string, stored: string): Promise<boolean> {
   const [salt, encodedKey, extra] = stored.split(":");
   if (extra !== undefined || !/^[a-f0-9]{32}$/i.test(salt ?? "") ||
       !/^[a-f0-9]{128}$/i.test(encodedKey ?? "")) return false;
-  const supplied = await scryptAsync(password, salt, 64);
+  const supplied = (await scryptAsync(password, salt, 64)) as Buffer;
   const expected = Buffer.from(encodedKey, "hex");
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
