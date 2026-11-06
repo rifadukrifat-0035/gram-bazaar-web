@@ -84,22 +84,22 @@ test("production configuration rejects wildcard and insecure ALLOWED_ORIGINS", (
   );
 });
 
-test("production configuration requires DATABASE_URL unless ALLOW_LOCAL_DB=true", () => {
+test("production configuration requires PostgreSQL and rejects local DB override", () => {
   assert.throws(
-    () =>
-      validateProductionConfig({
-        NODE_ENV: "production",
-        SITE_URL: "https://shop.example",
-      }),
+    () => validateProductionConfig({
+      NODE_ENV: "production",
+      SITE_URL: "https://shop.example",
+    }),
     /DATABASE_URL is required in production/,
   );
 
-  assert.doesNotThrow(() =>
-    validateProductionConfig({
+  assert.throws(
+    () => validateProductionConfig({
       NODE_ENV: "production",
       SITE_URL: "https://shop.example",
       ALLOW_LOCAL_DB: "true",
     }),
+    /ALLOW_LOCAL_DB is prohibited in production/,
   );
 });
 
@@ -392,6 +392,9 @@ test("origin validator rejects malformed, userinfo, and malicious scheme origins
     "https://user:password@attacker.example",
     "https://attacker.example?param=1",
     "https://attacker.example#hash",
+    "https://shop.example?bypass=1",
+    "https://shop.example#bypass",
+    "https://shop.example/admin",
     "http://insecure.example\r\nHeader-Injection: 1",
     "   ",
     "",
@@ -417,7 +420,7 @@ test("HSTS configuration enforces max-age and subdomains while omitting irrevers
 
     assert.ok(hsts, "Strict-Transport-Security must be configured in production");
     assert.ok(hsts.value.includes("max-age=31536000"));
-    assert.ok(hsts.value.includes("includeSubDomains"));
+    assert.ok(!hsts.value.includes("includeSubDomains"), "Unverified subdomains must not inherit HSTS");
     // Preload should be omitted before irreversible merchant domain authorization
     assert.ok(!hsts.value.includes("preload"), "Preload should be omitted until authorized");
   } finally {
@@ -426,3 +429,50 @@ test("HSTS configuration enforces max-age and subdomains while omitting irrevers
   }
 });
 
+
+
+test("production configuration refuses even explicitly allowed localhost HTTP origins", () => {
+  assert.throws(
+    () => validateProductionConfig({
+      NODE_ENV: "production",
+      SITE_URL: "https://shop.example",
+      ALLOWED_ORIGINS: "http://localhost:3000",
+      DATABASE_URL: "postgresql://user:pass@db.example:5432/shop",
+    }),
+    /Insecure HTTP origin not allowed in production/,
+  );
+});
+
+test("API parser enforces exact JSON media type with HTTP 415", async () => {
+  const previous = process.env.NODE_ENV;
+  Reflect.set(process.env, "NODE_ENV", "development");
+  try {
+    for (const contentType of ["text/application/json", "application/json-patch+json", "text/plain"]) {
+      const request = new Request("http://localhost/api/orders", {
+        method: "POST",
+        headers: { origin: "http://localhost", "content-type": contentType },
+        body: "{}",
+      });
+      await assert.rejects(
+        () => parseApiRequest(request, Promise.resolve({ path: ["orders"] })),
+        (err: any) => {
+          assert.equal(err.status, 415);
+          assert.equal(err.message, "Invalid content type");
+          return true;
+        },
+      );
+    }
+
+    const valid = new Request("http://localhost/api/orders", {
+      method: "POST",
+      headers: { origin: "http://localhost", "content-type": "application/json; charset=utf-8" },
+      body: "{}",
+    });
+    await assert.doesNotReject(
+      () => parseApiRequest(valid, Promise.resolve({ path: ["orders"] })),
+    );
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+    else Reflect.set(process.env, "NODE_ENV", previous);
+  }
+});
