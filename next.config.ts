@@ -45,7 +45,9 @@ const config: NextConfig = {
             ? [
                 {
                   key: "Strict-Transport-Security",
-                  value: "max-age=31536000; includeSubDomains",
+                  // Do not impose HTTPS on unverified subdomains or request preload
+                  // until the merchant approves a final domain and subdomain inventory.
+                  value: "max-age=31536000",
                 },
               ]
             : []),
