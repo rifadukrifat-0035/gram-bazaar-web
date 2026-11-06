@@ -55,3 +55,16 @@ modified or erased. Source changes are on the development feature branch.
 The privacy request table intentionally prevents silent removal of an account
 with pending review records. The merchant must approve an eventual
 referentially safe deletion/redaction procedure before enabling it.
+
+## Reversible first-party analytics preference (R6D follow-on)
+
+The storefront footer now includes a Bengali/English opt-in preference control.
+When the browser currently has `gram-consent=yes`, withdrawal immediately
+sets `gram-consent=no`, clears the tab-scoped `gram-analytics` identifier,
+and suppresses subsequent first-party `events` calls through the existing
+event guard. Customers who declined may reopen the banner to change consent.
+No analytics history is deleted from a backend; historical retention is an
+unapproved merchant decision. A real browser regression verifies no future
+pageview POST is emitted after withdrawal on both language routes.
+
+This source addition is only proven once its own CI job has completed.
