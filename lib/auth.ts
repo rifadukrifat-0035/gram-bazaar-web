@@ -1,10 +1,13 @@
 import {
   randomBytes,
   scryptSync,
+  scrypt,
   timingSafeEqual,
   createHash,
 } from "node:crypto";
+import { promisify } from "node:util";
 import { query } from "./db";
+const scryptAsync = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function passwordHash(password: string) {
   const salt = randomBytes(16).toString("hex");
@@ -15,6 +18,20 @@ export function passwordMatches(password: string, stored: string) {
   const a = scryptSync(password, salt, 64),
     b = Buffer.from(key, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
+}
+// Async worker-pool variants for request paths; keep legacy sync helpers for seed scripts.
+export async function passwordHashAsync(password: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  const key = await scryptAsync(password, salt, 64);
+  return salt + ":" + key.toString("hex");
+}
+export async function passwordMatchesAsync(password: string, stored: string): Promise<boolean> {
+  const [salt, encodedKey, extra] = stored.split(":");
+  if (extra !== undefined || !/^[a-f0-9]{32}$/i.test(salt ?? "") ||
+      !/^[a-f0-9]{128}$/i.test(encodedKey ?? "")) return false;
+  const supplied = await scryptAsync(password, salt, 64);
+  const expected = Buffer.from(encodedKey, "hex");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 export async function userFor(request: Request) {
   const token = request.headers

@@ -43,8 +43,8 @@ import { z } from "zod";
 import { query, transaction } from "@/lib/db";
 import {
   hash,
-  passwordHash,
-  passwordMatches,
+  passwordHashAsync,
+  passwordMatchesAsync,
   rateLimit,
   userFor,
   requireRole,
@@ -82,6 +82,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
     return r;
   }
+  if (route === "auth/logout-all" && mut) {
+    const u = await userFor(req);
+    if (!u) throw new Error("Forbidden");
+    await query("DELETE FROM sessions WHERE user_id=$1", [u.id]);
+    const r = json({ ok: true });
+    r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
+    return r;
+  }
   if (["auth/login", "auth/register"].includes(route) && mut) {
     const v = z
       .object({
@@ -97,22 +105,32 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     await rateLimit("login-global", 300, 60);
     let u = (await query("SELECT * FROM users WHERE email=$1", [v.email]))
       .rows[0];
+    const token = randomBytes(32).toString("hex");
     if (route === "auth/register") {
       if (u || !v.name)
         throw new Error("Unable to register with these details");
+      const id = randomUUID();
+      const derivedPassword = await passwordHashAsync(v.password);
+      // An account and its initial session commit atomically.
+      await transaction(async (db) => {
+        await db.query(
+          "INSERT INTO users(id,email,name,password) VALUES($1,$2,$3,$4)",
+          [id, v.email, v.name, derivedPassword],
+        );
+        await db.query(
+          "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
+          [hash(token), id],
+        );
+      });
+      u = { id, name: v.name, email: v.email, role: "customer" };
+    } else {
+      if (!u || !(await passwordMatchesAsync(v.password, u.password)))
+        throw new Error("Invalid email or password");
       await query(
-        "INSERT INTO users(id,email,name,password) VALUES($1,$2,$3,$4)",
-        [randomUUID(), v.email, v.name, passwordHash(v.password)],
+        "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
+        [hash(token), u.id],
       );
-      u = (await query("SELECT * FROM users WHERE email=$1", [v.email]))
-        .rows[0];
-    } else if (!u || !passwordMatches(v.password, u.password))
-      throw new Error("Invalid email or password");
-    const token = randomBytes(32).toString("hex");
-    await query(
-      "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
-      [hash(token), u.id],
-    );
+    }
     const r = json({
       user: { id: u.id, name: u.name, email: u.email, role: u.role },
     });
