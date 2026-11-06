@@ -64,6 +64,16 @@ async function post(route:string,body:unknown,token?:string) {
 
 test("R6D private JSON export is user-scoped and excludes credentials, costs and internal records", async () => {
   assert.equal((await get("account/privacy/export")).status,403);
+  // A legacy/imported JSON item containing internal procurement metadata
+  // must not leak nested secrets through an otherwise safe SELECT projection.
+  await query("UPDATE orders SET items=$1 WHERE id='GB-A-PRIVACY'",[
+    JSON.stringify([{
+      id:"fixture",weight:500,quantity:1,en:"Customer-facing product",
+      price:12000,total:12000,cost:9000,internal_memo:"private",
+      delivery_rules:{internalCourierCost:900},
+      malformed:{token:"never-export"},
+    }]),
+  ]);
   const a=await get("account/privacy/export",tokenA);
   assert.equal(a.status,200);
   assert.match(a.headers.get("cache-control")??"",/no-store/);
@@ -71,6 +81,14 @@ test("R6D private JSON export is user-scoped and excludes credentials, costs and
   assert.equal(payload.account.email,"privacy-user-a@example.test");
   assert.deepEqual(payload.orders.map((r:{id:string})=>r.id),["GB-A-PRIVACY"]);
   assert.equal(payload.orders[0].total,13000);
+  assert.deepEqual(payload.orders[0].items,[{
+    id:"fixture",en:"Customer-facing product",
+    weight:500,quantity:1,price:12000,total:12000,
+  }]);
+  const exportedNested = JSON.stringify(payload.orders[0].items);
+  for (const sensitive of ["cost","internal_memo","delivery_rules","malformed","never-export"]) {
+    assert(!exportedNested.includes(sensitive), sensitive);
+  }
   assert.equal(payload.moreOrdersAvailable,false);
   for (const sensitive of ["password","token_hash","request_key","request_hash","cost","session","cost_items"]) {
     assert(!Object.prototype.hasOwnProperty.call(payload.orders[0],sensitive),sensitive);

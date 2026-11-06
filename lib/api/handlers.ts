@@ -60,6 +60,27 @@ import { phone, productSchema } from "@/lib/domain";
 import { ApiRequest, json } from "./request";
 
 const staff = ["owner", "admin", "orders", "inventory"];
+
+// Legacy or imported order snapshots may contain internal fields nested inside
+// the JSON items column. Never return arbitrary stored item properties in a
+// customer's portable export, even when top-level SQL columns are allowlisted.
+function portableOrderItems(value: unknown): Record<string, string | number>[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((raw: unknown) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const item = raw as Record<string, unknown>;
+    const safe: Record<string, string | number> = {};
+    for (const key of ["id", "en", "bn"]) {
+      const v = item[key];
+      if (typeof v === "string") safe[key] = v;
+    }
+    for (const key of ["weight", "quantity", "price", "total"]) {
+      const v = item[key];
+      if (typeof v === "number" && Number.isFinite(v)) safe[key] = v;
+    }
+    return safe;
+  });
+}
 const sessionCookie = (response: ReturnType<typeof json>, token: string) => {
   response.cookies.set("gram_session", token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production",
@@ -375,7 +396,10 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       generatedAt:new Date().toISOString(),
       account:{name:user.name,email:user.email,addresses:user.addresses},
       preferences,
-      orders:rows.slice(0,1000),
+      orders:rows.slice(0,1000).map((order: any) => ({
+        ...order,
+        items:portableOrderItems(order.items),
+      })),
       moreOrdersAvailable:rows.length>1000,
       note:rows.length>1000
         ? "Export contains first 1000 orders. Contact the business for an additional copy."
