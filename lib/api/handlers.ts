@@ -344,6 +344,70 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     if (!o) return json({ error: "Order not found / অর্ডার পাওয়া যায়নি" }, 404);
     return json({ ...o, shipment: publicShipment(o.shipment) });
   }
+  if (route === "account/privacy/export" && !mut) {
+    // Portable, private JSON: explicit allowlist, never SELECT * from orders.
+    // Do not expose password hashes, session tokens, procurement cost,
+    // request idempotency secrets or internal shipment/provider metadata.
+    const user = await requireRole(req, ["customer", ...staff]);
+    await rateLimit("privacy-export:" + user.id, 10, 3600);
+    const rows = (await query(
+      "SELECT id,customer,items,subtotal,shipping,total,status,payment,method,created_at FROM orders WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1001",
+      [user.id],
+    )).rows;
+    const preferences = (await query(
+      "SELECT language FROM preferences WHERE user_id=$1", [user.id]
+    )).rows[0] || null;
+    await audit({query},user.id,"privacy.exported",{orders:Math.min(rows.length,1000)});
+    return json({
+      schemaVersion:1,
+      generatedAt:new Date().toISOString(),
+      account:{name:user.name,email:user.email,addresses:user.addresses},
+      preferences,
+      orders:rows.slice(0,1000),
+      moreOrdersAvailable:rows.length>1000,
+      note:rows.length>1000
+        ? "Export contains first 1000 orders. Contact the business for an additional copy."
+        : undefined,
+    });
+  }
+  if (route === "account/privacy/requests" && !mut) {
+    const user = await requireRole(req, ["customer", ...staff]);
+    const requests = (await query(
+      "SELECT id,kind,status,created_at,reviewed_at FROM privacy_requests WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",
+      [user.id],
+    )).rows;
+    return json({requests});
+  }
+  if (route === "account/privacy/request" && mut) {
+    const user = await requireRole(req, ["customer"]);
+    const value = z.object({
+      kind:z.enum(["delete_account","correct_data"]),
+    }).strict().parse(b);
+    await rateLimit("privacy-request:" + user.id, 10, 86400);
+    const id = randomUUID();
+    const inserted = await transaction(async tx => {
+      const r = await tx.query(
+        "INSERT INTO privacy_requests(id,user_id,kind) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id",
+        [id,user.id,value.kind],
+      );
+      if (r.rows.length) {
+        await tx.query(
+          "INSERT INTO audit(id,actor,action,detail) VALUES($1,$2,$3,$4)",
+          [randomUUID(),user.id,"privacy.requested",JSON.stringify({kind:value.kind})],
+        );
+        return id;
+      }
+      return (await tx.query(
+        "SELECT id FROM privacy_requests WHERE user_id=$1 AND kind=$2 AND status='requested'",
+        [user.id,value.kind],
+      )).rows[0]?.id;
+    });
+    return json({
+      ok:true,id:inserted,status:"requested",
+      // Critical: no data is actually deleted pending a human-reviewed policy.
+      deletionPerformed:false,
+    },201);
+  }
   if (route === "account/cart") {
     const u = await requireRole(req, ["customer", ...staff]);
     if (!mut) {
@@ -452,6 +516,13 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route.startsWith("admin/")) {
     const u = await requireRole(req, staff);
+    if (route === "admin/privacy/requests" && !mut) {
+      await requireRole(req, ["owner","admin"]);
+      const requests = (await query(
+        "SELECT p.id,p.user_id,p.kind,p.status,p.created_at,u.email FROM privacy_requests p JOIN users u ON u.id=p.user_id WHERE p.status='requested' ORDER BY p.created_at DESC,p.id DESC LIMIT 100",
+      )).rows;
+      return json({requests});
+    }
     if (route === "admin/notifications" && !mut)
       return json(await listNotifications(parsed.url, u.role));
     if (route === "admin/notifications/preview" && !mut) {
