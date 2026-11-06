@@ -208,6 +208,7 @@ export function isAllowedMutationOrigin(
 ): boolean {
   const normOrigin = normalizeOrigin(origin);
   if (!normOrigin) return false;
+  if (env.NODE_ENV === "production" && !normOrigin.startsWith("https:")) return false;
 
   const allowed = getConfiguredOrigins(env);
   if (allowed.has(normOrigin)) {
