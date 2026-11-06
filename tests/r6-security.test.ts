@@ -498,6 +498,8 @@ test("only a verified disposable E2E loopback harness may use production-mode HT
     assert.equal(isVerifiedIsolatedE2EEnv(valid), true);
     assert.doesNotThrow(() => validateProductionConfig(valid));
     assert.equal(isAllowedMutationOrigin(loopback, loopback, valid), true);
+    // Next 16's internal absolute request URL may be localhost despite a 127 listener.
+    assert.equal(isAllowedMutationOrigin(loopback, "http://localhost:4173", valid), true);
 
     for (const badOrigin of [
       "http://localhost:4173", "http://0.0.0.0:4173",
@@ -510,6 +512,7 @@ test("only a verified disposable E2E loopback harness may use production-mode HT
     }
     assert.equal(isAllowedMutationOrigin(loopback, "http://evil.example", valid), false);
     assert.equal(isAllowedMutationOrigin(loopback, "http://127.0.0.1:4174", valid), false);
+    assert.equal(isAllowedMutationOrigin("http://localhost:4173", "http://localhost:4173", valid), false);
     for (const invalid of [
       { DATABASE_URL: "postgresql://user@prod.example/shop" },
       { DATABASE_URL: undefined },

@@ -29,6 +29,10 @@ export class ConfigurationError extends Error {
 // Only the server-bound, disposable test harness may issue HTTP mutations.
 // Real production origins remain HTTPS-only, including production localhost.
 const E2E_LOOPBACK_ORIGIN = "http://127.0.0.1:4173";
+// Next.js may normalize req.url to localhost internally even when its listener
+// and the browser Origin are both on 127.0.0.1. This is NOT an allowed
+// browser Origin; it is checked only as an internal URL under E2E isolation.
+const E2E_INTERNAL_REQUEST_ORIGIN = "http://localhost:4173";
 
 export function isVerifiedIsolatedE2EEnv(env: EnvLike = process.env): boolean {
   if (env.NODE_ENV !== "production" ||
@@ -245,26 +249,10 @@ export function isAllowedMutationOrigin(
   const normOrigin = normalizeOrigin(origin);
   if (!normOrigin) return false;
   if (env.NODE_ENV === "production" && !normOrigin.startsWith("https:")) {
-    const validHarness = isVerifiedIsolatedE2EEnv(env);
-    const accepted = origin === E2E_LOOPBACK_ORIGIN &&
-      requestOrigin === E2E_LOOPBACK_ORIGIN &&
-      validHarness;
-    if (env.R6_E2E_DIAGNOSTICS === "true" && !accepted) {
-      console.error("[R6 isolated-origin diagnostic]", JSON.stringify({
-        origin,
-        requestOrigin,
-        exactOrigin: origin === E2E_LOOPBACK_ORIGIN,
-        exactRequest: requestOrigin === E2E_LOOPBACK_ORIGIN,
-        verifiedHarness: validHarness,
-        prod: env.NODE_ENV === "production",
-        isolatedFlag: env.E2E_ISOLATED === "true",
-        sentinel: env.DATABASE_URL === "e2e-isolation-disabled",
-        allowlistMatch: env.ALLOWED_ORIGINS === E2E_LOOPBACK_ORIGIN,
-        siteUrlConfigured: Boolean(env.SITE_URL),
-        dataDirPresent: Boolean(env.DATA_DIR),
-      }));
-    }
-    return accepted;
+    return origin === E2E_LOOPBACK_ORIGIN &&
+      (requestOrigin === E2E_LOOPBACK_ORIGIN ||
+        requestOrigin === E2E_INTERNAL_REQUEST_ORIGIN) &&
+      isVerifiedIsolatedE2EEnv(env);
   }
 
   const allowed = getConfiguredOrigins(env);

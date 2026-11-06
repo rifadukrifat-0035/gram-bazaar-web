@@ -20,7 +20,6 @@ const env = {
   CI: inherited.CI,
   FORCE_COLOR: inherited.FORCE_COLOR,
   E2E_ISOLATED: "true",
-  R6_E2E_DIAGNOSTICS: "true",
   DATABASE_URL: "e2e-isolation-disabled",
   DATA_DIR: dataDir,
   ALLOWED_ORIGINS: `http://127.0.0.1:${port}`,
@@ -48,7 +47,7 @@ process.on("exit", () => {
 // outside the Next compiler. No database URL, secrets or personal data are logged.
 const preflight = spawnSync(process.execPath, [
   "--import", "tsx", "--input-type=module", "-e",
-  'import {isVerifiedIsolatedE2EEnv} from "./lib/config.ts"; console.error("[R6 isolated-origin preflight]", isVerifiedIsolatedE2EEnv(process.env));',
+  'import {isVerifiedIsolatedE2EEnv} from "./lib/config.ts"; if (!isVerifiedIsolatedE2EEnv(process.env)) throw new Error("R6 isolated origin preflight failed");',
 ], { env: { ...env, NODE_ENV: "production" }, stdio: "inherit" });
 if (preflight.status !== 0) throw new Error("R6 isolated origin preflight failed");
 
