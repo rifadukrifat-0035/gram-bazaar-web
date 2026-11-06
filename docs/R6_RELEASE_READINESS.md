@@ -8,7 +8,7 @@
 - Existing R1–R5 storefront and administrative architecture retained; no recreation or migration of live stores.
 - Code-level fixes to production origins/configuration, local DB fail-closed behavior, MIME type, and API errors.
 - Legacy-compatible asynchronous password hashing, atomic signup/session insertion, all-session revocation API.
-- File-checksum migration ledger with transactional recording, repeat and mismatch checks.
+- File-checksum migration ledger with transaction-scoped PostgreSQL advisory locks; successful offline PostgreSQL 17 legacy-upgrade/concurrent/repeat/rollback and actual pg_dump/pg_restore rehearsal (https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42255370104, disposable-postgres job).
 - CI run 42244224113 on SHA `8842db98`: **125/125 Unit/API tests**, TypeScript, ESLint, isolated Next.js build and HTTP 200 admin login all passed. Focused desktop Playwright: 15 passed. Full desktop/mobile Playwright: **96 passed, 0 failed, 6 skipped** (independent disposable PGlite databases).
 - Confirmed old failure root cause: Next.js internally represents the request URL as `http://localhost:4173` while isolated browser/curl origin is exactly `http://127.0.0.1:4173`. Narrow test-only exception requires the exact client origin, approved internal localhost/127 request URL and verified marker-owned disposable E2E environment. HTTP origins remain forbidden in real production. Authentication rate limits remain enabled.
 - Current `robots.ts` deliberately disallows crawling; localized metadata remains noindex.
@@ -18,7 +18,7 @@
 | Severity | Area | Finding / launch requirement |
 | --- | --- | --- |
 | High — release blocker | Privileged identity | Owner/admin/staff MFA and robust recovery are not yet implemented and independently tested. |
-| High — release blocker | Data durability | No verified real PostgreSQL/Supabase clone migration, backup/restore exercise, recovery-time verification or operational restore plan. |
+| High — release blocker | Data durability | Disposable real PostgreSQL 17 migration plus actual dump/restore **passed** with synthetic fixtures, but the intended Supabase project, actual app role/RLS, production-data clone upgrade, provider backups, recovery-time objectives and operational restore plan remain unverified. |
 | High — release blocker | Full verification | Browser E2E is now green in isolated CI (96 passed, 6 skipped), but cross-role security, manual accessibility and genuine staging/deployment smoke tests are not independently signed off. |
 | Medium | CSP | Production script CSP uses `'unsafe-inline'`; choose a safely verified Next.js nonce/hash deployment strategy before claiming strong XSS CSP. |
 | Medium | Privacy | Customer retention/deletion, PII-safe logging, analytics consent UX, and third-party transfer impact reviews need business/legal sign-off. |
@@ -31,7 +31,7 @@ This document is a source-review record, not a claim of regulatory compliance or
 ## Final launch order
 
 1. Finish MFA, session and role testing; close Critical/High findings.
-2. Validate migrations and restore into a disposable PostgreSQL copy, with owner-approved database credentials only through secure mechanisms.
+2. Preserve the successful offline PostgreSQL/pg_dump rehearsal, then require explicit owner authorization and verified real-Supabase backup before any staging clone migration, RLS review or provider restore exercise.
 3. Preserve green isolated Playwright E2E (run 42244224113); review six skipped cases, perform manual mobile/accessibility, privacy and performance audits on staging before launch.
 4. Set domain and verify external integrations individually; real couriers/payment/SMS remain disabled until explicitly approved.
 5. Protect `main`, require reviewed PR and passing CI, and obtain owner authorization for merge/deployment.
@@ -41,5 +41,5 @@ This document is a source-review record, not a claim of regulatory compliance or
 
 - Initial failed full run: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42232069165 — 60 failed, 30 passed, 6 skipped.
 - Final verified full run: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42244224113 — 96 passed, 0 failed, 6 skipped; 15/15 additional focused checks; 125/125 unit/API tests and all static/build checks.
-- Distinct desktop/mobile disposable PGlite stores prevent accumulated test-order/rate-limit state from one browser project influencing the next. Production rate limits were not changed or disabled. Six skipped cases remain outside E2E coverage.
+- Distinct desktop/mobile disposable PGlite stores prevent accumulated test-order/rate-limit state from one browser project influencing the next. Production rate limits were not changed or disabled. The six skipped project/width combinations in `tests/e2e/r4-audit.spec.ts` are intentionally assigned to the opposite project, where the corresponding widths run.
 - A green isolated browser suite is **not** equivalent to owner/staff MFA, secure recovery, live PostgreSQL migration/restore assurance, independent accessibility or production security approval.
