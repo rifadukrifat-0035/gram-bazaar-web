@@ -63,11 +63,11 @@ export default async function Page({ params }: any) {
     "privacy",
     "terms",
   ];
-  if (
-    !fixed.includes(route) &&
-    !route.startsWith("products/") &&
-    !route.startsWith("category/")
-  )
+  // Detail routes have exactly one resource ID. Reject trailing segments
+  // rather than rendering unintended duplicate product/category URLs.
+  const productDetail = path.length === 3 && path[1] === "products" && !!path[2];
+  const categoryDetail = path.length === 3 && path[1] === "category" && !!path[2];
+  if (!fixed.includes(route) && !productDetail && !categoryDetail)
     notFound();
   let initial: any = null;
   try {
@@ -80,12 +80,12 @@ export default async function Page({ params }: any) {
       <Storefront initialError="Catalogue unavailable. Initialize the database with npm run setup." />
     );
   if (
-    route.startsWith("products/") &&
+    productDetail &&
     !initial.products.find((p: any) => p.id === path[2])
   )
     notFound();
   if (
-    route.startsWith("category/") &&
+    categoryDetail &&
     !initial.categories.find((category: any) => category.id === path[2])
   )
     notFound();

@@ -53,3 +53,17 @@ test("R6 isolated server refuses forged and malformed HTTP origins", async ({ re
     expect(response.status(), forged + ": " + await response.text()).toBe(403);
   }
 });
+
+test("R6E resource URLs reject surplus path segments instead of showing duplicate details", async ({ request }) => {
+  const valid = await request.get("/en/products/patali");
+  expect(valid.status()).toBe(200);
+  for (const url of [
+    "/en/products/patali/extra",
+    "/bn/products/patali/extra",
+    "/en/category/jaggery/extra",
+    "/bn/category/jaggery/extra",
+  ]) {
+    const response = await request.get(url);
+    expect(response.status(), url).toBe(404);
+  }
+});
