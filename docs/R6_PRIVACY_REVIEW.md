@@ -68,3 +68,14 @@ unapproved merchant decision. A real browser regression verifies no future
 pageview POST is emitted after withdrawal on both language routes.
 
 This source addition is only proven once its own CI job has completed.
+
+## Verified analytics consent browser gate — 2026-11-07
+
+The Bengali/English withdrawal tests pass on source SHA `9f888d95` in
+https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42271400061.
+The previous failing Bengali consent test used a non-exact button name `না`
+that also matched longer disabled stock labels. Commit `f5cf8564`
+made the selector exact; it did **not** loosen the consent implementation.
+These tests verify client-side suppression of *future* first-party analytics
+after withdrawal. They do not constitute a legal consent or historical erasure
+assessment; analytics retention and backend erasure remain owner decisions.

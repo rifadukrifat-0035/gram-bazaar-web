@@ -49,3 +49,18 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - **Current verification:** https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42271400061 — source SHA `9f888d95`; offline PostgreSQL has passed, and full browser checks are **pending** as of this checkpoint. Do not claim the new source commit passes complete CI until the run completes.
 - Current release blockers: owner-approved MFA enrollment/secure secret provisioning and recovery/rotation drills; provider-specific Supabase backup/restore and RLS; real staging HTTPS/CSP behavior; independent WCAG, privacy, performance and security assessments; domain/business review, branch protection and explicit deployment authorization.
 - **Next action:** inspect completed run 42271400061, fix any remaining failures without disabling tests, update this file and `docs/R6_RELEASE_READINESS.md`, and append exact verified evidence to Draft PR #12. Continue R6A–R6H only on the existing branch. Never merge, deploy or connect to persistent business data.
+
+## 2026-11-07 — Verified full R6 CI after Bengali consent and route fixes
+
+- **Source commit:** `9f888d95f57ccf1d80eeef00279632317c00191e`.
+- **Successful run:** https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42271400061 — BOTH jobs **SUCCESS**.
+- **Unit/API:** 138 passed, 0 failed/skipped. TypeScript, ESLint, isolated Next.js production build and HTTP login smoke test: **PASS**.
+- **Dedicated actual MFA browser:** 1 passed. **Focused desktop browser:** 16 passed.
+- **Full desktop:** 56 passed, 0 failed, 3 intentional project/viewport skips.
+- **Full mobile:** 56 passed, 0 failed, 3 intentional project/viewport skips.
+- **Complete full-suite total:** **112 passed, 0 failed, 6 intentional skips**. The 6 skips are established R4 cross-project viewport partitions, not new disabled test cases.
+- **Offline PostgreSQL 17:** successful transaction-locked migrations, MFA/privacy schema + RLS, concurrent recovery consumption and fixture `pg_dump`/`pg_restore`; no production or Supabase project accessed.
+- **Defect R6D:** Playwright's broad Bengali “না” selector also matched unrelated disabled buttons. `f5cf8564` requires an exact accessible name. This was a locator ambiguity, not evidence of bypassing analytics consent.
+- **Defect R6E:** Previously product/category routes accepted trailing path segments. `9f888d95` enforces exactly one identifier and adds a positive valid-product check plus four 404 negative cases.
+- No live courier, payment, email, SMS, remote database, merge, branch-protection policy or deployment changed.
+- **Next safe milestone:** threat-model and strengthen MFA key/factor rotation and owner-controlled recovery; review Supabase-specific backup/restore checklist, WCAG 2.2 AA and R6A CSP/staging behavior. These remain **BLOCKED/PARTIAL**, not validated by isolated CI.

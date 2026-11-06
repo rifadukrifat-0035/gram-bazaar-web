@@ -58,3 +58,12 @@ This document is a source-review record, not a claim of regulatory compliance or
   targeted the own login form alert in the subsequent commit. See run
   https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42263207779.
 - No real database or personal data was used. **Release remains BLOCKED.**
+
+## Latest source validation checkpoint — 2026-11-07
+
+- Source SHA `9f888d95` / full workflow https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42271400061: **SUCCESS** for both quality and disposable-postgres jobs.
+- Unit/API **138 pass / 0 fail**; TypeScript, lint, isolated Next.js production build, HTTP login **PASS**.
+- Real MFA browser enrollment/verification/recovery/replay **1 pass**; focused desktop E2E **16 pass**.
+- Full desktop **56 pass, 3 intentional skips**; full mobile **56 pass, 3 intentional skips**. Combined full E2E **112 pass / 0 fail / 6 intentionally skipped**.
+- Bengali analytics consent selector ambiguity fixed (test-only, `f5cf8564`); strict product/category path cardinality and positive/negative browser regression added (`9f888d95`).
+- **Release remains BLOCKED:** actual production MFA key provisioning, owner-staff enrollment/factor reset, real-hosting backup/restore/RLS and independent CSP/WCAG/privacy/security audits are still missing. No public indexing, deployment or production data access approved.
