@@ -29,6 +29,7 @@ for (const lang of ["en","bn"] as const) {
     }).click();
     await expect(page.getByRole("button",{
       name:lang==="en"?"No thanks":"না",
+      exact:true,
     })).toBeVisible();
   });
 }
