@@ -168,8 +168,8 @@ export async function parseApiRequest(
       throw new ForbiddenError("Forbidden");
     }
     const contentType = req.headers.get("content-type");
-    if (!contentType?.includes("application/json")) {
-      throw new BadRequestError("Invalid content type");
+    if (contentType?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") {
+      throw new UnsupportedMediaTypeError("Invalid content type");
     }
   }
 
