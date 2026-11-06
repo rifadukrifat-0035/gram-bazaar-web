@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  newTotpSecret, totpCode, verifiedTotpStep, encryptMfaSecret,
+  decryptMfaSecret, generateRecoveryCodes, recoveryCodeHash, mfaKey,
+  staffNeedsMfa, provisioningUri
+} from "../lib/mfa";
+
+const KEY = Buffer.alloc(32, 0x37);
+test("R6B AES-GCM TOTP secret is user-bound, randomized and tamper-proof", () => {
+  const secret = newTotpSecret();
+  const one = encryptMfaSecret("owner", secret, KEY);
+  const two = encryptMfaSecret("owner", secret, KEY);
+  assert.notEqual(one, two);
+  assert.equal(decryptMfaSecret("owner", one, KEY), secret);
+  assert.throws(() => decryptMfaSecret("other-user", one, KEY));
+  assert.throws(() => decryptMfaSecret("owner", one, Buffer.alloc(32, 0x38)));
+  const parts = one.split(":"); parts[3] = "00" + parts[3].slice(2);
+  assert.throws(() => decryptMfaSecret("owner", parts.join(":"), KEY));
+  assert.match(provisioningUri("user@example.test", secret), /otpauth:\/\/totp\/Gram%20Bazaar/);
+});
+test("R6B TOTP verifies nearby step but refuses replayed or malformed values", () => {
+  const secret = newTotpSecret(), step = 1000000, now = step * 30000;
+  const value = totpCode(secret, step);
+  assert.equal(value.length, 6);
+  assert.equal(verifiedTotpStep(secret, value, -1, now), step);
+  assert.equal(verifiedTotpStep(secret, value, step, now), null);
+  assert.equal(verifiedTotpStep(secret, value + "0", -1, now), null);
+  assert.equal(verifiedTotpStep(secret, "000000\n", -1, now), null);
+  assert.equal(verifiedTotpStep(secret, totpCode(secret, step - 1), step - 2, now), step - 1);
+});
+test("R6B one-time recovery codes are random and identity/key bound", () => {
+  const list = generateRecoveryCodes();
+  assert.equal(list.length, 10);
+  assert.equal(new Set(list).size, 10);
+  const code = list[0];
+  assert.notEqual(recoveryCodeHash("owner", code, KEY), recoveryCodeHash("other", code, KEY));
+  assert.equal(recoveryCodeHash("owner", code, KEY), recoveryCodeHash("owner", code.replace(/-/g, "").toLowerCase(), KEY));
+  assert.notEqual(recoveryCodeHash("owner", code, KEY), recoveryCodeHash("owner", code, Buffer.alloc(32, 1)));
+});
+test("R6B missing keys fail closed; real production staff MFA cannot be disabled by flag", () => {
+  assert.throws(() => mfaKey({} as NodeJS.ProcessEnv), /unavailable/);
+  assert.throws(() => mfaKey({MFA_ENCRYPTION_KEY:"not-a-real-key"} as NodeJS.ProcessEnv), /unavailable/);
+  assert.equal(staffNeedsMfa({NODE_ENV:"production"} as NodeJS.ProcessEnv), true);
+  assert.equal(staffNeedsMfa({NODE_ENV:"production",R6_FORCE_STAFF_MFA:"false"} as NodeJS.ProcessEnv), true);
+  assert.equal(staffNeedsMfa({NODE_ENV:"test",R6_FORCE_STAFF_MFA:"true"} as NodeJS.ProcessEnv), true);
+  assert.equal(staffNeedsMfa({NODE_ENV:"test"} as NodeJS.ProcessEnv), false);
+});
