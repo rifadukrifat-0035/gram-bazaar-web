@@ -112,6 +112,13 @@ test("R6G readiness refuses empty schema, altered/unknown history and missing re
     );
   }
   assert.equal(await serviceReady(), true);
+  await query("ALTER TABLE users RENAME TO fixture_missing_users");
+  try {
+    assert.equal(await serviceReady(), false);
+  } finally {
+    await query("ALTER TABLE fixture_missing_users RENAME TO users");
+  }
+  assert.equal(await serviceReady(), true);
 });
 test("R6G request IDs are generated locally and diagnostics omit private inputs and identifiers", async () => {
   const supplied = "PRIVATE-CANARY";

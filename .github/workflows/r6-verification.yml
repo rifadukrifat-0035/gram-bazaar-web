@@ -77,6 +77,8 @@ jobs:
             if curl --silent --fail http://127.0.0.1:4173/api/catalog > /tmp/r6-catalog.json; then break; fi
             sleep 1
           done
+          curl --silent --show-error --fail http://127.0.0.1:4173/api/ready > /tmp/r6-ready.json
+          node -e 'const fs=require("node:fs"),assert=require("node:assert/strict"); assert.deepEqual(JSON.parse(fs.readFileSync("/tmp/r6-ready.json","utf8")),{ready:true})'
           status=$(curl --silent --show-error -o /tmp/r6-login-response.json -w '%{http_code}' -X POST \
             -H 'Origin: http://127.0.0.1:4173' \
             -H 'Content-Type: application/json' \

@@ -139,6 +139,16 @@ try {
   );
   assert.deepEqual(await response.json(), { status: "ok" });
   assert.match(response.headers.get("X-Request-ID"), /^[a-f0-9-]{36}$/);
+  const notReady = await fetch("http://127.0.0.1:4181/api/ready", {
+    signal: AbortSignal.timeout(7000),
+  });
+  assert.equal(
+    notReady.status,
+    503,
+    "Unreachable loopback database cannot be ready",
+  );
+  assert.equal(notReady.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await notReady.json(), { ready: false });
   assert(!positiveOutput.includes("PRIVATE-CANARY"));
 } finally {
   if (valid.exitCode === null) valid.kill("SIGTERM");
@@ -146,5 +156,5 @@ try {
   clearTimeout(stop);
 }
 console.log(
-  "PASS valid synthetic production configuration serves liveness on loopback without initializing a database",
+  "PASS valid synthetic production configuration serves liveness and refuses DB readiness without initializing a database",
 );

@@ -15,10 +15,13 @@ export async function serviceReady(provided?: DB): Promise<boolean> {
     // customer rows. A forged journal alone cannot make an empty schema ready.
     await db.query(`SELECT p.gallery,p.delivery_rules,p.min_quantity,
       p.quarantined,c.revision,s.mfa_verified_at,m.secret_ciphertext,
-      r.code_hash,q.kind,n.status,o.cost_items
+      r.code_hash,q.kind,n.status,o.cost_items,u.password,u.role,
+      mc.token_hash,rl.key,media.mime,cat.id,review.moderation
       FROM public.products p,public.carts c,public.sessions s,
       public.staff_mfa m,public.mfa_recovery_codes r,
-      public.privacy_requests q,public.notification_outbox n,public.orders o
+      public.privacy_requests q,public.notification_outbox n,public.orders o,
+      public.users u,public.mfa_challenges mc,public.rate_limits rl,
+      public.media media,public.categories cat,public.reviews review
       WHERE false`);
     const settings = (
       await db.query(
