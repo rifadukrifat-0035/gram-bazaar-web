@@ -104,7 +104,21 @@ test("R6B privileged MFA enrollment and recovery are enforced at the API, includ
   // A valid-looking MFA key is required on every privileged request.
   delete process.env.MFA_ENCRYPTION_KEY;
   assert.equal((await get("admin/products",staffSession)).status,403);
+  process.env.MFA_ENCRYPTION_KEY = Buffer.alloc(32,0x7b).toString("hex");
+  // A well-formed but incorrect key is not sufficient for privileged access.
+  assert.equal((await get("admin/products",staffSession)).status,403);
   process.env.MFA_ENCRYPTION_KEY = key;
+  assert.equal((await get("admin/products",staffSession)).status,200);
+  const originalFactor = (await query(
+    "SELECT secret_ciphertext FROM staff_mfa WHERE user_id=$1",
+    ["r6-privileged-owner"],
+  )).rows[0].secret_ciphertext;
+  await query("UPDATE staff_mfa SET secret_ciphertext=$1 WHERE user_id=$2",
+    ["v1:tampered","r6-privileged-owner"]);
+  assert.equal((await get("admin/products",staffSession)).status,403);
+  await query("UPDATE staff_mfa SET secret_ciphertext=$1 WHERE user_id=$2",
+    [originalFactor,"r6-privileged-owner"]);
+  assert.equal((await get("admin/products",staffSession)).status,200);
   assert.equal((await post("auth/mfa/activate",{code:totpCode(enrollment.secret)},preauth)).status,401);
 
   const secondLogin = await post("auth/login",{email:staffEmail,password:staffPass});

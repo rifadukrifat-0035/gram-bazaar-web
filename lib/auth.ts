@@ -7,7 +7,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { query } from "./db";
-import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKey } from "./mfa";
+import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKey, decryptMfaSecret } from "./mfa";
 const scryptAsync = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function passwordHash(password: string) {
@@ -42,15 +42,21 @@ export async function userFor(request: Request) {
   // Re-evaluate current database role and MFA enrollment every request.
   // Historical password-only cookies cannot become privileged after rollout.
   const row = (await query(
-    "SELECT u.id,u.email,u.name,u.role,u.addresses,s.mfa_verified_at,m.enabled AS mfa_enabled,m.updated_at AS mfa_updated_at FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN staff_mfa m ON m.user_id=u.id WHERE s.token=$1 AND s.expires_at>now()",
+    "SELECT u.id,u.email,u.name,u.role,u.addresses,s.mfa_verified_at,m.enabled AS mfa_enabled,m.updated_at AS mfa_updated_at,m.secret_ciphertext AS mfa_ciphertext FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN staff_mfa m ON m.user_id=u.id WHERE s.token=$1 AND s.expires_at>now()",
     [hash(token)],
   )).rows[0];
   if (!row) return null;
   if (PRIVILEGED_ROLES.has(row.role) && staffNeedsMfa()) {
-    try { mfaKey(); } catch { return null; }
     if (!row.mfa_enabled || !row.mfa_verified_at || !row.mfa_updated_at ||
+        !row.mfa_ciphertext ||
         new Date(row.mfa_verified_at).getTime() < new Date(row.mfa_updated_at).getTime())
       return null;
+    // A correctly formatted but wrong key must not preserve earlier privileged
+    // sessions. Revalidate the active factor's AES-GCM authentication tag on
+    // each staff request without exposing any recovered secret to the client.
+    try {
+      decryptMfaSecret(row.id, row.mfa_ciphertext, mfaKey());
+    } catch { return null; }
   }
   return { id: row.id, email: row.email, name: row.name, role: row.role, addresses: row.addresses };
 }
