@@ -97,6 +97,24 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
   const audit=(await query("SELECT detail FROM audit WHERE actor=$1 AND action='mfa.recovery_regenerated'",[ownerId])).rows;
   assert.equal(audit.length,1);
   assert(!JSON.stringify(audit).includes(body.recoveryCodes[0]));
+  // The replacement codes must actually restore access after a new password
+  // login, not merely be present as untested HMAC records in the database.
+  const reLogin=await POST(new Request("http://localhost/api/auth/login",{
+    method:"POST",
+    headers:{"Origin":"http://localhost","Content-Type":"application/json"},
+    body:JSON.stringify({email:ownerId+"@example.test",password}),
+  }),{params:Promise.resolve({path:["auth","login"]})});
+  assert.equal(reLogin.status,200);
+  const pendingChallenge=reLogin.headers.get("set-cookie")?.match(/gram_mfa_challenge=([a-f0-9]{64})/)?.[1];
+  assert(pendingChallenge,"Expected a password-authenticated MFA challenge");
+  const reAccess=await POST(new Request("http://localhost/api/auth/mfa/verify",{
+    method:"POST",
+    headers:{"Origin":"http://localhost","Content-Type":"application/json",
+      "Cookie":"gram_mfa_challenge="+pendingChallenge},
+    body:JSON.stringify({code:body.recoveryCodes[0]}),
+  }),{params:Promise.resolve({path:["auth","mfa","verify"]})});
+  assert.equal(reAccess.status,200);
+  assert.equal((await who(issuedToken(reAccess)))?.role,"owner");
   assert.equal((await post({password,code:totpCode(secret)},staffToken)).status,403);
   assert.equal((await post({password,code:totpCode(secret)},rotated)).status,401); // TOTP step cannot replay
   // A concurrent follow-up race cannot resurrect a revoked cookie. Simulate
@@ -106,6 +124,9 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
     post({password,code:totpCode(secret)},rotated),
     post({password,code:totpCode(secret)},rotated),
   ]);
-  // The losing request may fail at the preflight auth check (403) or after\n  // entering the locked transaction (401); neither may issue a new session.\n  assert.equal(outcomes.filter(r=>r.status===200).length,1);\n  assert.equal(outcomes.filter(r=>[401,403].includes(r.status)).length,1);
+  // The losing request may fail at the preflight auth check (403) or after
+  // entering the locked transaction (401); neither may issue a new session.
+  assert.equal(outcomes.filter(r=>r.status===200).length,1);
+  assert.equal(outcomes.filter(r=>[401,403].includes(r.status)).length,1);
   assert.equal((await query("SELECT count(*)::int AS n FROM sessions WHERE user_id=$1",[ownerId])).rows[0].n,1);
 });
