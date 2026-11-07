@@ -46,3 +46,23 @@ certification or a launch approval.
   historical Git secrets, GitHub Advanced Security, dependency scanning/SBOM
   and hosted secret stores are not verified. Alerting and real runtime
   observability still require an approved provider.
+
+## Known October 2026 dependency security floors (offline, narrow)
+
+The current locked dependency versions reviewed on 2026-11-07 are Next
+16.4.3, React/React DOM 19.3.1 and Sharp 0.35.5. GitHub-reviewed advisories
+released October 2026 identify Next 16.4.0 and below and RSC packages
+through 19.3.0 as affected by critical or high-severity RCE/DoS. The
+known patched floors are Next 16.4.1, React RSC 19.3.1 and Sharp 0.35.5.
+References:
+- https://github.com/advisories/GHSA-673q-mjm6-r5xr
+- https://github.com/advisories/GHSA-2464-fhr4-w9xw
+- https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3
+
+The new `scripts/verify-r6-security-versions.ts` checks only these
+specific package-lock floors, rejects prerelease/missing entries and
+checks separately locked RSC transport packages if present. The quality
+workflow runs it fully offline after the tracked secret scan. It does not
+consult a vulnerability database or scan transitive packages beyond these
+identified thresholds. An independently run, owner-approved full package
+audit and repeat review for newly published advisories remain open gates.
