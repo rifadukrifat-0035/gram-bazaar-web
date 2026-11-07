@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { initialize, query, transaction, close } from "../lib/db";
+import { recoveryCodeHashV2 } from "../lib/mfa";
 
 const URL_SOURCE = "postgresql://postgres@localhost/postgres?host=/var/run/postgresql";
 const URL_RESTORE = "postgresql://postgres@localhost/r6_restore?host=/var/run/postgresql";
@@ -14,6 +15,13 @@ if (process.env.R6_PG_DISPOSABLE !== "owned-network-none" ||
 }
 const files = (await readdir("migrations")).filter((x) => x.endsWith(".sql")).sort();
 const expectedCount = files.length;
+// Synthetic fixture only. The new version-prefixed HMAC must survive the
+// real PostgreSQL migration ledger and a complete pg_dump/pg_restore.
+const versionedHash = recoveryCodeHashV2(
+  "r6_legacy_user", "ABCDEFGH-ABCDEFGH-ABCDEFGH-ABCDEFGH",
+  Buffer.alloc(32, 0x3d),
+);
+assert(versionedHash.length > 64);
 async function assertSnapshot() {
   const migrations = await query("SELECT filename,checksum FROM schema_migrations ORDER BY filename");
   assert.equal(migrations.rows.length, expectedCount);
@@ -61,10 +69,19 @@ async function assertSnapshot() {
     ["f".repeat(64)],
   );
   assert.equal(persisted.rows.length,1);
+  const versioned = await query(
+    "SELECT code_hash FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash=$2",
+    ["r6_legacy_user",versionedHash],
+  );
+  assert.equal(versioned.rows.length,1);
 }
 try {
   if (mode === "upgrade") {
     await initialize(); // bootstraps the ledger from pre-ledger legacy R5 schema
+    await query(
+      "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2) ON CONFLICT DO NOTHING",
+      ["r6_legacy_user",versionedHash],
+    );
     await assertSnapshot();
     await initialize(); // no reapplication or data loss
     await Promise.all([initialize(), initialize()]); // independent pg.Pool connections
