@@ -6,7 +6,10 @@ import os from "node:os";
 import path from "node:path";
 import { initialize, query, close } from "../lib/db";
 import { hash, passwordHashAsync } from "../lib/auth";
-import { encryptMfaSecret, generateRecoveryCodes, newTotpSecret, recoveryCodeHash, totpCode } from "../lib/mfa";
+import {
+  encryptMfaSecret, generateRecoveryCodes, newTotpSecret, recoveryCodeHash,
+  recoveryCodeHashV2, mfaKeyRetirementStatus, totpCode
+} from "../lib/mfa";
 import { GET, POST } from "../app/api/[...path]/route";
 
 // Independently owned PGlite fixture: never connects to a persistent database.
@@ -46,7 +49,7 @@ before(async ()=>{
 after(async ()=>{
   await close();
   await rm(directory,{recursive:true,force:true});
-  for(const k of ["DATA_DIR","R6_FORCE_STAFF_MFA","MFA_ENCRYPTION_KEY"]) delete process.env[k];
+  for(const k of ["DATA_DIR","R6_FORCE_STAFF_MFA","MFA_ENCRYPTION_KEY","MFA_PREVIOUS_ENCRYPTION_KEY"]) delete process.env[k];
 });
 function session(token:string){return "gram_session="+token;}
 async function post(body:unknown,token?:string,origin="http://localhost") {
@@ -77,6 +80,44 @@ test("R6B recovery regeneration rejects guests, customers, CSRF and incorrect st
   assert((await who(staffToken))?.role==="owner");
 });
 test("R6B recovery regeneration replaces codes, revokes other sessions and pending challenges atomically",async()=>{
+  // Simulate a staged key rotation using ONLY synthetic isolated fixture keys.
+  // Recovery regeneration must migrate old factor ciphertext and both hash types.
+  const newKey=Buffer.alloc(32,0x6b);
+  process.env.MFA_PREVIOUS_ENCRYPTION_KEY=key.toString("hex");
+  process.env.MFA_ENCRYPTION_KEY=newKey.toString("hex");
+  // Removing the previous key too early must reject old privileged sessions.
+  delete process.env.MFA_PREVIOUS_ENCRYPTION_KEY;
+  assert.equal(await who(staffToken),null);
+  process.env.MFA_PREVIOUS_ENCRYPTION_KEY=key.toString("hex");
+  assert.equal((await who(staffToken))?.role,"owner");
+  // Existing unversioned recovery HMACs remain valid only while the
+  // former encryption key is explicitly configured as a predecessor.
+  const legacyCode=generateRecoveryCodes(1)[0];
+  await query("INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2)",
+    [ownerId,recoveryCodeHash(ownerId,legacyCode,key)]);
+  const login=await POST(new Request("http://localhost/api/auth/login",{
+    method:"POST",
+    headers:{"Origin":"http://localhost","Content-Type":"application/json"},
+    body:JSON.stringify({email:ownerId+"@example.test",password}),
+  }),{params:Promise.resolve({path:["auth","login"]})});
+  assert.equal(login.status,200);
+  const challenge=login.headers.get("set-cookie")?.match(/gram_mfa_challenge=([a-f0-9]{64})/)?.[1];
+  assert(challenge);
+  const recovered=await POST(new Request("http://localhost/api/auth/mfa/verify",{
+    method:"POST",
+    headers:{"Origin":"http://localhost","Content-Type":"application/json","Cookie":"gram_mfa_challenge="+challenge},
+    body:JSON.stringify({code:legacyCode}),
+  }),{params:Promise.resolve({path:["auth","mfa","verify"]})});
+  assert.equal(recovered.status,200);
+  assert.equal((await who(issuedToken(recovered)))?.role,"owner");
+  const before=mfaKeyRetirementStatus(
+    newKey,
+    (await query("SELECT user_id,secret_ciphertext FROM staff_mfa WHERE user_id=$1",[ownerId])).rows,
+    (await query("SELECT code_hash FROM mfa_recovery_codes WHERE user_id=$1",[ownerId])).rows,
+  );
+  assert.equal(before.safe,false);
+  assert.equal(before.factorsNeedingRekey,1);
+  assert.equal(before.codesNeedingReissue,1);
   const res=await post({password,code:totpCode(secret)},staffToken);
   assert.equal(res.status,200);
   const body=await res.json();
@@ -93,12 +134,21 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
   assert.equal((await query("SELECT count(*)::int AS n FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash=$2",
     [ownerId,recoveryCodeHash(ownerId,existingCode,key)])).rows[0].n,0);
   assert.equal((await query("SELECT count(*)::int AS n FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash=$2",
-    [ownerId,recoveryCodeHash(ownerId,body.recoveryCodes[0],key)])).rows[0].n,1);
+    [ownerId,recoveryCodeHashV2(ownerId,body.recoveryCodes[0],newKey)])).rows[0].n,1);
+  const rekeyStatus=mfaKeyRetirementStatus(
+    newKey,
+    (await query("SELECT user_id,secret_ciphertext FROM staff_mfa WHERE user_id=$1",[ownerId])).rows,
+    (await query("SELECT code_hash FROM mfa_recovery_codes WHERE user_id=$1",[ownerId])).rows,
+  );
+  assert.deepEqual(rekeyStatus,{safe:true,factorsNeedingRekey:0,codesNeedingReissue:0});
+  // The old key can now be removed for this fixture without owner lockout.
+  delete process.env.MFA_PREVIOUS_ENCRYPTION_KEY;
+  assert.equal((await who(rotated))?.role,"owner");
   const audit=(await query("SELECT detail FROM audit WHERE actor=$1 AND action='mfa.recovery_regenerated'",[ownerId])).rows;
   assert.equal(audit.length,1);
   assert(!JSON.stringify(audit).includes(body.recoveryCodes[0]));
-  // The replacement codes must actually restore access after a new password
-  // login, not merely be present as untested HMAC records in the database.
+  // Verify the new versioned recovery code can actually complete a second
+  // login even after the previous encryption key has been retired.
   const reLogin=await POST(new Request("http://localhost/api/auth/login",{
     method:"POST",
     headers:{"Origin":"http://localhost","Content-Type":"application/json"},
@@ -106,7 +156,7 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
   }),{params:Promise.resolve({path:["auth","login"]})});
   assert.equal(reLogin.status,200);
   const pendingChallenge=reLogin.headers.get("set-cookie")?.match(/gram_mfa_challenge=([a-f0-9]{64})/)?.[1];
-  assert(pendingChallenge,"Expected a password-authenticated MFA challenge");
+  assert(pendingChallenge,"Expected password-authenticated challenge");
   const reAccess=await POST(new Request("http://localhost/api/auth/mfa/verify",{
     method:"POST",
     headers:{"Origin":"http://localhost","Content-Type":"application/json",

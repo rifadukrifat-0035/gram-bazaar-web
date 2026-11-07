@@ -1,5 +1,5 @@
 import {
-  randomBytes, createCipheriv, createDecipheriv, createHmac,
+  randomBytes, createCipheriv, createDecipheriv, createHmac, createHash,
   timingSafeEqual,
 } from "node:crypto";
 import { isVerifiedIsolatedE2EEnv } from "./config";
@@ -14,6 +14,81 @@ export function mfaKey(env: NodeJS.ProcessEnv = process.env): Buffer {
   if (!hex || !/^[a-f0-9]{64}$/i.test(hex))
     throw new Error("MFA security configuration is unavailable");
   return Buffer.from(hex, "hex");
+}
+
+
+export interface MfaKeyring { active: Buffer; previous: Buffer | null; }
+// One temporary predecessor permits a staged, reversible operator-approved
+// rotation. No implicit fallback is accepted when its value is malformed.
+export function mfaKeyring(env: NodeJS.ProcessEnv = process.env): MfaKeyring {
+  const active = mfaKey(env);
+  if (env.MFA_PREVIOUS_ENCRYPTION_KEY === undefined) return { active, previous:null };
+  const hex = env.MFA_PREVIOUS_ENCRYPTION_KEY;
+  if (!/^[a-f0-9]{64}$/i.test(hex))
+    throw new Error("MFA security configuration is unavailable");
+  const previous = Buffer.from(hex,"hex");
+  if (timingSafeEqual(active,previous))
+    throw new Error("MFA security configuration is unavailable");
+  return { active, previous };
+}
+
+export function decryptMfaSecretWithKeyring(
+  userId:string, encrypted:string, keys:MfaKeyring,
+): { secret:string; previous:boolean } {
+  try {
+    return { secret:decryptMfaSecret(userId,encrypted,keys.active),previous:false };
+  } catch {
+    if (keys.previous) {
+      try {
+        return { secret:decryptMfaSecret(userId,encrypted,keys.previous),previous:true };
+      } catch { /* never disclose key or ciphertext details */ }
+    }
+    throw new Error("MFA factor cannot be decrypted with configured keys");
+  }
+}
+
+// New codes carry a nonsecret key fingerprint so key retirement can be
+// checked without access to the user's one-time plaintext recovery codes.
+// Existing unversioned SHA-256 HMAC rows stay verifiable during transition.
+function mfaKeyTag(key:Buffer):string {
+  if (key.length!==32) throw new Error("Invalid MFA key");
+  return createHash("sha256").update("gram-bazaar-mfa-key-id\u0000").update(key)
+    .digest("hex").slice(0,24);
+}
+export function recoveryCodeHashV2(userId:string,code:string,key:Buffer):string {
+  return "v2:"+mfaKeyTag(key)+":"+recoveryCodeHash(userId,code,key);
+}
+export function recoveryCodeCandidates(userId:string,code:string,keys:MfaKeyring):string[] {
+  const candidates=[
+    recoveryCodeHashV2(userId,code,keys.active),
+    recoveryCodeHash(userId,code,keys.active),
+  ];
+  if(keys.previous) candidates.push(
+    recoveryCodeHashV2(userId,code,keys.previous),
+    recoveryCodeHash(userId,code,keys.previous),
+  );
+  return candidates;
+}
+// A read-only retirement gate. If any factor still needs the old key, or
+// any recovery hash lacks the current key's version tag, it is NOT safe
+// to remove the previous key. No secrets, user names or codes are returned.
+export function mfaKeyRetirementStatus(
+  active:Buffer,
+  factors:{user_id:string;secret_ciphertext:string}[],
+  hashes:{code_hash:string}[],
+) {
+  let factorsNeedingRekey=0, codesNeedingReissue=0;
+  for(const row of factors) {
+    try { decryptMfaSecret(row.user_id,row.secret_ciphertext,active); }
+    catch { factorsNeedingRekey++; }
+  }
+  const prefix="v2:"+mfaKeyTag(active)+":";
+  for(const row of hashes)
+    if(!row.code_hash.startsWith(prefix)) codesNeedingReissue++;
+  return {
+    safe:factorsNeedingRekey===0&&codesNeedingReissue===0,
+    factorsNeedingRekey,codesNeedingReissue,
+  };
 }
 
 function base32(data: Buffer): string {

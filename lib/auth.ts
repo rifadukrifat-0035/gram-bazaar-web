@@ -7,7 +7,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { query } from "./db";
-import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKey, decryptMfaSecret } from "./mfa";
+import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKeyring, decryptMfaSecretWithKeyring } from "./mfa";
 const scryptAsync = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function passwordHash(password: string) {
@@ -55,7 +55,7 @@ export async function userFor(request: Request) {
     // sessions. Revalidate the active factor's AES-GCM authentication tag on
     // each staff request without exposing any recovered secret to the client.
     try {
-      decryptMfaSecret(row.id, row.mfa_ciphertext, mfaKey());
+      decryptMfaSecretWithKeyring(row.id, row.mfa_ciphertext, mfaKeyring());
     } catch { return null; }
   }
   return { id: row.id, email: row.email, name: row.name, role: row.role, addresses: row.addresses };

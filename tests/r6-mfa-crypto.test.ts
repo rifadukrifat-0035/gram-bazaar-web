@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   newTotpSecret, totpCode, verifiedTotpStep, encryptMfaSecret,
   decryptMfaSecret, generateRecoveryCodes, recoveryCodeHash, mfaKey,
-  staffNeedsMfa, provisioningUri
+  staffNeedsMfa, provisioningUri, mfaKeyring, decryptMfaSecretWithKeyring,
+  recoveryCodeCandidates, recoveryCodeHashV2, mfaKeyRetirementStatus
 } from "../lib/mfa";
 
 const KEY = Buffer.alloc(32, 0x37);
@@ -61,4 +62,40 @@ test("R6B enrollment invite rejects non-ASCII and invalid length without throwin
   assert.equal(validMfaEnrollmentInvite("€".repeat(valid.length), env), false);
   assert.equal(validMfaEnrollmentInvite("x".repeat(valid.length), env), false);
   assert.equal(validMfaEnrollmentInvite(valid.slice(1), env), false);
+});
+
+test("R6B staged MFA keys decrypt old factors without accepting malformed predecessor keys", () => {
+  const old=Buffer.alloc(32,0x29), active=Buffer.alloc(32,0x2a);
+  const secret=newTotpSecret();
+  const legacy=encryptMfaSecret("staff-user",secret,old);
+  const ring=mfaKeyring({
+    MFA_ENCRYPTION_KEY:active.toString("hex"),
+    MFA_PREVIOUS_ENCRYPTION_KEY:old.toString("hex"),
+  } as NodeJS.ProcessEnv);
+  assert.deepEqual(decryptMfaSecretWithKeyring("staff-user",legacy,ring),{secret,previous:true});
+  assert.throws(()=>decryptMfaSecret("staff-user",legacy,active));
+  assert.throws(()=>decryptMfaSecretWithKeyring("different-user",legacy,ring));
+  for(const previous of ["", "not-hex", active.toString("hex")]) {
+    assert.throws(()=>mfaKeyring({
+      MFA_ENCRYPTION_KEY:active.toString("hex"), MFA_PREVIOUS_ENCRYPTION_KEY:previous,
+    } as NodeJS.ProcessEnv),/unavailable/);
+  }
+});
+test("R6B key retirement gate refuses unrotated factors and legacy recovery hashes", () => {
+  const old=Buffer.alloc(32,0x2b), active=Buffer.alloc(32,0x2c);
+  const secret=newTotpSecret(), code=generateRecoveryCodes(1)[0];
+  const oldFactor={user_id:"staff",secret_ciphertext:encryptMfaSecret("staff",secret,old)};
+  const newFactor={user_id:"staff",secret_ciphertext:encryptMfaSecret("staff",secret,active)};
+  const oldHash={code_hash:recoveryCodeHash("staff",code,old)};
+  const freshHash={code_hash:recoveryCodeHashV2("staff",code,active)};
+  assert.deepEqual(mfaKeyRetirementStatus(active,[oldFactor],[oldHash]),{
+    safe:false,factorsNeedingRekey:1,codesNeedingReissue:1,
+  });
+  assert.deepEqual(mfaKeyRetirementStatus(active,[newFactor],[freshHash]),{
+    safe:true,factorsNeedingRekey:0,codesNeedingReissue:0,
+  });
+  const ring={active,previous:old};
+  assert(recoveryCodeCandidates("staff",code,ring).includes(oldHash.code_hash));
+  assert(recoveryCodeCandidates("staff",code,ring).includes(freshHash.code_hash));
+  assert(!recoveryCodeCandidates("other-user",code,ring).includes(oldHash.code_hash));
 });

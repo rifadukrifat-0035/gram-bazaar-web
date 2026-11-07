@@ -51,9 +51,9 @@ import {
 } from "@/lib/auth";
 import { createOrder, updateOrder, audit } from "@/lib/orders";
 import {
-  PRIVILEGED_ROLES, staffNeedsMfa, mfaKey, newTotpSecret,
-  encryptMfaSecret, decryptMfaSecret, verifiedTotpStep,
-  provisioningUri, generateRecoveryCodes, recoveryCodeHash,
+  PRIVILEGED_ROLES, staffNeedsMfa, mfaKeyring, newTotpSecret,
+  encryptMfaSecret, decryptMfaSecretWithKeyring, verifiedTotpStep,
+  provisioningUri, generateRecoveryCodes, recoveryCodeHashV2, recoveryCodeCandidates,
   validMfaEnrollmentInvite,
 } from "@/lib/mfa";
 import { phone, productSchema } from "@/lib/domain";
@@ -195,7 +195,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       if (PRIVILEGED_ROLES.has(u.role) && staffNeedsMfa()) {
         // No password-only privileged session, even if MFA is not yet enrolled.
         // Missing key fails closed without impacting guest/customer checkout.
-        mfaKey();
+        mfaKeyring();
         const active = (await query(
           "SELECT enabled FROM staff_mfa WHERE user_id=$1", [u.id]
         )).rows[0]?.enabled === true;
@@ -234,7 +234,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     if (!challenge) throw challengeFailure();
     await rateLimit("mfa-setup:" + hash(challenge), 5, 300);
     if (!validMfaEnrollmentInvite(input.enrollmentCode)) throw challengeFailure();
-    const key = mfaKey();
+    const keyring = mfaKeyring();
+    const key = keyring.active;
     const secret = newTotpSecret();
     const data = await transaction(async tx => {
       const pending = (await tx.query(
@@ -262,7 +263,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     if (!challenge) throw challengeFailure();
     await rateLimit("mfa-global", 500, 60);
     await rateLimit("mfa-challenge:" + hash(challenge), 8, 300);
-    const key = mfaKey();
+    const keyring = mfaKeyring();
+    const key = keyring.active;
     const activate = route === "auth/mfa/activate";
     const token = randomBytes(32).toString("hex");
     const result = await transaction(async tx => {
@@ -281,16 +283,17 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         if (!activate && /^[A-Z2-7-]{32,40}$/i.test(value.code)) {
           const normalized = value.code.replace(/-/g, "").toUpperCase();
           if (/^[A-Z2-7]{32}$/.test(normalized)) {
-            const digest = recoveryCodeHash(c.user_id, normalized, key);
+            const candidates = recoveryCodeCandidates(c.user_id, normalized, keyring);
+            const placeholders = candidates.map((_,i)=>"$"+(i+2)).join(",");
             const deleted = await tx.query(
-              "DELETE FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash=$2 RETURNING code_hash",
-              [c.user_id,digest],
+              `DELETE FROM mfa_recovery_codes WHERE user_id=$1 AND code_hash IN (${placeholders}) RETURNING code_hash`,
+              [c.user_id,...candidates],
             );
-            accepted = deleted.rows.length === 1;
+            accepted = deleted.rows.length > 0;
             usedRecovery = accepted;
           }
         } else if (/^[0-9]{6}$/.test(value.code)) {
-          const secret = decryptMfaSecret(c.user_id, factor.secret_ciphertext, key);
+          const secret = decryptMfaSecretWithKeyring(c.user_id, factor.secret_ciphertext, keyring).secret;
           step = verifiedTotpStep(secret, value.code, Number(factor.last_step));
           accepted = step !== null;
         }
@@ -317,7 +320,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         recoveryCodes = generateRecoveryCodes();
         for (const code of recoveryCodes) await tx.query(
           "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2)",
-          [c.user_id, recoveryCodeHash(c.user_id, code, key)],
+          [c.user_id, recoveryCodeHashV2(c.user_id, code, key)],
         );
       }
       await tx.query("DELETE FROM mfa_challenges WHERE user_id=$1", [c.user_id]);
@@ -353,7 +356,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       ?.match(/(?:^|; )gram_session=([^;]+)/)?.[1];
     if (!rawSession) throw challengeFailure();
     await rateLimit("mfa-recovery-rotate:" + user.id, 5, 900);
-    const key = mfaKey();
+    const keyring = mfaKeyring();
+    const key = keyring.active;
     const nextToken = randomBytes(32).toString("hex");
     const changed = await transaction(async tx => {
       // Lock the presenting session before reviewing the factor. Parallel
@@ -373,15 +377,20 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       )).rows[0];
       if (!factor?.enabled || !(await passwordMatchesAsync(input.password, account.password)))
         return null;
-      const secret = decryptMfaSecret(user.id, factor.secret_ciphertext, key);
+      const secret = decryptMfaSecretWithKeyring(user.id, factor.secret_ciphertext, keyring).secret;
       const step = verifiedTotpStep(secret, input.code, Number(factor.last_step));
       if (step === null) return null;
       const codes = generateRecoveryCodes();
-      await tx.query("UPDATE staff_mfa SET last_step=$2 WHERE user_id=$1", [user.id, step]);
+      // If the old key was needed, re-encrypt in the SAME transaction that
+      // replaces old recovery hashes and revokes every historical session.
+      await tx.query(
+        "UPDATE staff_mfa SET last_step=$2,secret_ciphertext=$3,updated_at=now() WHERE user_id=$1",
+        [user.id,step,encryptMfaSecret(user.id,secret,key)],
+      );
       await tx.query("DELETE FROM mfa_recovery_codes WHERE user_id=$1", [user.id]);
       for (const code of codes) await tx.query(
         "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2)",
-        [user.id, recoveryCodeHash(user.id, code, key)],
+        [user.id, recoveryCodeHashV2(user.id, code, key)],
       );
       // Revoke every other device and outstanding password-only challenge.
       await tx.query("DELETE FROM sessions WHERE user_id=$1", [user.id]);
