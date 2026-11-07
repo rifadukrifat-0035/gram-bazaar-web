@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {detectSecretCategories,isTrackedSecretEnvFile} from "../scripts/scan-committed-secrets";
+import {detectSecretCategories,isTrackedSecretEnvFile,isTrackedPrivateCredentialFile} from "../scripts/scan-committed-secrets";
 test("R6G scanner rejects tracked credential env files, not example templates",()=>{
+  assert.equal(isTrackedPrivateCredentialFile("owner-access.json"),true);
+  assert.equal(isTrackedPrivateCredentialFile("private/owner-access.json"),true);
   for(const p of [".env",".env.local","config/.env.production.local"])
     assert.equal(isTrackedSecretEnvFile(p),true,p);
   for(const p of [".env.example","config/.env.local.sample","README.md"])

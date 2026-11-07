@@ -17,9 +17,27 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const locale = (await headers()).get("x-gram-locale") === "en" ? "en" : "bn";
+  const ownerPreview =
+    process.env.OWNER_PREVIEW === "true" &&
+    process.env.NODE_ENV === "development";
   return (
     <html lang={locale}>
-      <body>{children}</body>
+      <body>
+        {ownerPreview && (
+          <aside
+            className="owner-preview-note"
+            aria-label="Private demonstration / ব্যক্তিগত ডেমো"
+          >
+            <span lang="en">
+              Private demo · synthetic data · no real orders or payments
+            </span>
+            <span lang="bn">
+              ব্যক্তিগত ডেমো · নমুনা তথ্য · বাস্তব অর্ডার বা পেমেন্ট নয়
+            </span>
+          </aside>
+        )}
+        {children}
+      </body>
     </html>
   );
 }

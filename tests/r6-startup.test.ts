@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateStartupConfig } from "../lib/startup-config";
+import nextConfig from "../next.config";
+import { PHASE_PRODUCTION_SERVER } from "next/constants";
 
 // Synthetic, never contacted. These are not deployment credentials.
 const valid = () => ({
@@ -14,7 +16,10 @@ const valid = () => ({
 });
 test("R6G startup accepts complete server configuration without connecting or requiring an enrollment bypass", () => {
   assert.doesNotThrow(() => validateStartupConfig(valid()));
-  assert.doesNotThrow(() => validateStartupConfig({ NODE_ENV: "development" }));
+  assert.throws(
+    () => validateStartupConfig({ NODE_ENV: "development" }),
+    /Production startup configuration/,
+  );
 });
 test("R6G startup refuses placeholders, TLS/role downgrade, public secrets, setup overrides and weak keys without echo", () => {
   const cases = [
@@ -43,6 +48,7 @@ test("R6G startup refuses placeholders, TLS/role downgrade, public secrets, setu
     { ADMIN_PASSWORD: "PRIVATE-CANARY" },
     { DATA_DIR: "/tmp/not-a-production-database" },
     { E2E_ISOLATED: "true" },
+    { OWNER_PREVIEW: "true" },
     { MFA_ENCRYPTION_KEY: "11".repeat(32) },
     { MFA_ENCRYPTION_KEY: "" },
     { MFA_PREVIOUS_ENCRYPTION_KEY: valid().MFA_ENCRYPTION_KEY },
@@ -56,4 +62,20 @@ test("R6G startup refuses placeholders, TLS/role downgrade, public secrets, setu
         e.message ===
           "Production startup configuration is incomplete or unsafe",
     );
+});
+test("R6A production server phase refuses development, test or unknown NODE_ENV instead of skipping guards", () => {
+  const previous = process.env.NODE_ENV;
+  try {
+    for (const mode of ["development", "test", "staging", undefined]) {
+      if (mode === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+      else Reflect.set(process.env, "NODE_ENV", mode);
+      assert.throws(
+        () => nextConfig(PHASE_PRODUCTION_SERVER),
+        /Production startup configuration/,
+      );
+    }
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
+    else Reflect.set(process.env, "NODE_ENV", previous);
+  }
 });

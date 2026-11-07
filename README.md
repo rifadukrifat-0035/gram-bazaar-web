@@ -43,7 +43,7 @@ No password is included in the archive or seeded by default. Password input is h
 | `npm start`         | Run built server with validated HTTPS/PostgreSQL configuration                 |
 | `npm run test:e2e`  | Build-backed Playwright scenarios against a newly seeded, disposable local PGlite instance on `127.0.0.1:4173` |
 
-`ALLOW_LOCAL_DB=true` is prohibited in production mode. Use `npm run dev` for local development or the marker-owned `npm run test:e2e` harness for isolated production-build browser testing. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
+`ALLOW_LOCAL_DB=true` is prohibited in production mode. Use `npm run dev` for ordinary local development or the marker-owned `npm run test:e2e` harness for production-build browser tests. `npm run preview:owner` creates a fresh disposable, loopback-only development preview with synthetic accounts and private per-run access credentials. It refuses production mode, external databases, inherited app secrets, private env files and public host bindings; stopping removes its owned demo database. Managed `--strictPort` flags use this same safe launcher. See `docs/R6_OWNER_PREVIEW_GUIDE.md` for owner review and protected hosting boundaries.
 
 ### Safe browser tests
 

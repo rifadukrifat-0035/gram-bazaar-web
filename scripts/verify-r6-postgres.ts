@@ -117,6 +117,16 @@ try {
     await query("INSERT INTO schema_migrations(filename,checksum) VALUES('999_future.sql','synthetic')");
     try { await assert.rejects(initialize(),/unknown or newer/); }
     finally { await query("DELETE FROM schema_migrations WHERE filename='999_future.sql'"); }
+    const gapFile=(await readMigrationFiles())[1].filename;
+    const gapRow=(await query("DELETE FROM schema_migrations WHERE filename=$1 RETURNING filename,checksum,applied_at",[gapFile])).rows[0];
+    assert(gapRow);
+    try {
+      await assert.rejects(initialize(),/contiguous prefix/);
+      const deniedGap=invoke(["--status"]);
+      assert.equal(deniedGap.status,1);assert.match(deniedGap.stderr,/contiguous prefix/);
+    } finally {
+      await query("INSERT INTO schema_migrations(filename,checksum,applied_at) VALUES($1,$2,$3)",[gapRow.filename,gapRow.checksum,gapRow.applied_at]);
+    }
     // A single-use recovery code is protected against concurrent consumption
     // across independent real PostgreSQL pool connections.
     await query(

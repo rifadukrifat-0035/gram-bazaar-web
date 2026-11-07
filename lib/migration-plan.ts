@@ -89,6 +89,14 @@ export async function migrationStatus(db: DB, files: MigrationFile[]) {
       );
   }
   const applied = new Set(history.map((row) => row.filename));
+  let gap = false;
+  for (const file of files) {
+    if (!applied.has(file.filename)) gap = true;
+    else if (gap)
+      throw new MigrationSafetyError(
+        "Migration journal must be a contiguous prefix of the reviewed sources",
+      );
+  }
   return {
     legacyDatabase: !!present?.users && !present?.ledger,
     applied: history.length,

@@ -1775,3 +1775,5 @@ footer {
 .sidebar-bottom summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
 .sidebar-bottom li small { color: #d0ddcd; }
 .metric > span { color: var(--color-ink-muted); }
+.owner-preview-note { padding: 10px 20px; background: #fff4d2; color: #263d2b; text-align: center; font-size: 14px; }
+.owner-preview-note span { display: block; }

@@ -43,3 +43,10 @@ export function publicOrderHistory(value: unknown) {
     ? value.map((item) => strings(item, ["status", "at"]))
     : [];
 }
+export function publicAddresses(value: unknown): string[] {
+  // Saved addresses use the legacy string-array contract. Project strings
+  // without erasing unknown imported objects from their original storage.
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}

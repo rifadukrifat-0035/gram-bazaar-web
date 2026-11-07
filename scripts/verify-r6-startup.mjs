@@ -6,6 +6,10 @@ import { randomBytes } from "node:crypto";
 for (const fixture of [
   { SITE_URL: "https://ci-preview.example.invalid" },
   { SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org" },
+  {
+    NODE_ENV: "development",
+    SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org",
+  },
 ]) {
   const child = spawn(
     process.execPath,
@@ -82,7 +86,7 @@ for (const fixture of [
   }
 }
 console.log(
-  "PASS built Next server refuses placeholder origin and missing MFA key without connecting or leaking secrets",
+  "PASS built Next server refuses placeholder origin, missing MFA key and production NODE_ENV mismatch without connecting or leaking secrets",
 );
 
 // Positive control: valid server-only shape may serve liveness without a DB

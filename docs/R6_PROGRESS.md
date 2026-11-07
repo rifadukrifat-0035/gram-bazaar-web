@@ -1,3 +1,37 @@
+## Finalization mission — Rotation 1, 2026-11-07 (Asia/Dhaka)
+
+Fetched remote reconciliation HEAD remains `47ec023c8df287f24fde3d4ae803574ef36b281c`;
+main/PR #12 Git refs and original local R6 branch are preserved. No local branch
+repair or re-reconciliation. New task's authoritative reports are
+`R6_FINAL_SIGNOFF_REPORT.md`, `R6_REQUIREMENT_MATRIX.md`,
+`R6_OWNER_PREVIEW_GUIDE.md` and `R6_REMAINING_OWNER_ACTIONS.md`.
+
+Reproduced then fixed production-server phase accepting non-production NODE_ENV,
+imported address-object disclosure across me/account/export and non-prefix
+checksummed migration journals. Replaced the broken production-override preview
+launcher with a development-only loopback preview, private random synthetic
+accounts, separate owned source snapshot/database, public-bind/private-env/
+credential refusal and explicit production refusal. Next's generated source
+rewrite was observed and reverted; snapshot launch now preserves the worktree.
+Private demo access filenames are ignored and covered by the offline scanner.
+
+Actual Rotation 1: 11 focused tests PASS; 181 full Unit/API PASS before one extra
+arbitrary-directory refusal test; all four owner-preview guard tests then PASS.
+TypeScript/lint/build PASS. Native PostgreSQL CLI/journal/checksum/rollback,
+concurrency and encrypted dump/restore PASS, including added native gap refusal.
+Built startup negative/positive controls PASS. Local Chromium rendered Bengali
+home and authenticated the generated demo owner; access file mode 0600 verified.
+Rotation 2 full acceptance, lifecycle and third final review remain pending.
+Current dependency review still eight moderate dev findings; upstream peers do
+not support a safe blind ESLint 10 upgrade. No unsafe dependency fix applied.
+
+Fresh exact-head CI and live PR Draft boolean remain UNVERIFIED: current runtime
+policy revision 1 excludes api.github.com. Saved narrow draft still includes
+only that additional host; not applied. No desktop-control/viewer-opening tool
+or approved protected hosting credentials are available. Local preview is not
+an external URL. Continue independent source/tests/screenshots without bypassing
+restrictions; production/recovery/provider/main operations remain blocked.
+
 ## Latest integrated local checkpoint — 2026-11-07
 
 Current tested acceptance source: `b38fc6c6109b2953afdb6a57b4c91da67980ef9f`

@@ -7,6 +7,7 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import { query } from "./db";
+import { publicAddresses } from "./public-order";
 import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKeyring, decryptMfaSecretWithKeyring } from "./mfa";
 const scryptAsync = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -58,7 +59,7 @@ export async function userFor(request: Request) {
       decryptMfaSecretWithKeyring(row.id, row.mfa_ciphertext, mfaKeyring());
     } catch { return null; }
   }
-  return { id: row.id, email: row.email, name: row.name, role: row.role, addresses: row.addresses };
+  return { id: row.id, email: row.email, name: row.name, role: row.role, addresses: publicAddresses(row.addresses) };
 }
 export async function requireRole(request: Request, roles: string[]) {
   const u = await userFor(request);

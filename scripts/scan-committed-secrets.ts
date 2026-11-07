@@ -21,6 +21,9 @@ export function isTrackedSecretEnvFile(file:string):boolean {
   return /^\.env(?:\.[\w-]+)*$/.test(name) &&
     !/\.(example|sample|template|dist)$/.test(name);
 }
+export function isTrackedPrivateCredentialFile(file:string):boolean {
+  return isTrackedSecretEnvFile(file) || path.posix.basename(file.replaceAll("\\","/"))==="owner-access.json";
+}
 export function detectSecretCategories(contents:string):string[] {
   return signatures.filter(x=>x.rx.test(contents)).map(x=>x.label);
 }
@@ -30,8 +33,8 @@ export function scanCommittedFiles(root:string):{file:string;kind:string}[] {
   }).split("\u0000").filter(Boolean);
   const findings:{file:string;kind:string}[]=[];
   for(const relative of tracked) {
-    if(isTrackedSecretEnvFile(relative))
-      findings.push({file:relative,kind:"tracked private env file"});
+    if(isTrackedPrivateCredentialFile(relative))
+      findings.push({file:relative,kind:"tracked private credential file"});
     const ext=path.extname(relative).toLowerCase();
     if(!textExtensions.has(ext) && !path.basename(relative).startsWith(".env")) continue;
     let raw:Buffer;

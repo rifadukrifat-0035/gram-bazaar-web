@@ -26,8 +26,11 @@ function realOrigin(value: string) {
 // This validates shape/boundaries only; it does not connect or prove custody,
 // grant safety, domain ownership or entropy of an operator-provided secret.
 export function validateStartupConfig(env: EnvLike = process.env) {
-  if (env.NODE_ENV !== "production") return;
+  // This entry point is called only for Next's production-server phase.
+  // A mistyped or development NODE_ENV must not skip production validation.
+  if (env.NODE_ENV !== "production") fail();
   try {
+    if (env.OWNER_PREVIEW === "true") fail();
     validateProductionConfig(env);
     if (isVerifiedIsolatedE2EEnv(env)) return;
     if (
