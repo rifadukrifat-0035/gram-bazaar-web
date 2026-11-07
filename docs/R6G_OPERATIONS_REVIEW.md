@@ -4,8 +4,10 @@
 
 - `GET /api/health` is a no-store application liveness probe returning
   `{"status":"ok"}` without querying the database.
-- `GET /api/ready` performs `SELECT 1` through the established DB service
-  and returns only a boolean. Database failures are suppressed into HTTP 503
+- `GET /api/ready` checks the checked-in migration manifest, complete matching
+  journal, critical runtime columns/SELECT permissions, valid shipping settings
+  and content-object presence through the established DB service. It never
+  initializes or repairs data and returns only a boolean. Failures become HTTP 503
   `{"ready":false}`. Neither probe returns connection details, PII or SQL.
 - Both routes pass through the same runtime configuration validation as other
   API routes: they do not weaken production HTTPS/DB guardrails.
@@ -78,3 +80,36 @@ minimatch 11 override is outside the upstream range. Neither was applied without
 maintainer compatibility evidence. Track upstream remediation; do not label the
 full audit clean or weaken existing gates. Reviewed Deque axe tooling is pinned
 as a development dependency; no runtime provider or paid service was added.
+
+## Continuation: startup and privacy-safe diagnostics
+
+Next's supported production-server config phase now validates the existing
+runtime configuration plus a non-placeholder HTTPS origin, explicit non-default
+database identity/password and `sslmode=verify-full`, distinct valid MFA keyring
+and optional bounded enrollment invite. It refuses setup/local-data overrides,
+public secret-like bindings, TLS verification disablement and DSN parameters
+that could override the checked identity, host or bounded pool settings. CA/key
+file references remain operator-controlled server settings. Shape checks do not
+prove entropy, domain ownership, custody or actual database grants. The dedicated
+marker-owned disposable E2E environment is retained; a flag alone cannot opt out.
+Builds stay offline and do not require actual runtime secrets.
+
+An attempted instrumentation-hook check was rejected during actual testing:
+this Next version caught its thrown error and kept the server process alive.
+No hook is shipped. The production-server config phase exits 1, and the CI
+refusal probe verifies no successful HTTP liveness response and no canary leak.
+Next prints an optimistic Ready banner before loading configuration; operators
+must use HTTP readiness, not that banner. Existing CSP/header assertions remain.
+
+API responses receive a new server UUID request ID, ignoring caller-provided IDs.
+Optional `APP_LOG_EVENTS=true` emits only event type, generated ID, coarse static
+route group, status and bounded duration. Logs omit URL/query, record/user IDs,
+headers/cookies, IP, body, SQL and exception text. It is off by default, adds no
+remote SDK, and does not replace a host's separate access-log/privacy review.
+Do not enable collection until retention, custody and alert routing are approved.
+
+Readiness is schema/configuration compatibility, not complete role/RLS,
+row-level business readiness, capacity or provider health certification. Content
+publication correctness still needs merchant review. Production-only npm audit
+after the new dev tooling reports zero vulnerabilities; the full audit retains
+the eight documented moderate development-tool findings.

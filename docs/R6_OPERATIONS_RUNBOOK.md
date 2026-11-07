@@ -22,6 +22,18 @@ been deployed by this task. The persistent Supabase database was not touched.
 
 - Configure a verified HTTPS `SITE_URL` and validated PostgreSQL `DATABASE_URL`;
   never set `ALLOW_LOCAL_DB=true` in deployed production.
+- Production start refuses placeholder domains, default privileged DB users,
+  missing/weak MFA key shapes, setup/local-data variables and TLS downgrade.
+  Use a reviewed application role and `sslmode=verify-full` with approved CA
+  trust. DSN query options are limited to SSL certificate/mode, connect timeout
+  and application name; identity/host/pool-timeout overrides are refused.
+- Keep setup credentials and all secret-like `NEXT_PUBLIC_*` bindings absent
+  from the runtime. Startup checks do not replace reviewing the build inputs
+  before Next embeds public variables. No real key provisioning is authorized.
+- Readiness requires the complete matching migration journal, critical columns
+  and shipping/content settings. A live empty database is not ready. Neither
+  probe creates schema or seeds. Do not use Next's early Ready console banner
+  as a health check. Configure actual host probes only after approval.
 - Use secure secret storage, not committed `.env` files.
 - Confirm all published claims, pricing, stock, delivery rates, contacts and policies.
 - Explicitly approve hostname/subdomains before expanding HSTS scope.

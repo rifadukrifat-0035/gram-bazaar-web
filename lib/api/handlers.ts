@@ -1,5 +1,6 @@
 import { publicOrderItems, publicCustomer, publicOrderHistory } from "@/lib/public-order";
 import { retentionPreview } from "@/lib/retention-preview";
+import { serviceReady } from "@/lib/readiness";
 import { inspectMfaRetirement } from "@/lib/mfa-retirement";
 import {
   orderPage,
@@ -113,8 +114,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   if (route === "health" && !mut) return json({status:"ok"});
   if (route === "ready" && !mut) {
     try {
-      const r = await query("SELECT 1 AS healthy");
-      const ready = r.rows[0]?.healthy === 1;
+      const ready = await serviceReady();
       return json({ready},ready ? 200 : 503);
     } catch {
       return json({ready:false},503);

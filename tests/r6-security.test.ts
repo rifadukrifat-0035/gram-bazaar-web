@@ -21,7 +21,9 @@ import {
   ForbiddenError,
 } from "../lib/api/request";
 import { z } from "../lib/zod-config";
-import nextConfig from "../next.config";
+import nextConfigFactory from "../next.config";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
+const nextConfig = nextConfigFactory(PHASE_PRODUCTION_BUILD);
 
 // --- Requirement 1 & 2: Production Configuration & Environment Isolation ---
 

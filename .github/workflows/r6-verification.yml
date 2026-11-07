@@ -63,6 +63,10 @@ jobs:
           SITE_URL: https://ci-preview.example.invalid
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
         run: npm run build
+      - name: Verify built production startup refusal
+        # Production-server config must refuse unsafe real-production bindings.
+        # The existing owned, disposable E2E marker remains the only exception.
+        run: node scripts/verify-r6-startup.mjs
       - name: Verify isolated HTTP login before browser tests
         run: |
           set -euo pipefail

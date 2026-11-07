@@ -1,0 +1,59 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { validateStartupConfig } from "../lib/startup-config";
+
+// Synthetic, never contacted. These are not deployment credentials.
+const valid = () => ({
+  NODE_ENV: "production",
+  SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org",
+  DATABASE_URL:
+    "postgresql://commerce_app:synthetic-q7R9v2N8x6L4@db.synthetic-domain.org/store?sslmode=verify-full",
+  MFA_ENCRYPTION_KEY: Array.from({ length: 32 }, (_, i) =>
+    i.toString(16).padStart(2, "0"),
+  ).join(""),
+});
+test("R6G startup accepts complete server configuration without connecting or requiring an enrollment bypass", () => {
+  assert.doesNotThrow(() => validateStartupConfig(valid()));
+  assert.doesNotThrow(() => validateStartupConfig({ NODE_ENV: "development" }));
+});
+test("R6G startup refuses placeholders, TLS/role downgrade, public secrets, setup overrides and weak keys without echo", () => {
+  const cases = [
+    { SITE_URL: "https://ci-preview.example.invalid" },
+    { ALLOWED_ORIGINS: "https://example.com" },
+    { DATABASE_URL: valid().DATABASE_URL.replace("verify-full", "require") },
+    { DATABASE_URL: valid().DATABASE_URL + "&sslmode=disable" },
+    { DATABASE_URL: valid().DATABASE_URL + "&uselibpqcompat=true" },
+    { DATABASE_URL: valid().DATABASE_URL + "&user=postgres" },
+    { DATABASE_URL: valid().DATABASE_URL + "&host=attacker.invalid" },
+    { DATABASE_URL: valid().DATABASE_URL + "&query_timeout=0" },
+    { NODE_TLS_REJECT_UNAUTHORIZED: "0" },
+    {
+      DATABASE_URL: valid().DATABASE_URL.replace(
+        "commerce_app",
+        "postgres.project",
+      ),
+    },
+    {
+      DATABASE_URL: valid().DATABASE_URL.replace(
+        "synthetic-q7R9v2N8x6L4",
+        "password-PRIVATE-CANARY",
+      ),
+    },
+    { NEXT_PUBLIC_MFA_KEY: "PRIVATE-CANARY" },
+    { ADMIN_PASSWORD: "PRIVATE-CANARY" },
+    { DATA_DIR: "/tmp/not-a-production-database" },
+    { E2E_ISOLATED: "true" },
+    { MFA_ENCRYPTION_KEY: "11".repeat(32) },
+    { MFA_ENCRYPTION_KEY: "" },
+    { MFA_PREVIOUS_ENCRYPTION_KEY: valid().MFA_ENCRYPTION_KEY },
+    { MFA_ENROLLMENT_CODE: "short-PRIVATE-CANARY" },
+  ];
+  for (const value of cases)
+    assert.throws(
+      () => validateStartupConfig({ ...valid(), ...value }),
+      (e) =>
+        e instanceof Error &&
+        e.message ===
+          "Production startup configuration is incomplete or unsafe",
+    );
+});

@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 import { contentSecurityPolicy, isHstsEnabled } from "./lib/security-policy";
+import { PHASE_PRODUCTION_SERVER } from "next/constants";
+import { validateStartupConfig } from "./lib/startup-config";
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -40,4 +42,7 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+export default function nextConfig(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_SERVER) validateStartupConfig();
+  return config;
+}
