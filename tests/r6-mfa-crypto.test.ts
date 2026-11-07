@@ -69,16 +69,18 @@ test("R6B staged MFA keys decrypt old factors without accepting malformed predec
   const secret=newTotpSecret();
   const legacy=encryptMfaSecret("staff-user",secret,old);
   const ring=mfaKeyring({
+    ...process.env,
     MFA_ENCRYPTION_KEY:active.toString("hex"),
     MFA_PREVIOUS_ENCRYPTION_KEY:old.toString("hex"),
-  } as NodeJS.ProcessEnv);
+  });
   assert.deepEqual(decryptMfaSecretWithKeyring("staff-user",legacy,ring),{secret,previous:true});
   assert.throws(()=>decryptMfaSecret("staff-user",legacy,active));
   assert.throws(()=>decryptMfaSecretWithKeyring("different-user",legacy,ring));
   for(const previous of ["", "not-hex", active.toString("hex")]) {
     assert.throws(()=>mfaKeyring({
+      ...process.env,
       MFA_ENCRYPTION_KEY:active.toString("hex"), MFA_PREVIOUS_ENCRYPTION_KEY:previous,
-    } as NodeJS.ProcessEnv),/unavailable/);
+    }),/unavailable/);
   }
 });
 test("R6B key retirement gate refuses unrotated factors and legacy recovery hashes", () => {
