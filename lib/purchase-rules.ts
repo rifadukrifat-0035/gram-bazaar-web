@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 export const purchaseRulesSchema = z
   .object({
     min_quantity: z.number().int().min(1).max(50),

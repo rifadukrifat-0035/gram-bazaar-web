@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 const district = z.string().trim().min(2).max(80);
 export const rateSchema = z.object({
   enabled: z.boolean(),

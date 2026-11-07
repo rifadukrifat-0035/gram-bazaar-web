@@ -16,7 +16,7 @@ Open the URL printed by Next.js, normally `http://localhost:3000/bn`. English: `
 
 **Stop the app before running setup against local PGlite.** PGlite is a single-process development database stored in `.data/`. Do not start two application processes against that directory. Use PostgreSQL for production and multi-process deployments.
 
-## Create the owner securely
+## Create a local demonstration owner securely
 
 In a Bash terminal, from the project directory:
 
@@ -28,22 +28,22 @@ npm run setup
 unset ADMIN_EMAIL ADMIN_PASSWORD
 ```
 
-No password is included in the archive or seeded by default. Password input is hidden and not put in command history. Run this while the local app is stopped. Re-running with the same email explicitly updates that account's password and owner role. Production onboarding should use a maintained identity provider and MFA before launch.
+No password is included in the archive or seeded by default. Password input is hidden and not put in command history. Run this while the local app is stopped. Re-running with the same email explicitly updates that account's password and owner role. This command is local-only. PostgreSQL/production setup is refused before schema initialization, demo seeding or owner mutation. Real owner onboarding remains an approved maintenance/MFA rollout gate.
 
 ## Commands
 
 | Command             | Purpose                                                                             |
 | ------------------- | ----------------------------------------------------------------------------------- |
-| `npm run setup`     | Apply idempotent initial migration, seed demo catalogue, optionally configure owner |
+| `npm run setup`     | Local PGlite only: apply checksum migrations, seed demo catalogue, optionally configure demo owner |
 | `npm run dev`       | Start normal Next.js local development server                                       |
 | `npm test`          | Run isolated database and domain/API tests                                          |
 | `npm run typecheck` | Check TypeScript                                                                    |
 | `npm run lint`      | Run Next.js ESLint rules                                                            |
 | `npm run build`     | Build the application                                                               |
-| `npm start`         | Run built server; requires PostgreSQL or explicit local DB override                 |
+| `npm start`         | Run built server with validated HTTPS/PostgreSQL configuration                 |
 | `npm run test:e2e`  | Build-backed Playwright scenarios against a newly seeded, disposable local PGlite instance on `127.0.0.1:4173` |
 
-For local production-build testing only, set `ALLOW_LOCAL_DB=true` in the process environment before `npm start`. Never use that override for a multi-instance production deployment. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
+`ALLOW_LOCAL_DB=true` is prohibited in production mode. Use `npm run dev` for local development or the marker-owned `npm run test:e2e` harness for isolated production-build browser testing. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
 
 ### Safe browser tests
 
@@ -83,17 +83,13 @@ This repository preserves two independently installable source trees:
 
 The hosted preview uses a different database and authentication adapter, including an owner-only ChatGPT dashboard entry. Its hosting project configuration is included, but secrets are not. GitHub commits do not automatically deploy either application. See `docs/HANDOFF.md` for the precise checkpoint and exclusions.
 
-## Local PostgreSQL option
+## PostgreSQL and Supabase safety
 
-Use an existing PostgreSQL database, or the supplied Compose file after securely setting `POSTGRES_PASSWORD`. For Supabase Session Pooler, place the URL in the Git-ignored `.env.local` file, using `sslmode=require`, for example:
+`npm run setup` loads `.env.local` but **refuses every PostgreSQL URL and production mode** before connecting. It is a local demo/E2E seed command, not a migration or first-owner workflow. Never use it against an existing store.
 
-```sh
-DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
-```
+The R6 checksum/advisory-lock migration engine and real PostgreSQL dump/restore rehearsal are documented in [R6C migration safety](docs/R6C_MIGRATION_SAFETY.md). Only disposable, network-disabled fixture databases were tested. A separately reviewed migration-only maintenance procedure, verified backup, real-role/RLS checks and explicit owner approval remain required before any persistent-database operation. See the [Supabase recovery checklist](docs/R6C_SUPABASE_RECOVERY_CHECKLIST.md).
 
-With the placeholder URL already present in `.env.local`, run `npm run configure:supabase` to enter the password without putting it in shell history. The helper URL-encodes special characters and never prints the password.
-
-`npm run setup` loads `.env.local` automatically, applies all idempotent migrations, and seeds the marked demonstration catalogue. Migration `003_security.sql` enables deny-by-default RLS and removes `anon`/`authenticated` access; the Next.js backend continues using its direct database connection. Disable Supabase Data API in the project dashboard when the database is provisioned. The same variable is loaded automatically by Next.js when running the app. Never commit `.env.local` or put its password in shell history. The Compose port is bound only to localhost.
+Use secret storage, a dedicated restricted runtime role, approved pool sizing and certificate-verified TLS for a future authorized deployment. Do not put database passwords in command history, Git, chat or client bundles. The optional Compose service is local development infrastructure only.
 
 ## Documentation
 

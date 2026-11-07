@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { validImageReference } from "./product-image";
 
 export type GalleryImage = { url: string; alt_bn: string; alt_en: string };

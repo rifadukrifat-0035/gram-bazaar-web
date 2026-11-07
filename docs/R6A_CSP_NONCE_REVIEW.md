@@ -1,3 +1,46 @@
+# R6A — Request-scoped CSP reconciliation
+
+## Current implementation — 2026-11-07
+
+The recovered local R6A nonce implementation was reviewed against newer remote
+source `fac87a96` and adapted on a separate reconciliation branch. `proxy.ts`
+generates 24 random nonce bytes per request and overrides client-supplied nonce
+and CSP request headers. Next.js receives the matching request policy, while
+the response carries the same enforced policy and `private, no-store`.
+`app/layout.tsx` explicitly renders dynamically, including not-found documents,
+and derives initial Bengali/English language from the proxy's trusted path header.
+Existing client language switching remains supported.
+
+Pages use nonce + strict-dynamic scripts without production unsafe-eval or
+script unsafe-inline. A script-denying static/API fallback replaces the old
+catch-all inline policy; there is one effective policy on HTML responses.
+All schema entry points use the existing newer `zod-config.ts` jitless wrapper.
+Styles use nonce-bearing style elements, while **style-src-attr unsafe-inline**
+is retained narrowly for existing React/CSS property attributes. This is not
+a claim that every unsafe directive has been removed. Same-origin fonts, CMS
+HTTPS images, local media, blob previews and the remote COOP/CORP/permissions
+headers remain supported. Only the Next development server allows unsafe-eval
+and WebSocket connections for HMR.
+
+HSTS requires production mode plus a configured non-placeholder HTTPS domain;
+HTTP, unknown domains, local/CI/E2E instances receive no HSTS. Existing mixed-content defenses remain: block-all-mixed-content and upgrade-insecure-requests for the configured approved HTTPS runtime. Local HTTP previews are not upgraded. Subdomains and
+preload remain omitted.
+
+Focused browser proof exercises real hydration/add-to-bag, distinct response
+nonces, framework inline-script nonces, no unexpected CSP events and an
+unnonced script inserted into response HTML that the parser/browser blocks.
+The separate newer MFA enrollment/recovery/replay browser flow also passes
+under the nonce policy. Complete current counts belong in R6_PROGRESS.md.
+
+**Still open:** independently approved private staging HTTPS/proxy/header/cache
+behavior, load/performance evidence and external security review. Nonces require
+request-time rendering; do not place HTML/RSC into a shared nonce-reusing cache.
+No production deployment or real key/database operation took place.
+
+---
+
+## Historical review before reconciliation (superseded source snapshot)
+
 # R6A — CSP / Next.js 16 Nonce Deployment Review (No Behavior Change)
 
 **Review status: PARTIAL.** Source audited against Next.js 16 App Router

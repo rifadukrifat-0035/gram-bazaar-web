@@ -279,7 +279,8 @@ test("security headers include strong restrictive CSP and defense-in-depth heade
   const csp = headerMap.get("Content-Security-Policy");
   assert.ok(csp, "Content-Security-Policy must be configured");
   assert.ok(csp.includes("default-src 'self'"), "CSP must include default-src 'self'");
-  assert.ok(csp.includes("script-src 'self' 'unsafe-inline'"), "CSP must include script-src 'self'");
+  assert.ok(csp.includes("script-src 'none'"), "Non-page fallback denies scripts; page proxy supplies request nonce");
+  assert.ok(!csp.includes("script-src 'self' 'unsafe-inline'"));
   // Restrictive CSP: 'unsafe-eval' must NOT be present!
   assert.ok(!csp.includes("'unsafe-eval'"), "Restrictive CSP must strictly omit 'unsafe-eval'");
   assert.ok(csp.includes("object-src 'none'"), "CSP must forbid plugins with object-src 'none'");
@@ -418,7 +419,9 @@ test("origin validator rejects malformed, userinfo, and malicious scheme origins
   }
 });
 
-test("HSTS configuration enforces max-age and subdomains while omitting irreversible preload", async () => {
+test("HSTS requires a configured HTTPS domain and omits subdomains/preload", async () => {
+  const prevSite = process.env.SITE_URL;
+  process.env.SITE_URL = "https://shop.grambazaar.com";
   const prevEnv = process.env.NODE_ENV;
   Reflect.set(process.env, "NODE_ENV", "production");
   try {
@@ -432,6 +435,7 @@ test("HSTS configuration enforces max-age and subdomains while omitting irrevers
     // Preload should be omitted before irreversible merchant domain authorization
     assert.ok(!hsts.value.includes("preload"), "Preload should be omitted until authorized");
   } finally {
+    if (prevSite === undefined) delete process.env.SITE_URL; else process.env.SITE_URL = prevSite;
     if (prevEnv === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
     else Reflect.set(process.env, "NODE_ENV", prevEnv);
   }

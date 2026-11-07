@@ -1,5 +1,5 @@
 import { enqueueBusinessEvent } from "./outbox";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { randomUUID } from "node:crypto";
 import type { DB } from "./db";
 export class ShipmentConflictError extends Error {

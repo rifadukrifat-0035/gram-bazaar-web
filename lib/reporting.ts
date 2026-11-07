@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { query, transaction } from "./db";
 import { phone, transitions } from "./domain";
 import {

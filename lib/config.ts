@@ -123,7 +123,7 @@ export function getConfiguredOrigins(env: EnvLike = process.env): Set<string> {
         origins.add(norm);
       } else {
         if (env.NODE_ENV === "production") {
-          throw new ConfigurationError(`Invalid origin configured: ${part}`);
+          throw new ConfigurationError("Invalid origin configured");
         }
       }
     }
@@ -157,16 +157,16 @@ export function validateProductionConfig(env: EnvLike = process.env): void {
   if (env.SITE_URL) {
     const norm = normalizeOrigin(env.SITE_URL);
     if (!norm) {
-      throw new ConfigurationError(`Invalid SITE_URL: ${env.SITE_URL}`);
+      throw new ConfigurationError("Invalid SITE_URL");
     }
     if (!norm.startsWith("https://")) {
       throw new ConfigurationError(
-        `SITE_URL must use HTTPS in production: received ${env.SITE_URL}`,
+        "SITE_URL must use HTTPS in production",
       );
     }
     if (norm !== env.SITE_URL.replace(/\/+$/, "")) {
       throw new ConfigurationError(
-        `SITE_URL must be a bare origin without path or trailing query: received ${env.SITE_URL}`,
+        "SITE_URL must be a bare origin without path or trailing query",
       );
     }
   }
@@ -180,12 +180,12 @@ export function validateProductionConfig(env: EnvLike = process.env): void {
       }
       const norm = normalizeOrigin(part);
       if (!norm) {
-        throw new ConfigurationError(`Invalid origin in ALLOWED_ORIGINS: ${part}`);
+        throw new ConfigurationError("Invalid origin in ALLOWED_ORIGINS");
       }
       // Localhost HTTP is not safe in a deployed production allowlist.
       if (!norm.startsWith("https:")) {
         throw new ConfigurationError(
-          `Insecure HTTP origin not allowed in production: ${part}`,
+          "Insecure HTTP origin not allowed in production",
         );
       }
     }
@@ -211,7 +211,7 @@ export function validateDatabaseUrl(databaseUrl: string): void {
     const parsed = new URL(databaseUrl);
     if (!["postgresql:", "postgres:"].includes(parsed.protocol)) {
       throw new ConfigurationError(
-        `Invalid database protocol: ${parsed.protocol}. Only PostgreSQL connections are permitted.`,
+        "Invalid database protocol. Only PostgreSQL connections are permitted.",
       );
     }
     if (!parsed.hostname) {

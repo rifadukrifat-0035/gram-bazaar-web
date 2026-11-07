@@ -1,5 +1,5 @@
 import { lowStockEvent } from "./outbox";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { randomUUID } from "node:crypto";
 import { query, transaction, type DB } from "./db";
 import { audit } from "./orders";

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { query, transaction, type DB } from "./db";
 import { audit } from "./audit";
 import {

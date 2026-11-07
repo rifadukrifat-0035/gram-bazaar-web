@@ -79,7 +79,7 @@ export const json = (data: any, status = 200) =>
     headers: {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "same-origin",
+      "Referrer-Policy": "no-referrer",
       "X-Frame-Options": "DENY",
     },
   });
@@ -108,7 +108,8 @@ export async function readStreamedBody(
   const headerLength = req.headers.get("content-length");
   if (headerLength) {
     const declared = Number(headerLength);
-    if (!Number.isNaN(declared) && declared > maxBytes) {
+    if (!/^\d+$/.test(headerLength)) throw new BadRequestError("Invalid Content-Length");
+    if (declared > maxBytes) {
       throw new PayloadTooLargeError("Request too large");
     }
   }
@@ -135,13 +136,14 @@ export async function readStreamedBody(
           chunks.push(value);
         }
       }
-    } catch (err) {
-      if (err instanceof PayloadTooLargeError) throw err;
-      throw err;
+    } finally {
+      reader.releaseLock();
     }
 
     if (chunks.length === 0) return "";
-    return Buffer.concat(chunks, totalBytes).toString("utf8");
+    try {
+      return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, totalBytes));
+    } catch { throw new BadRequestError("Invalid UTF-8 body"); }
   }
 
   // Fallback for mocked Request objects without standard ReadableStream reader
@@ -156,6 +158,8 @@ export async function parseApiRequest(
   req: Request,
   params: Promise<{ path: string[] }>,
 ): Promise<ApiRequest> {
+  if (!["GET", "POST"].includes(req.method))
+    throw new ApiError("Method not allowed", 405);
   const path = (await params).path;
   const route = path.join("/");
   const url = new URL(req.url);
@@ -176,13 +180,10 @@ export async function parseApiRequest(
   let body: any = {};
   if (mut) {
     const raw = await readStreamedBody(req, maxBody);
-    if (raw.trim().length > 0) {
-      try {
-        body = JSON.parse(raw);
-      } catch {
-        throw new BadRequestError("Invalid JSON body");
-      }
-    }
+    try { body = JSON.parse(raw); }
+    catch { throw new BadRequestError("Invalid JSON body"); }
+    if (body === null || typeof body !== "object" || Array.isArray(body))
+      throw new BadRequestError("JSON body must be an object");
   }
 
   return { path, route, mut, body, url };
@@ -294,7 +295,9 @@ export function errorResponse(error: unknown) {
 
   // Explicit ApiError instances
   if (e instanceof ApiError) {
-    return json({ error: e.isSafe ? e.message : "Internal server error" }, e.status);
+    const response = json({ error: e.isSafe ? e.message : "Internal server error" }, e.status);
+    if (e.status === 405) response.headers.set("Allow", "GET, POST");
+    return response;
   }
 
   // Zod validation errors (HTTP 400)

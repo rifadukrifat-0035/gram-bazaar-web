@@ -23,7 +23,10 @@ export async function database(): Promise<any> {
       }
       if (process.env.DATABASE_URL) {
         validateDatabaseUrl(process.env.DATABASE_URL);
-        return new Pool({ connectionString: process.env.DATABASE_URL });
+        return new Pool({
+          connectionString: process.env.DATABASE_URL,
+          max: 5, connectionTimeoutMillis: 5000, query_timeout: 10000, idleTimeoutMillis: 30000,
+        });
       }
       if (
         process.env.NODE_ENV === "production" &&

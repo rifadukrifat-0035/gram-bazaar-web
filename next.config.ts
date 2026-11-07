@@ -1,37 +1,20 @@
 import type { NextConfig } from "next";
-
-function getContentSecurityPolicy(isProd: boolean): string {
-  return [
-    "default-src 'self'",
-    // Restrictive script-src omitting 'unsafe-eval'; Zod configured with jitless: true
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
-    "connect-src 'self'",
-    "media-src 'self' data: blob:",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    "block-all-mixed-content",
-    ...(isProd ? ["upgrade-insecure-requests"] : []),
-  ]
-    .filter(Boolean)
-    .join("; ");
-}
+import { contentSecurityPolicy, isHstsEnabled } from "./lib/security-policy";
 
 const config: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   async headers() {
-    const isProd = process.env.NODE_ENV === "production";
     return [
       {
         source: "/(.*)",
         headers: [
-          { key: "Content-Security-Policy", value: getContentSecurityPolicy(isProd) },
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy(null, false, isHstsEnabled()),
+          },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Permissions-Policy",
@@ -41,7 +24,7 @@ const config: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
           { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
-          ...(isProd
+          ...(isHstsEnabled()
             ? [
                 {
                   key: "Strict-Transport-Security",

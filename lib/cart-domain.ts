@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 export const cartItemSchema = z.object({
   id: z.string().min(1).max(80),
   weight: z.number().int().positive().max(50000),

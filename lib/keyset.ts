@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { createHash } from "node:crypto";
 const schema = z
   .object({

@@ -77,7 +77,7 @@ export default async function Page({ params }: any) {
   }
   if (!initial)
     return (
-      <Storefront initialError="Catalogue unavailable. Initialize the database with npm run setup." />
+      <Storefront initialError="Catalogue temporarily unavailable. Please try again later." />
     );
   if (
     productDetail &&

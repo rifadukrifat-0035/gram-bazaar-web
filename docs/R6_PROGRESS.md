@@ -1,3 +1,48 @@
+# Current recovery checkpoint — 2026-11-07 (Asia/Dhaka)
+
+The local R6A branch survived at `0307bbef87c203d34eea8ce074fd28256d0cc926`;
+its worktree was clean and its complete history/patch were backed up. Remote
+`feat/r6-work-completion` and Draft PR #12 both resolved to newer
+`fac87a96beb226cb5e9b3186428ea340cdd54d89`. Main remained the R5 merge
+`b3f8a811152072fd23128a23940c7b33c83ac367`.
+
+Recovery continues on **`feat/r6-reconciliation-20261107`**, a separate
+worktree based on that remote head. The original branch and PR branch were
+not reset, merged or overwritten. Every original R6A changed file has a
+review disposition in `R6_WORKSPACE_RECONCILIATION.md`. No parallel old
+configuration stack or old migration runner was replayed.
+
+Useful R6A gaps were adapted: request/response nonce CSP, dynamic root and
+not-found rendering, trusted initial locale, consistent existing jitless
+Zod imports, strict JSON object/UTF-8/length/method boundaries, redacted
+configuration errors, bounded PG pool/timeouts, pre-connection refusal of
+production/PostgreSQL demo setup, and generic catalogue outage text.
+The workflow preserves existing checks and also accepts safe reconciliation
+feature branches; no repository administration was changed.
+
+Validation baseline on exact remote source: clean npm ci; **148/148** Node
+Unit/API; TypeScript, tracked-secret scanner and known dependency floors PASS.
+Reconciled source before the final mixed-content preservation: **154/154** Node Unit/API; focused boundary suite
+**33/33**; TypeScript, lint and build PASS; focused desktop/mobile design,
+nonce and hostile-origin checks **22/22 PASS** before the final strengthened
+parser-injection/SSR-language assertions; dedicated MFA browser **1/1 PASS**;
+real offline PostgreSQL migration/concurrency/checksum/rollback/MFA recovery
+and pg_dump/pg_restore PASS. Complete final browser acceptance is recorded
+below after actual completion. Local logs: `/tmp/gram-r6-recovery/`.
+
+GitHub Actions run `42319556055` could not be independently read: the normal
+GitHub CLI returned API **Forbidden**. Git fetch works; API access and current
+CI conclusions must not be inferred from that. No retry/bypass or token request.
+Historical CI claims below refer to their exact old source, not this recovery.
+
+**Production remains BLOCKED.** No Supabase/business database, real keys,
+key retirement, provider activation, main write, merge or deployment occurred.
+The remaining owner recovery, provider/RLS/backup, staging HTTPS/proxy/cache,
+performance, legal retention, manual assistive-technology and release gates
+remain open.
+
+---
+
 # R6 Development Progress — 2026-11-06
 
 **Repository:** `rifadukrifat-0035/gram-bazaar-web`  
@@ -163,3 +208,37 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
   upgrade, which may be discontinued. Corrected earlier overly categorical
   language stating that no Free backups are taken.
 - No Free plan or billing change, live Supabase query or restore occurred.
+
+
+## Recovery acceptance — current reconciliation branch
+
+- Final `npm test`: **155 passed, 0 failed, 0 skipped** (18.97s), including the added mixed-content/approved-HTTPS policy regression.
+- TypeScript, lint, isolated production build and git diff check: PASS.
+- Full Chromium desktop: **58 passed + 3 established skips** (3.3m); full Pixel 7 Chromium emulation: **58 passed + 3 established skips** (2.9m). The six project/viewport skips remain paired with executed widths in the opposite project. No browser tests were removed or disabled.
+- After that full run, final review retained the prior mixed-content directive and limited automatic HTTPS upgrades to the configured HTTPS runtime. Rebuilt and reran the focused desktop/mobile nonce/origin/design suite and dedicated privileged-MFA suite; exact final results are recorded after completion below. Full-browser counts above precede only that limited header refinement; final remote full CI remains unverified.
+- R6 PostgreSQL 17: pre-ledger upgrade/repeat/concurrent advisory locks/checksum rejection/failed-DDL rollback, MFA recovery-hash round-trip and actual pg_dump/pg_restore PASS.
+- Retained R5 SQL compatibility and actual pg.Pool/API concurrency scripts: both PASS, including no oversell, keyed retries, stale snapshots, cart fence and outbox worker leases. All databases were script-owned network-disabled disposable containers.
+- Actual npm audit: 8 moderate development-tool findings (exit 1), 0 high/critical; production-only audit: 0 findings (exit 0). Lockfile unchanged; no blind automatic fix. Offline version gate PASS.
+- Built client bundles contain none of the synthetic server DB binding/canary values or predecessor MFA-key variable checked in this recovery. This is scoped evidence, not an exhaustive external secret audit.
+- GitHub Actions run 42319556055 remains API-blocked; no current CI success is claimed. No API retry, token request, permissions change, merge, main write or deployment.
+
+### R6A–R6H status after reconciliation
+
+| Package | Actual status / next gate |
+| --- | --- |
+| R6A | Nonce/parser/config-redaction/setup guards implemented and locally validated; startup/environment-profile/TLS-role controls and real HTTPS/proxy/cache review remain partial. |
+| R6B | Newer MFA keyring/recovery/session implementation retained; all Node tests and dedicated browser pass locally. Full database retirement visibility and approved total-factor-loss recovery remain blocked/open. |
+| R6C | Native migration and restore infrastructure passes; actual provider roles/RLS/Storage/encrypted off-site recovery and approved migration operations remain unverified. |
+| R6D | Newer private export/consent/request-review flows retained and regression tested; approved retention/erasure execution/legal decisions remain open. |
+| R6E | Newer strict routing and noindex preserved; verified-domain metadata/performance work remains partial. |
+| R6F | Retained bilingual keyboard and six-width Chromium checks pass; initial server-rendered locale corrected. Screen-reader, physical-device and broader WCAG/cross-browser assessment not executed. |
+| R6G | Read-only CI now covers separate reconciliation branches; local scanners/version gate pass. Current GitHub CI, branch protection and operational alerts remain unverified. |
+| R6H | Local reconciliation/regression review complete for this bounded diff; independent whole-release sign-off and external gates remain BLOCKED. |
+
+**Next safe development checkpoint:** review the separate recovery diff against
+`fac87a96`, obtain actual full CI conclusions through the GitHub UI, then continue
+MFA all-row retirement/owner-recovery and remaining R6 implementation on this
+reconciled ancestry. Do not resume from old `0307bbe` or overwrite PR #12.
+
+
+Final header-refinement validation: focused desktop/mobile nonce, hostile-origin and retained design **22/22 PASS** (31.1s); dedicated newer MFA enrollment/recovery/replay **1/1 PASS** (6.0s). Final Node suite **155/155 PASS**; typecheck, lint and rebuilt application PASS. GitHub full CI remains unverified because API access is Forbidden.

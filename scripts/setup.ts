@@ -3,6 +3,9 @@ import { initialize, query, close } from "../lib/db";
 import { passwordHash } from "../lib/auth";
 import { randomUUID } from "node:crypto";
 async function main() {
+  if (process.env.NODE_ENV === "production" ||
+      (process.env.DATABASE_URL && process.env.DATABASE_URL !== "e2e-isolation-disabled"))
+    throw new Error("Demo setup is restricted to local PGlite and owned E2E databases");
   await initialize();
   await seedDemo({query});
   if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) {
@@ -43,6 +46,7 @@ async function main() {
   await close();
 }
 main().catch((e) => {
-  console.error(e);
+  void e;
+  console.error("Local/demo setup refused or failed; review isolated configuration and migration status.");
   process.exit(1);
 });

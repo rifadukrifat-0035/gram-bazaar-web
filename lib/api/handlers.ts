@@ -39,7 +39,7 @@ import {
 import { listMedia } from "@/lib/media-list";
 import { getCatalog } from "@/lib/catalog";
 import { randomUUID, randomBytes } from "node:crypto";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { query, transaction } from "@/lib/db";
 import {
   hash,

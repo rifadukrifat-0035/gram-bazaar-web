@@ -5,14 +5,14 @@ The application has not been publicly or privately deployed. The brief forbids a
 ## Configuration
 
 - Node.js 22+ and a stable supported PostgreSQL service.
-- `DATABASE_URL`: secret PostgreSQL connection string. Apply the initial migration with `npm run setup` in an isolated controlled process. Do not seed the demonstration catalogue into a live business database without replacing it before opening access.
+- `DATABASE_URL`: secret PostgreSQL connection string using an approved least-privilege runtime role and certificate-verified TLS. `npm run setup` now refuses all PostgreSQL connections and production mode; it is never a production migration/owner workflow. Require a separately reviewed migration-only procedure, restorable backup and explicit owner approval; see `R6C_MIGRATION_SAFETY.md`.
 - `SITE_URL`: final canonical HTTPS origin once chosen.
-- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: setup-time secrets only; remove from runtime after owner setup.
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`: local demo setup only. Do not provision a real owner through the seeding command. Secure production owner/MFA onboarding remains blocked pending approval.
 - `DATA_DIR`: local PGlite location only. Never use it across processes.
-- `ALLOW_LOCAL_DB=true`: explicit development production-build testing override only.
+- `ALLOW_LOCAL_DB=true`: prohibited in production. Use development mode or the marker-owned disposable E2E harness.
 - HTTPS must terminate at a trusted proxy. The browser-origin comparison requires the app's request URL to reflect the public origin. Verify proxy configuration before opening access.
 
-Run `npm ci`, all tests, `npm run lint`, `npm run typecheck`, `npm run build`, then `npm start`. Containerization of the application is optional; Compose currently provisions only a local PostgreSQL service. The direct PostgreSQL branch requires integration and concurrent-load tests before launch. No current commercial hosting recommendation or free-tier guarantee is made.
+Run `npm ci`, all tests, `npm run lint`, `npm run typecheck`, `npm run build`, then `npm start`. Containerization of the application is optional; Compose currently provisions only a local PostgreSQL service. Synthetic PostgreSQL integration, concurrency and dump/restore checks pass locally; the actual provider role, TLS, pooling, RLS, storage restore and recovery objectives remain unverified. No current commercial hosting recommendation or free-tier guarantee is made.
 
 ## Release gate
 
@@ -26,6 +26,8 @@ For local development, stop the app before copying the entire `.data/` directory
 
 Define legally appropriate customer/order retention with the owner before launch. Sessions and rate-limit records require scheduled expiry cleanup; event retention should be limited (proposed: 90 days) after approval. No irreversible automated customer-data deletion is configured.
 
-## GitHub
+## GitHub and review
 
-GitHub tools became available later in the session. The public rifadukrifat-0035/gram-bazaar repository was inspected and contains a different Streamlit/FastAPI voice marketplace. No remote files were modified; see REPOSITORY_NOTE.md. The source archive is ready to import into a private repository. Preserve `.gitignore`; do not commit `.data`, environment secrets, customer exports or generated test credentials. CI should run install, tests, typecheck, lint and build on every change. Keep production deployment behind owner approval until launch acceptance is complete.
+The connected private source repository is `rifadukrifat-0035/gram-bazaar-web`. Draft PR #12 remains unmerged on `feat/r6-work-completion`. Recovered R6A changes are reviewed separately on `feat/r6-reconciliation-20261107`; see `R6_WORKSPACE_RECONCILIATION.md`. No existing branch is overwritten and main is unchanged. CI evidence must identify its exact source SHA; API access failures are not passing checks.
+
+Request-scoped nonces now protect dynamically rendered HTML. Real HTTPS/proxy/CDN header precedence, caches and load capacity still require a separately approved staging smoke test. Do not enable public indexing or providers during that check.

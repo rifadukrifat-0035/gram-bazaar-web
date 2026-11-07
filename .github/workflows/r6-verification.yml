@@ -4,7 +4,8 @@ on:
   push:
     branches:
       - feat/r6-work-completion
-  # Push checks on the existing feature branch are surfaced on Draft PR #12.
+      - feat/r6-reconciliation-*
+  # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
   contents: read

@@ -1,5 +1,5 @@
 import { query } from "./db";
-import { z } from "zod";
+import { z } from "@/lib/zod-config";
 import { decodeMediaCursor, encodeMediaCursor } from "./media-cursor";
 
 export async function listMedia(url: URL) {

@@ -20,7 +20,7 @@
 | High — release blocker | Privileged identity | Encrypted TOTP, pre-MFA challenges, one-time recovery codes and server-side staff-session enforcement are now implemented; latest MFA browser/parallel-recovery CI is pending, and real owner/staff enrollment, key rotation, independent security review and operational recovery are not approved. |
 | High — release blocker | Data durability | Disposable real PostgreSQL 17 migration plus actual dump/restore **passed** with synthetic fixtures, but the intended Supabase project, actual app role/RLS, production-data clone upgrade, provider backups, recovery-time objectives and operational restore plan remain unverified. |
 | High — release blocker | Full verification | Browser E2E is now green in isolated CI (96 passed, 6 skipped), but cross-role security, manual accessibility and genuine staging/deployment smoke tests are not independently signed off. |
-| Medium | CSP | Production script CSP uses `'unsafe-inline'`; choose a safely verified Next.js nonce/hash deployment strategy before claiming strong XSS CSP. |
+| Medium (historical, superseded by recovery below) | CSP | Previous script CSP used `'unsafe-inline'`; choose a safely verified Next.js nonce/hash deployment strategy before claiming strong XSS CSP. |
 | Medium | Privacy | A private JSON export and non-destructive correction/deletion-review queue now exist in source (CI pending). Real erasure, retention decisions, PII-safe logging review, consent UX and third-party transfer impact reviews still require merchant/legal sign-off. |
 | Medium | Operations | Observability, incident procedures, enforced CI branch rules and audited deployment rollback remain incomplete. |
 | Medium | SEO | Domain, canonical, product schema and sitemap must be confirmed; retain noindex until owner publication approval. |
@@ -98,3 +98,40 @@ This document is a source-review record, not a claim of regulatory compliance or
 - New offline tracked-file high-confidence secret scan **PASS** (private `.env` detection, PEM and selected AWS/GitHub/Supabase/payment tokens; fixture regression). **142/142 Unit/API tests**, TS/lint/build/HTTP login PASS; privileged-MFA browser **1 pass**, focused desktop **16 pass**; desktop **56 pass + 3 intentional skips**, mobile **56 pass + 3 intentional skips**. Total full desktop/mobile **112 pass, 0 fail, 6 established skips**. Disposable PostgreSQL migration/pg_dump/pg_restore PASS.
 - R6A separate nonce CSP review and HSTS correction are docs only (`1d35f33c`), not an implemented deployment CSP improvement. R6C Supabase Free manual backup/roles/storage checklist is docs only (`ac2bd200`), not a provider restore. Existing preview noindex remains enforced.
 - **BLOCKED for production:** MFA key rotation/owner lost-factor recovery, real Supabase role/RLS and storage/data restore rehearsal, privacy-retention approval, independent CSP/WCAG/pen test, dependency/historical secret scanning, monitoring/alerting, branch protection and merchant launch approval.
+
+
+## Recovery reconciliation — 2026-11-07 (local evidence)
+
+Source base `fac87a96` was verified against PR #12; old local R6A
+`0307bbe` was preserved and reviewed file by file. Useful changes continue
+on separate `feat/r6-reconciliation-20261107`, not by replaying the old
+commit onto the PR branch. See `R6_WORKSPACE_RECONCILIATION.md` for exact
+source identity, backups and file dispositions.
+
+The old inline script CSP is replaced on the reconciliation branch with
+request-scoped nonces and strict-dynamic; no production unsafe-eval/script
+unsafe-inline. Root/not-found HTML is dynamic, and sensitive/nonce-bearing
+responses are not shared-cacheable. Inline style attributes remain narrowly
+allowed for existing React layout compatibility. Generic config errors,
+strict parser boundaries, PG timeouts and refusal of PostgreSQL demo setup
+were added while retaining newer MFA, privacy and migration behavior.
+
+Local acceptance and precise browser counts are in the current top/checkpoint
+of R6_PROGRESS.md. GitHub Actions API access returned Forbidden; this is
+**not independently verified remote CI**. Future staging must verify proxy
+header precedence, real HTTPS/HSTS, no shared HTML/RSC nonce cache and load
+capacity. No actual operational key retirement or provider test is implied.
+
+All production-dependent High gates remain open. Classification remains
+**NOT READY FOR PRODUCTION**; reviewable source is not launch approval.
+
+### Unchanged dependency audit
+
+Actual npm audit on the reconciliation lockfile: **8 moderate**, **0 high**,
+**0 critical**, all in development ESLint/TypeScript-eslint/minimatch nodes.
+Full audit exits 1; it is not reported as clean. `npm audit --omit=dev`
+returns **0 findings / exit 0**. No automatic fix or dependency downgrade
+was applied. Maintainer-reviewed tooling remediation remains open.
+
+
+Final header-refinement validation: focused desktop/mobile nonce, hostile-origin and retained design **22/22 PASS** (31.1s); dedicated newer MFA enrollment/recovery/replay **1/1 PASS** (6.0s). Final Node suite **155/155 PASS**; typecheck, lint and rebuilt application PASS. GitHub full CI remains unverified because API access is Forbidden.
