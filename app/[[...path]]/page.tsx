@@ -1,38 +1,16 @@
+import { cache } from "react";
+import { localizedMetadata } from "@/lib/seo";
 import Storefront from "@/components/Storefront";
 import { getCatalog } from "@/lib/catalog";
 import { ensureRuntimeConfig } from "@/lib/config";
 import { notFound, redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
+const requestCatalog = cache(getCatalog);
 export async function generateMetadata({ params }: any) {
-  const { path = [] } = await params;
-  const bn = path[0] !== "en";
-  const section = path.slice(1).join("/");
-  const base = process.env.SITE_URL;
-  return {
-    title:
-      (section ? section.replaceAll("/", " · ") + " | " : "") +
-      "Gram Bazaar — গ্রাম বাজার",
-    description: bn
-      ? "রাজশাহী থেকে খেজুরের গুড় ও মৌসুমি ফসলের সংগ্রহ।"
-      : "Date palm jaggery and seasonal harvests from Rajshahi.",
-    robots: { index: false, follow: false },
-    ...(base
-      ? {
-          alternates: {
-            canonical: base + "/" + path.join("/"),
-            languages: {
-              bn: base + "/bn/" + section,
-              en: base + "/en/" + section,
-            },
-          },
-          openGraph: {
-            title: "Gram Bazaar — গ্রাম বাজার",
-            locale: bn ? "bn_BD" : "en_BD",
-            type: "website",
-          },
-        }
-      : {}),
-  };
+  const {path=[]}=await params;
+  const detail=path.length===3 && ["products","category"].includes(path[1]);
+  const catalog=detail?await requestCatalog().catch(()=>null):null;
+  return localizedMetadata(path,catalog,process.env.SITE_URL);
 }
 export default async function Page({ params }: any) {
   ensureRuntimeConfig();
@@ -71,7 +49,7 @@ export default async function Page({ params }: any) {
     notFound();
   let initial: any = null;
   try {
-    initial = await getCatalog();
+    initial = await requestCatalog();
   } catch {
     /* Show a safe setup message, not database internals. */
   }

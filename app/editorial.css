@@ -1768,3 +1768,10 @@ footer {
 }
 .admin-main .filters label { min-width:0; margin-bottom:0; }
 .admin-main .filters label input,.admin-main .filters label select { width:100%;min-width:0; }
+
+/* R6F measured contrast: cream caption on cream and legacy muted story copy. */
+.story-image > span { color: var(--color-ink); }
+.story p:not(.eyebrow) { color: #e5dcc1; }
+.sidebar-bottom summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
+.sidebar-bottom li small { color: #d0ddcd; }
+.metric > span { color: var(--color-ink-muted); }

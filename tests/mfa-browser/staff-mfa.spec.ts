@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 import { totpCode } from "../../lib/mfa";
 
@@ -7,6 +8,7 @@ test("real privileged enrollment requires password, owner invite and TOTP before
   await page.getByLabel("Password").fill("E2E-owner-password-2026!");
   await page.getByRole("button", { name: "Sign in securely" }).click();
   await expect(page.getByRole("heading", { name: "Protect your staff account" })).toBeVisible();
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa","wcag22aa"]).analyze()).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);
   const premature = await page.request.get("/api/admin/products");
   expect(premature.status()).toBe(403);
   expect((await page.request.get("/api/admin/security/mfa-retirement")).status()).toBe(403);
@@ -37,6 +39,7 @@ test("real privileged enrollment requires password, owner invite and TOTP before
   await safeguards.getByRole("button",{name:/Review recovery safeguards/}).click();
   await expect(safeguards.getByRole("status")).toContainText("Credential snapshot checked");
   await expect(safeguards.getByRole("status")).toContainText("does not authorize key retirement or account recovery");
+  expect((await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21aa","wcag22aa"]).analyze()).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in securely" })).toBeVisible();
 

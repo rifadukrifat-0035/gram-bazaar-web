@@ -311,3 +311,11 @@ changes. Subsequent source CI remains pending direct verification.
 - Owner-only aggregate retention preview is review-only, no-store and non-destructive. Future audit summaries reduce duplicate phone/shipment/reason data; original records/history remain intact.
 - Actual validation: 21 focused API/reporting/delivery PASS; full Node **161 PASS**; typecheck/lint/build PASS; dedicated real MFA/owner-control browser **1 PASS**; focused desktop/mobile privacy/reporting/shopping **12 PASS** (59.1s). All mutated data was disposable PGlite.
 - Source CI for this new milestone is pending verification; runtime still excludes api.github.com and no GitHub connector is callable. The prior baseline run 42328922840 is owner-verified, not a claim about this new source. Continue independent safe tasks without bypassing that restriction.
+
+## Continuation milestone 4 — measured accessibility and localized SEO/performance
+
+- Added pinned Deque axe 4.14.0 with unexcluded WCAG A/AA checks. Corrected measured contrast failures in story caption/copy, session text and dashboard labels using existing Concept A colors. Existing keyboard/viewport/motion checks retained.
+- Localized real catalogue metadata, private-route canonical omission, validated configured public origins, grapheme-safe Bengali descriptions and request-level catalogue memoization. Noindex/robots blocking retained; no publishing/indexing/provider activation.
+- Admin is deferred on public pages. Identical retained resource measurement: 276757 -> 263542 initial script bytes (13215 bytes / 4.8% reduction) in desktop and mobile; seven fonts unchanged and observed CLS unchanged. This is local resource evidence, not Lighthouse/load certification.
+- Validation: 4 named metadata unit cases PASS; 16 combined automated-accessibility/SEO/retained-design browser cases PASS (49.4s); authenticated MFA/workspace accessibility PASS (1 case, 7.2s); resource measurement PASS (2 cases, 8.3s); typecheck/lint/build PASS after correcting typed migration-test fixtures and scoping filesystem tracing. No axe exclusions or failing-rule suppression.
+- Dependency review retains 8 moderate dev-tool findings; no unsafe lint-config downgrade or unsupported minimatch override. New-source remote CI remains pending API access; no success is inferred.

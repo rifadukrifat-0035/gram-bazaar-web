@@ -66,3 +66,15 @@ workflow runs it fully offline after the tracked secret scan. It does not
 consult a vulnerability database or scan transitive packages beyond these
 identified thresholds. An independently run, owner-approved full package
 audit and repeat review for newly published advisories remain open gates.
+
+## Maintainer-scoped dependency review — continuation
+
+Actual full npm audit: eight moderate findings, zero high/critical. All affected
+nodes are development ESLint/TypeScript-eslint/minimatch tooling; production-only
+baseline audit had zero findings. Current upstream TypeScript-estree 8.72.1 uses
+minimatch ^10.2.2; the advisory affects 7.0.0 through 11.0.0. The audit suggestion
+to move eslint-config-next to 15.5.29 is a major downgrade from 16.4.3, and a forced
+minimatch 11 override is outside the upstream range. Neither was applied without
+maintainer compatibility evidence. Track upstream remediation; do not label the
+full audit clean or weaken existing gates. Reviewed Deque axe tooling is pinned
+as a development dependency; no runtime provider or paid service was added.

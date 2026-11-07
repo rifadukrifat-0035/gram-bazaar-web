@@ -1,0 +1,27 @@
+{
+  "scope": "Local Chromium, fresh disposable fixture, bilingual home, same retained R4 resource measurement; not Lighthouse or production capacity evidence",
+  "measurements": [
+    {
+      "project": "desktop",
+      "beforeScriptBytes": 276757,
+      "afterScriptBytes": 263542,
+      "savedBytes": 13215,
+      "savedPercent": 4.8,
+      "beforeFontRequests": 7,
+      "afterFontRequests": 7,
+      "beforeObservedCLS": 0.0010319250292248196,
+      "afterObservedCLS": 0.0010319250292248196
+    },
+    {
+      "project": "mobile",
+      "beforeScriptBytes": 276757,
+      "afterScriptBytes": 263542,
+      "savedBytes": 13215,
+      "savedPercent": 4.8,
+      "beforeFontRequests": 7,
+      "afterFontRequests": 7,
+      "beforeObservedCLS": 0,
+      "afterObservedCLS": 0
+    }
+  ]
+}
