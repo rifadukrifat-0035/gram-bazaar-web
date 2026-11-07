@@ -159,7 +159,6 @@ export async function adjustInventory(
       productId: p.id,
       kind: v.kind,
       grams: v.grams,
-      reason: v.reason,
       orderId: v.orderId ?? null,
     });
     return { ok: true, stock, quarantined };

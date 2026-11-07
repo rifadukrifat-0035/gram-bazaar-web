@@ -57,3 +57,16 @@ or authority to reset any real account. No automated CLI/operator backdoor is
 provided while the owner/custody/identity requirements are undecided. Never
 remove MFA rows, set production to test mode or promote a support user to
 manufacture a recovery path.
+
+## Read-only owner review controls
+
+The owner sidebar now exposes a keyboard-accessible, collapsed recovery review.
+A deliberate refresh reads the existing private retirement snapshot and shows
+coverage/review needs with Bengali/English guidance. It explicitly states that
+this is not authority for key retirement or account recovery. Other staff do
+not see the control; server-side owner authorization remains enforced.
+
+No factor replacement, operator override, password-only fallback, real key
+retirement or real recovery operation was added. The dedicated isolated MFA
+browser test verifies the actual owner control after enrollment and preserves
+its existing recovery/replay checks. Result: 1 pass (6.3s).

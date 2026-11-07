@@ -96,3 +96,31 @@ Verification: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/
 viewport/project skips, offline PostgreSQL job passed. No customer data or
 persistent database accessed. Retention, actual erasure and provider controls
 still require approval.
+
+## Continuation: nested projection and retention preview
+
+Customer-facing order items and history now use explicit field projections in
+account history and token-based guest tracking as well as portability exports.
+Exports also project customer contact fields from the known checkout contract;
+legacy/imported nested staff notes, procurement metadata and unknown objects
+cannot be copied through a safe top-level SQL selection. Customer-provided
+notes and legitimate contact/address/package/history fields remain available.
+Stored records and reorder/financial snapshots are untouched.
+
+New owner-only `GET /api/admin/privacy/retention-preview` reports aggregate
+expired-session/rate-limit and proposed 90-day analytics counts. It has no
+execution path or schedule; business, payment, inventory, audit, media,
+credential and customer records are explicitly outside this proposed review.
+No retention policy has been accepted and no cleanup/erasure was performed.
+
+Future audit summaries avoid duplicating shipment bodies or inventory reasons
+(the primary operational records retain them). Customer-note audit uses a
+stable contact key rather than a raw phone number. This is pseudonymization,
+not anonymization; predictable phone hashes can be guessed and remain private.
+Existing audit history is not rewritten or erased.
+
+Adversarial isolated fixtures prove contact/history/item metadata does not leak
+through export, account or tracking; wrong tokens still fail; retention preview
+is owner-only, no-store, aggregate-only and leaves expired fixtures intact.
+Focused API/reporting/delivery: 21 pass. Full Node suite: 161 pass. Focused
+real desktop/mobile privacy/reporting/shopping: 12 pass. No real data used.

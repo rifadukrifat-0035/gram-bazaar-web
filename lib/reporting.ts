@@ -1,3 +1,4 @@
+import { publicOrderItems, publicOrderHistory } from "./public-order";
 import { z } from "@/lib/zod-config";
 import { query, transaction } from "./db";
 import { phone, transitions } from "./domain";
@@ -109,7 +110,7 @@ export async function orderPage(
   const items = rows.slice(0, limit),
     last = items.at(-1);
   return {
-    items: items.map(({ cursor_time, ...r }: any) => r),
+    items: items.map(({ cursor_time, ...r }: any) => extra.userId ? {...r,items:publicOrderItems(r.items),history:publicOrderHistory(r.history)} : r),
     nextCursor:
       rows.length > limit && last
         ? encodeCursor(scope, last.cursor_time, last.id)

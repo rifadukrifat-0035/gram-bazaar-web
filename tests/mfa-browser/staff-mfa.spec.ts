@@ -32,6 +32,11 @@ test("real privileged enrollment requires password, owner invite and TOTP before
   expect(JSON.stringify(snapshot)).not.toContain(secret);
   await page.getByRole("button", { name: /Sign-in sessions/ }).click();
   await expect(page.getByRole("list", { name: "Your active sessions" })).toContainText("MFA");
+  const safeguards=page.getByRole("region",{name:"Owner recovery review"});
+  await safeguards.locator("summary").click();
+  await safeguards.getByRole("button",{name:/Review recovery safeguards/}).click();
+  await expect(safeguards.getByRole("status")).toContainText("Credential snapshot checked");
+  await expect(safeguards.getByRole("status")).toContainText("does not authorize key retirement or account recovery");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in securely" })).toBeVisible();
 

@@ -1,3 +1,5 @@
+import { publicOrderItems, publicCustomer, publicOrderHistory } from "@/lib/public-order";
+import { retentionPreview } from "@/lib/retention-preview";
 import { inspectMfaRetirement } from "@/lib/mfa-retirement";
 import {
   orderPage,
@@ -62,26 +64,6 @@ import { ApiRequest, json } from "./request";
 
 const staff = ["owner", "admin", "orders", "inventory"];
 
-// Legacy or imported order snapshots may contain internal fields nested inside
-// the JSON items column. Never return arbitrary stored item properties in a
-// customer's portable export, even when top-level SQL columns are allowlisted.
-function portableOrderItems(value: unknown): Record<string, string | number>[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((raw: unknown) => {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-    const item = raw as Record<string, unknown>;
-    const safe: Record<string, string | number> = {};
-    for (const key of ["id", "en", "bn"]) {
-      const v = item[key];
-      if (typeof v === "string") safe[key] = v;
-    }
-    for (const key of ["weight", "quantity", "price", "total"]) {
-      const v = item[key];
-      if (typeof v === "number" && Number.isFinite(v)) safe[key] = v;
-    }
-    return safe;
-  });
-}
 const sessionCookie = (response: ReturnType<typeof json>, token: string) => {
   response.cookies.set("gram_session", token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production",
@@ -467,7 +449,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       )
     ).rows[0];
     if (!o) return json({ error: "Order not found / অর্ডার পাওয়া যায়নি" }, 404);
-    return json({ ...o, shipment: publicShipment(o.shipment) });
+    return json({ ...o, items: publicOrderItems(o.items), history: publicOrderHistory(o.history), shipment: publicShipment(o.shipment) });
   }
   if (route === "account/privacy/export" && !mut) {
     // Portable, private JSON: explicit allowlist, never SELECT * from orders.
@@ -490,7 +472,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       preferences,
       orders:rows.slice(0,1000).map((order: any) => ({
         ...order,
-        items:portableOrderItems(order.items),
+        items:publicOrderItems(order.items),
+        customer:publicCustomer(order.customer),
       })),
       moreOrdersAvailable:rows.length>1000,
       note:rows.length>1000
@@ -644,6 +627,10 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route.startsWith("admin/")) {
     const u = await requireRole(req, staff);
+    if (route === "admin/privacy/retention-preview" && !mut) {
+      await requireRole(req, ["owner"]);
+      return json(await retentionPreview());
+    }
     if (route === "admin/security/mfa-retirement" && !mut) {
       await requireRole(req, ["owner"]);
       return json(await inspectMfaRetirement());
@@ -723,7 +710,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         "INSERT INTO customer_notes(phone,note) VALUES($1,$2) ON CONFLICT(phone) DO UPDATE SET note=$2",
         [v.phone, v.note],
       );
-      await audit({ query }, u.id, "customer.note_saved", { phone: v.phone });
+      await audit({ query }, u.id, "customer.note_saved", { contactKey: hash("customer-note:"+v.phone) });
       return json({ ok: true });
     }
     if (route === "admin/reviews") {
@@ -888,7 +875,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           }
           await recordShipment(db, o, v.shipment, u.id);
         }
-        await audit(db, u.id, "order.details", v);
+        await audit(db, u.id, "order.details", {orderId:v.id,changedFields:v.payment?["payment"]:["shipment"]});
       });
       return json({ ok: true });
     }

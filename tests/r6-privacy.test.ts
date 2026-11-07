@@ -129,3 +129,38 @@ test("R6D privacy requests are review-only, idempotent and role-scoped", async (
   assert(list.every((r:{email:string})=>r.email==="privacy-user-a@example.test"));
   assert.equal((await get("admin/privacy/requests",tokenOrdersStaff)).status,403);
 });
+
+test("R6D imported nested contact/history/item fields cannot leak through export, account or guest tracking",async()=>{
+ const tracking="synthetic-tracking-capability-only";
+ await query("UPDATE orders SET token_hash=$1,customer=$2,items=$3,history=$4 WHERE id='GB-A-PRIVACY'",[
+  hash(tracking),JSON.stringify({name:"Customer-facing",phone:"01700000000",address:"Own address",notes:"My delivery note",internal_note:"STAFF-ONLY-CANARY",cost:99,foreignContact:{phone:"01899999999"}}),
+  JSON.stringify([{id:"fixture",quantity:1,price:12000,total:12000,cost:99,privateMemo:"STAFF-ONLY-CANARY"}]),
+  JSON.stringify([{status:"awaiting",at:"2026-11-07T00:00:00Z",actor:"STAFF-ONLY-CANARY",note:"STAFF-ONLY-CANARY"}]),
+ ]);
+ const exported=await(await get("account/privacy/export",tokenA)).json();
+ assert.deepEqual(exported.orders[0].customer,{name:"Customer-facing",phone:"01700000000",address:"Own address",notes:"My delivery note"});
+ const account=await(await get("account",tokenA)).json();
+ const tracked=await(await post("track",{id:"GB-A-PRIVACY",token:tracking})).json();
+ for(const value of [exported,account,tracked]){
+  const text=JSON.stringify(value);for(const forbidden of ["STAFF-ONLY-CANARY","foreignContact","privateMemo","internal_note"])
+   assert(!text.includes(forbidden),forbidden);
+ }
+ assert.deepEqual(account.orders[0].history,[{status:"awaiting",at:"2026-11-07T00:00:00Z"}]);
+ assert.deepEqual(tracked.items,[{id:"fixture",quantity:1,price:12000,total:12000}]);
+ assert.equal((await post("track",{id:"GB-A-PRIVACY",token:"wrong"})).status,404);
+});
+
+test("R6D retention preview is owner-only, aggregate-only and performs no cleanup",async()=>{
+ await query("INSERT INTO sessions(token,user_id,expires_at) VALUES('synthetic-expired','privacy-user-a',now()-interval '1 day')");
+ await query("INSERT INTO rate_limits(key,count,expires_at) VALUES('synthetic-expired',1,now()-interval '1 day')");
+ await query("INSERT INTO events(id,session,kind,path,created_at) VALUES('synthetic-old-event','synthetic-session','pageview','/en',now()-interval '91 days')");
+ for(const token of [undefined,tokenA,tokenOrdersStaff])assert.equal((await get("admin/privacy/retention-preview",token)).status,403);
+ const r=await get("admin/privacy/retention-preview",tokenOwner);assert.equal(r.status,200);
+ assert.equal(r.headers.get("cache-control"),"no-store");const v=await r.json();
+ assert.equal(v.executionEnabled,false);assert.equal(v.approvalRequired,true);
+ assert.deepEqual(v.counts,{expired_sessions:"1",expired_rate_limits:"1",analytics_older_than_90_days:"1"});
+ assert(!JSON.stringify(v).includes("01700000000"));
+ assert.equal((await query("SELECT count(*)::int AS n FROM sessions WHERE token='synthetic-expired'")).rows[0].n,1);
+ assert.equal((await query("SELECT count(*)::int AS n FROM events WHERE id='synthetic-old-event'")).rows[0].n,1);
+ assert.equal((await post("admin/privacy/retention-preview",{},tokenOwner)).status,404);
+});

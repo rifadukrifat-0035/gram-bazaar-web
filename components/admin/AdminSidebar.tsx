@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { ArrowUpRight, Leaf, LogOut } from "lucide-react";
 import type { AdminTab } from "../admin-data";
+import OwnerRecoveryReview from "./OwnerRecoveryReview";
 import SessionManager from "./SessionManager";
 import { tabIcons } from "../admin-data";
 
 interface AdminSidebarProps {
   tabs: AdminTab[];
+  role: string;
   view: AdminTab;
   onTabChange: (tab: AdminTab) => void;
   onLogout: () => void;
@@ -15,6 +17,7 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({
   tabs,
+  role,
   view,
   onTabChange,
   onLogout,
@@ -46,6 +49,7 @@ export default function AdminSidebar({
       </nav>
       <div className="sidebar-bottom">
         <SessionManager onSignedOut={onLogout} />
+        {role === "owner" && <OwnerRecoveryReview />}
         <span className="badge">Development edition</span>
         <p>Demo catalogue · real local records</p>
         <Link href="/en">

@@ -103,6 +103,7 @@ export default function Admin() {
         Skip to workspace
       </a>
       <AdminSidebar
+        role={user.role}
         tabs={tabs}
         view={view}
         onTabChange={(next) => {

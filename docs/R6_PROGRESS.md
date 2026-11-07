@@ -1,3 +1,7 @@
+## Verified continuation baseline — 2026-11-07
+
+Owner independently verified https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42328922840 at source `e8fdbbb04c630ddfd3077d4aee81b2443e9629c0`: both jobs passed; 159 Unit/API, 122 full browser passes, six established skips, dedicated MFA, 16 focused E2E, TS/lint/build/security, native PostgreSQL identity/RLS and backup/restore. This supersedes prior CI-pending status for that source. The executor still lacks api.github.com in its runtime policy and has no callable GitHub connector; future source CI is not inferred from the supplied baseline. Completed CSP and identity-race fixes are retained.
+
 ## Verified CI baseline for autonomous continuation — 2026-11-07
 
 - Branch `feat/r6-reconciliation-20261107`, exact source `6a96a3fdd656a1e9d5736de3dc2c9e0378fde8d6`.
@@ -299,3 +303,11 @@ Milestone 2 retained R5 actual pg.Pool regression: **PASS** on PostgreSQL 17.11,
 including shipping/shipment conflicts, per-key checkout/no oversell, cart fence,
 stock consumption and outbox worker lease safety. No lockfile/schema/provider
 changes. Subsequent source CI remains pending direct verification.
+
+## Continuation milestone 3 — owner review and nested privacy
+
+- Added collapsed, read-only owner recovery-safeguards UI with bilingual guidance and explicit limits. Real factor replacement, key retirement and total-factor-loss recovery remain blocked by separate authorization.
+- Explicit item/history/contact projections now protect account history, guest tracking and private export from unexpected imported nested fields. Staff operational records/reorder/cost snapshots are retained.
+- Owner-only aggregate retention preview is review-only, no-store and non-destructive. Future audit summaries reduce duplicate phone/shipment/reason data; original records/history remain intact.
+- Actual validation: 21 focused API/reporting/delivery PASS; full Node **161 PASS**; typecheck/lint/build PASS; dedicated real MFA/owner-control browser **1 PASS**; focused desktop/mobile privacy/reporting/shopping **12 PASS** (59.1s). All mutated data was disposable PGlite.
+- Source CI for this new milestone is pending verification; runtime still excludes api.github.com and no GitHub connector is callable. The prior baseline run 42328922840 is owner-verified, not a claim about this new source. Continue independent safe tasks without bypassing that restriction.
