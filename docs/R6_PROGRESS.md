@@ -416,3 +416,44 @@ final readiness review `b38fc6c6109b2953afdb6a57b4c91da67980ef9f`. The last
 review caught and corrected a probe-column typo using the existing token_hash
 schema; tests were retained. Detailed per-source final acceptance and remaining
 external gates are in `R6_FINAL_LOCAL_AUDIT_20261107.md`.
+
+## Finalization mission — Rotation 2 completed source acceptance
+
+Starting remote verified `47ec023c8df287f24fde3d4ae803574ef36b281c`; Rotation 1
+committed/pushed `7d3d95a573a96ad99df8f447747dc693dc383701`. Preserved main
+`b3f8a811152072fd23128a23940c7b33c83ac367`, PR #12/source
+`fac87a96beb226cb5e9b3186428ea340cdd54d89`, original local R6
+`0307bbef87c203d34eea8ce074fd28256d0cc926`. Remote Git refs rechecked unchanged;
+live PR metadata and new Actions conclusions remain unverified.
+
+- Rotation 2 independently challenged first-rotation source. Reproduced forged
+  image/metadata/pixel-budget defects, an indefinite admin identity failure and
+  missing strict production validation at API/warmed DB entries. Corrected
+  these without changing schema/order/inventory/payment contracts or existing
+  media rows. Added direct pinned Sharp already in lockfile, seven adversarial
+  media cases, two runtime-parity cases and actual desktop/mobile admin retry.
+- New uploads: still PNG/JPEG/WebP, 2 MB input/output, 16 MP, 2400px maximum
+  edge, auto-orientation/metadata removal, two admitted native jobs/process,
+  bounded processing and safe denial. Existing API HTTP 200/{url} retained;
+  encoded bytes deliberately normalized; strengthened decoded-pixel and exact
+  stored/served assertions preserve meaningful image behavior.
+- Clean npm ci, final 191 Unit/API, full desktop 65/mobile 65, zero failures and
+  six original viewport-partition skips, dedicated MFA 1 and retained focused
+  16 pass. Extra security/admin focused run recorded in final signoff after
+  completion. TypeScript/lint/build/startup positive-negative controls pass.
+- Native PostgreSQL 17.11 identity/revocation/RLS, maintenance CLI/journal-gap/
+  checksum/concurrent migration/rollback, authenticated archive and actual
+  pg_dump/pg_restore plus retained pg.Pool commerce/shipment/outbox pass.
+- Actual synthetic local preview integration 1 pass, 14 scroll/decode captures,
+  zero reported unexcluded axe violations (incomplete rules retained), zero
+  external browser requests, noindex/no-store, private random per-run access,
+  full owned cleanup and root/snapshot runtime SHA-256 match. Owner confirmed
+  neither Desktop nor protected provider exists; screenshot pack is genuine,
+  not a hosted website or externally reachable URL.
+- Production audit 0; full audit 8 moderate dev advisories, no high/critical;
+  unsupported ESLint peers remain open. Workflow adds production audit and
+  isolated preview verification; no suppressed audit/axe/lint assertions.
+- Existing R6A CSP/identity fixes retained. No production operation, merge,
+  main write, original branch/PR12 update or hosting-preview/design change.
+  Final third-pass checkpoint and normal push follow below. Release remains
+  **R6 implementation incomplete**; see the four finalization deliverables.

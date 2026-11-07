@@ -109,6 +109,7 @@ export default function ProductImageEditor({
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp"
+          aria-describedby={`${helpId}-upload`}
           disabled={busy}
           onChange={async (e) => {
             const file = e.target.files?.[0];
@@ -158,6 +159,11 @@ export default function ProductImageEditor({
           }}
         />
       </label>
+      <p id={`${helpId}-upload`} className="subtle">
+        Still PNG/JPEG/WebP, up to 2 MB and 16 megapixels. Private image
+        metadata is removed. / স্থির ছবি দিন, সর্বোচ্চ ২ MB ও ১৬ মেগাপিক্সেল।
+        ব্যক্তিগত মেটাডেটা সরানো হয়।
+      </p>
       {canBrowse && (
         <>
           <button

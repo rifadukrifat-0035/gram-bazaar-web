@@ -1,6 +1,7 @@
 import { dispatchApiRequest } from "@/lib/api/handlers";
 import { errorResponse, parseApiRequest } from "@/lib/api/request";
 import { ensureRuntimeConfig } from "@/lib/config";
+import { validateStartupConfig } from "@/lib/startup-config";
 import { randomUUID } from "node:crypto";
 import { requestEvent } from "@/lib/request-events";
 
@@ -15,6 +16,7 @@ async function handler(req: Request, { params }: RouteContext) {
   let route = "",
     response: Response;
   try {
+    if (process.env.NODE_ENV === "production") validateStartupConfig();
     ensureRuntimeConfig();
     const parsed = await parseApiRequest(req, params);
     route = parsed.route;

@@ -19,8 +19,9 @@ The app listens only on `http://127.0.0.1:4182` **inside the task environment**.
 That is not an internet preview link and will not address this server from the
 owner's separate computer. If the Codex UI exposes Desktop, the owner may open
 that viewer and navigate its Chrome to this address; desktop-control tools are
-not callable in this executor, so outside-viewer access is not yet verified.
-Actual local Chromium captures and workflow evidence will be recorded below.
+not callable in this executor. The owner confirmed neither Desktop nor a
+connected protected preview provider is available. Use the genuine screenshot
+review pack now; no live external URL is claimed.
 No alternative tunnel, public bind or unauthenticated port exposure is used.
 
 This launcher refuses production mode, external/inherited database settings,
@@ -28,7 +29,8 @@ MFA/provider/application secrets, private development env files and public host
 arguments. Only the child receives a clean development profile with approved
 proxy/CA trust preserved; task/GitHub/cloud credentials are not forwarded.
 Production startup also refuses OWNER_PREVIEW and non-production NODE_ENV in
-the production-server phase. Existing production MFA/TLS/origin guards remain.
+the production-server phase. Production API and DB entries repeat full strict
+configuration validation, including on warmed workers. Existing production MFA/TLS/origin guards remain.
 Stopping the launcher removes only its marker-owned data/snapshot/access file.
 Restarting creates a fresh demo; review mutations are intentionally disposable.
 
@@ -42,7 +44,7 @@ payment, courier, email/SMS or analytics provider is connected.
 
 | Option | Actual compatibility and control assessment | Current decision |
 | --- | --- | --- |
-| Task-local loopback preview | Current Next architecture, fresh PGlite, zero additional recurring service, no external exposure; task viewer access must be available | Prepared; local rendering/lifecycle acceptance pending |
+| Task-local loopback preview | Current Next architecture, fresh PGlite, zero additional recurring service, no external exposure; task viewer access must be available | Verified locally: 1 integration pass, 14 actual captured views; viewer unavailable |
 | Vercel preview | Root Next app is the compatible target; production-server validation still needs a dedicated certificate-verified preview PostgreSQL role and distinct preview MFA secrets. Serverless disk must not host persistent PGlite | No authorized Vercel project/account/credentials or verified protected plan; not deployed |
 | Other Node host | Must verify Node 24, approved HTTPS, isolated database/secrets, protected ingress, commercial eligibility, quotas and deletion lifecycle | No authorized protected target; not deployed |
 | Existing Cloudflare snapshot | Different Vinext/D1/auth adapter, stale relative to root R6; not a drop-in deployment of this source | Excluded; do not alter it to manufacture a root preview |
@@ -86,3 +88,32 @@ The agent can deploy only after those prerequisites are actually available.
 
 Record corrections with page/language/viewport, observed behavior and desired
 change. This is design review, not public launch or production sign-off.
+
+## Actual screenshot evidence and access limits
+
+The final local verifier passed after actual scroll/decode of lazy images. Its
+14 captures cover BN/EN desktop home, empty search, desktop/mobile product, bag,
+synthetic checkout/confirmation, customer account, admin loading/error/retry,
+owner dashboard/products and Bengali mobile home. The agent visually inspected
+actual mobile/home and admin captures. No generated artwork substitutes for UI.
+The manifest records zero reported automated WCAG violations, incomplete rules,
+zero third-party browser requests and matching runtime source SHA-256
+`6bdf1447696fb6208b62b1d397d5557b21068fff55aac305a80e03d68a9f90ae`.
+
+Download the `gram-bazaar-r6-owner-review.zip` task artifact, extract it using
+your file manager and open `index.html` for the screenshot gallery. It is a
+static review pack, not an interactive website. Generated passwords, private
+access JSON, databases, real account data and operational MFA keys are excluded.
+The synthetic tracking reference visible in the demo confirmation has no live
+production meaning. Test teardown removed the database and access file; no
+unusable server or stale account is advertised as a running owner session.
+
+To resume local interactive review once a supported viewer exists, run the
+versioned launcher through Codex and use only that run's privately stored demo
+access. For hosted deployment, use standard production Next mode with
+OWNER_PREVIEW, E2E_ISOLATED, DATA_DIR and setup overrides absent, dedicated
+synthetic PostgreSQL, verified TLS/origins and distinct approved preview keys.
+The local preview seeder intentionally refuses PostgreSQL: separately review
+and authorize synthetic hosted fixture provisioning rather than bypass it.
+Protected ingress must be verified before exposing this target. The current
+local option adds no recurring infrastructure; hosted plan costs are unverified.

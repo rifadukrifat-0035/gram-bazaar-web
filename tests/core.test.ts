@@ -11,6 +11,7 @@ import { passwordHash, passwordMatches, passwordHashAsync, passwordMatchesAsync,
 import { GET, POST } from "../app/api/[...path]/route";
 import { isProductPurchaseEligible } from "../components/storefront-types";
 import { getCatalog } from "../lib/catalog";
+import sharp from "sharp";
 import Page from "../app/[[...path]]/page";
 let dir: string;
 before(async () => {
@@ -290,14 +291,17 @@ test("media upload requires admin and rejects HTML/SVG; verified image round-tri
     400,
   );
   const png =
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aRuoAAAAASUVORK5CYII=";
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
   assert.equal((await request("admin/media", { data: png })).status, 403);
   const uploaded = await (
     await request("admin/media", { data: png }, cookie)
   ).json();
   const r = await request(uploaded.url.replace("/api/", ""));
   assert.equal(r.headers.get("content-type"), "image/png");
-  assert.equal(Buffer.from(await r.arrayBuffer()).toString("base64"), png);
+  const served=Buffer.from(await r.arrayBuffer());
+  assert.deepEqual(await sharp(served).raw().toBuffer(),await sharp(Buffer.from(png,"base64")).raw().toBuffer());
+  const stored=(await query("SELECT data FROM media WHERE id=$1",[uploaded.url.split("/").at(-1)])).rows[0].data;
+  assert.deepEqual(Buffer.from(stored,"base64"),served,"normalized stored bytes round-trip exactly");
 });
 
 test('Rajshahi district and outside delivery use independent per-method rates',()=>{

@@ -37,6 +37,7 @@ import {
 } from "./admin-data";
 export default function Admin() {
   const [imageUploading, setImageUploading] = useState(false);
+  const [identityAttempt, setIdentityAttempt] = useState(0);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [user, setUser] = useState<AdminUser | null | undefined>(undefined),
     [tab, setTab] = useState<AdminTab>("Overview"),
@@ -51,8 +52,18 @@ export default function Admin() {
     [revision, setRevision] = useState(0),
     [period, setPeriod] = useState("30");
   useEffect(() => {
-    api("auth/me").then((d) => setUser(d.user));
-  }, []);
+    let active = true;
+    api("auth/me")
+      .then((d) => {
+        if (active) setUser(d.user);
+      })
+      .catch((e: unknown) => {
+        if (active) setError(errorMessage(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [identityAttempt]);
   async function load() {
     try {
       const c = await api("catalog");
@@ -84,7 +95,29 @@ export default function Admin() {
     }
   }
   if (user === undefined)
-    return <div className="empty">Loading administration…</div>;
+    return (
+      <main className="empty" lang="en">
+        {error ? (
+          <>
+            <h1>Administration unavailable</h1>
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setIdentityAttempt((n) => n + 1);
+              }}
+            >
+              Retry / <span lang="bn">আবার চেষ্টা</span>
+            </button>
+          </>
+        ) : (
+          <p role="status">
+            Loading administration… <span lang="bn">প্রশাসন লোড হচ্ছে…</span>
+          </p>
+        )}
+      </main>
+    );
   if (!user || user.role === "customer")
     return (
       <AdminLogin
@@ -631,8 +664,8 @@ export default function Admin() {
                   </button>
                   <p className="subtle">
                     Prices use integer poisha; bulk inventory uses integer
-                    grams. Image uploads are limited to PNG, JPEG and WebP, up
-                    to 2 MB.
+                    grams. Upload still PNG, JPEG or WebP images up to 2 MB and
+                    16 megapixels.
                   </p>
                 </form>
               )}

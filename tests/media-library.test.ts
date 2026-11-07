@@ -7,6 +7,7 @@ import path from "node:path";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
+import sharp from "sharp";
 
 const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
@@ -69,14 +70,26 @@ test("upload/list/serve round-trip exposes metadata and never base64", async () 
   );
   assert.equal(item.url, url);
   assert.equal(item.mime, "image/png");
-  assert.equal(item.size_bytes, Buffer.from(png, "base64").length);
   assert.ok(Number.isFinite(Date.parse(item.created_at)));
   assert.ok(!JSON.stringify(page).includes(png));
   const served = await request(url.replace("/api/", ""));
   assert.equal(served.status, 200);
+  const bytes = Buffer.from(await served.arrayBuffer());
+  assert.equal(
+    item.size_bytes,
+    bytes.length,
+    "library size describes the actual normalized asset",
+  );
   assert.deepEqual(
-    Buffer.from(await served.arrayBuffer()),
-    Buffer.from(png, "base64"),
+    await sharp(bytes).raw().toBuffer(),
+    await sharp(Buffer.from(png, "base64")).raw().toBuffer(),
+  );
+  const stored = (await query("SELECT data FROM media WHERE id=$1", [item.id]))
+    .rows[0].data;
+  assert.deepEqual(
+    Buffer.from(stored, "base64"),
+    bytes,
+    "list and HTTP preserve the canonical stored asset",
   );
 });
 test("media pagination is bounded, stable, has no overlap and uses a keyset", async () => {

@@ -31,3 +31,15 @@ Define legally appropriate customer/order retention with the owner before launch
 The connected private source repository is `rifadukrifat-0035/gram-bazaar-web`. Draft PR #12 remains unmerged on `feat/r6-work-completion`. Recovered R6A changes are reviewed separately on `feat/r6-reconciliation-20261107`; see `R6_WORKSPACE_RECONCILIATION.md`. No existing branch is overwritten and main is unchanged. CI evidence must identify its exact source SHA; API access failures are not passing checks.
 
 Request-scoped nonces now protect dynamically rendered HTML. Real HTTPS/proxy/CDN header precedence, caches and load capacity still require a separately approved staging smoke test. Do not enable public indexing or providers during that check.
+
+### R6 finalization boundary
+
+Root Next production API/DB entries enforce the same strict startup contract as
+`next start`, including warmed/serverless-style workers. Missing/malformed MFA
+keys or unsafe TLS/origin/role configuration block service rather than silently
+allowing guest endpoints. Hosting probes and a genuinely protected synthetic
+preview still require provider verification and explicit target authorization.
+Local `npm run preview:owner` is development-only, loopback-only and disposable;
+it must never be used as a public/serverless production database override.
+See `R6_FINAL_SIGNOFF_REPORT.md` and `R6_OWNER_PREVIEW_GUIDE.md` for fresh evidence
+and unresolved owner/provider gates. No deployment is authorized by these docs.

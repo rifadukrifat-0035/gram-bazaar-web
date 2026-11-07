@@ -1,3 +1,47 @@
+## Finalization mission assessment — 2026-11-07 (supersedes historical snapshots)
+
+**R6 implementation incomplete. Local acceptance passed; exact-head CI remains
+UNVERIFIED; production and external provider operations remain BLOCKED.**
+
+The two finalization rotations retain the reconciled ancestry and fix phase
+configuration bypass, API/warmed-DB strict-validation parity, imported address
+projection, journal gaps, actual upload decoding/metadata/resource limits,
+admin loading/retry and safe synthetic owner review. Fresh evidence: 191
+Unit/API, 130 full desktop/mobile passes with six retained width-partition
+skips, 1 dedicated MFA, 16 retained focused browser passes, 1 private preview
+integration/14 real captures, types/lint/build, strict built startup controls,
+tracked secret/version gates and owned native PostgreSQL identity/RLS/commerce/
+migration/encrypted backup/restore PASS. See R6_FINAL_SIGNOFF_REPORT.md for
+source identity, the additional focused security run and actual audit limits.
+
+Production dependency audit zero; eight moderate dev-tool advisories and
+unsupported ESLint plugin peers remain open without unsafe upgrades/overrides.
+No reported violations in automated preview axe scans does not clear their
+incomplete rules, human assistive technology or real devices. Public measured
+JS remains 263542 bytes, seven fonts; this is not field CWV/load certification.
+
+Owner total-factor-loss/factor-replacement protocol remains undecided and its
+emergency implementation is incomplete. Real enrollment/key custody/retirement,
+authorized Supabase clone/grants/Storage/off-site restore/RPO/RTO, legal
+retention/erasure, manual accessibility, protected HTTPS staging, alerts/
+governance, exact-head Actions and explicit release authorization remain open.
+No production data, provider activation, main/PR12 write, merge or deploy.
+
+Owner confirmed no Desktop viewer or connected protected hosting provider.
+Actual current-app screenshots and the versioned owner-preview guide are
+available; no externally reachable preview URL has been verified. Local preview
+is disposable and development-only, with clean credentials and no production
+bypass. Provider identity/plan/commercial eligibility/protection/database/keys
+must be verified and separately authorized before hosted preview deployment.
+
+Current executor still enforces network revision 1 without api.github.com;
+no GitHub connector is callable. The existing saved single-host proposal is
+unapplied. Git push and historical owner-verified e8fdbbb run 42328922840 do not
+establish current CI success. Preserve main b3f8a811, PR12/source fac87a96 and
+original local 0307bbe. Reports below are historical and cannot override this
+assessment. Required detailed matrix and gates: R6_REQUIREMENT_MATRIX.md,
+R6_REMAINING_OWNER_ACTIONS.md.
+
 ## Current local continuation assessment — 2026-11-07
 
 **Reviewable source; new-source CI UNVERIFIED; production BLOCKED.**

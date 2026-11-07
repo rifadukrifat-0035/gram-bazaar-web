@@ -1,6 +1,7 @@
 import { publicOrderItems, publicCustomer, publicOrderHistory } from "@/lib/public-order";
 import { retentionPreview } from "@/lib/retention-preview";
 import { serviceReady } from "@/lib/readiness";
+import {prepareUploadedImage,ImageUploadError} from "@/lib/media-image";
 import { inspectMfaRetirement } from "@/lib/mfa-retirement";
 import {
   orderPage,
@@ -61,7 +62,7 @@ import {
   validMfaEnrollmentInvite,
 } from "@/lib/mfa";
 import { phone, productSchema } from "@/lib/domain";
-import { ApiRequest, json } from "./request";
+import { ApiRequest, ApiError, json } from "./request";
 
 const staff = ["owner", "admin", "orders", "inventory"];
 
@@ -886,30 +887,16 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     if (route === "admin/media" && mut) {
       await requireRole(req, ["owner", "admin"]);
       const v = z.object({ data: z.string().max(2800000) }).parse(b);
-      const bytes = Buffer.from(v.data, "base64");
-      if (bytes.length > 2000000)
-        throw new Error("Maximum upload size is 2 MB");
-      let mime = "";
-      if (
-        bytes
-          .subarray(0, 8)
-          .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
-      )
-        mime = "image/png";
-      else if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)
-        mime = "image/jpeg";
-      else if (
-        bytes.subarray(0, 4).toString() === "RIFF" &&
-        bytes.subarray(8, 12).toString() === "WEBP"
-      )
-        mime = "image/webp";
-      if (!mime) throw new Error("Upload PNG, JPEG or WebP only");
+      let prepared;
+      try {prepared=await prepareUploadedImage(Buffer.from(v.data,"base64"));}
+      catch(error){if(error instanceof ImageUploadError)throw new ApiError(error.message,error.status);throw error;}
+      const {mime,bytes}=prepared;
       const id = randomUUID();
       await transaction(async (db) => {
         await db.query("INSERT INTO media(id,mime,data) VALUES($1,$2,$3)", [
           id,
           mime,
-          v.data,
+          bytes.toString("base64"),
         ]);
         await audit(db, u.id, "media.uploaded", { id, bytes: bytes.length });
       });

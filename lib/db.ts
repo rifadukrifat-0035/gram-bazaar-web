@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
 import { readMigrationFiles, migrationStatus } from "./migration-plan";
+import { validateStartupConfig } from "./startup-config";
 import {
   validateDatabaseUrl,
   validateE2EIsolation,
@@ -17,6 +18,7 @@ export async function database(): Promise<any> {
   // Protect direct DB callers, not just the HTTP request entry point.
   // In production, fail closed even when the pool is already cached.
   validateProductionConfig(process.env);
+  if (process.env.NODE_ENV === "production") validateStartupConfig();
   if (!g.gramDB)
     g.gramDB = (async () => {
       if (process.env.E2E_ISOLATED === "true") {

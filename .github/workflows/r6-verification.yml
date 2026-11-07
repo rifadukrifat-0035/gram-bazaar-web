@@ -52,6 +52,8 @@ jobs:
         run: node --import tsx scripts/scan-committed-secrets.ts
       - name: Known high-severity dependency floors (offline)
         run: node --import tsx scripts/verify-r6-security-versions.ts
+      - name: Production dependency advisory audit
+        run: npm audit --omit=dev
       - name: Unit and API regression tests
         run: npm test
       - name: TypeScript validation
@@ -94,6 +96,8 @@ jobs:
           key: r6-playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+      - name: Private owner-preview lifecycle, commerce and accessible screenshots
+        run: npm run verify:owner-preview
       - name: Real privileged MFA browser enrollment, recovery and replay E2E
         env:
           R6_MFA_BROWSER_TEST: "true"

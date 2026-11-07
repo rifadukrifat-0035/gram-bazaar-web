@@ -22,12 +22,13 @@ function realOrigin(value: string) {
     u.hostname.includes(".")
   );
 }
-// Next's production-server configuration phase runs before request readiness.
+// Shared by Next's production-server phase and production API/DB boundaries;
+// serverless/warmed workers must not depend on a CLI startup hook being called.
 // This validates shape/boundaries only; it does not connect or prove custody,
 // grant safety, domain ownership or entropy of an operator-provided secret.
 export function validateStartupConfig(env: EnvLike = process.env) {
-  // This entry point is called only for Next's production-server phase.
-  // A mistyped or development NODE_ENV must not skip production validation.
+  // Call only from production paths or the explicit production-server phase.
+  // A mistyped/development NODE_ENV in that phase must not skip validation.
   if (env.NODE_ENV !== "production") fail();
   try {
     if (env.OWNER_PREVIEW === "true") fail();

@@ -65,9 +65,11 @@ test counts and skipped tests before considering a release gate satisfied.
   satisfy the new `mfa_verified_at` server-side requirement. Enroll owner,
   admin, orders and inventory users in an explicitly approved migration window.
   Confirm secure recovery and device replacement before enforcing access.
-- A missing MFA key deliberately refuses privileged sessions while leaving
-  guest COD/customer pathways separate. Never set a public/static fixture
-  encryption key to make production login succeed.
+- Missing/malformed MFA keys now refuse the whole strict production configuration
+  at startup and production API/DB boundaries, including warmed pools; restore
+  approved configuration before expecting even guest/API availability. A shaped
+  but cryptographically wrong key denies staff factor/session authentication; it
+  is not a password-only fallback. Never use a public/static fixture key.
 - `R6_FORCE_STAFF_MFA` and `R6_MFA_BROWSER_TEST` exist for **isolated
   validation**, not as deployment toggles. Test-only keys in the E2E harness
   are not suitable for real accounts.

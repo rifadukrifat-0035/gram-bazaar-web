@@ -20,11 +20,12 @@ push access and historical green runs do not establish this acceptance.
 
 ## Owner preview access
 
-The task can prepare and inspect an actual local loopback synthetic preview;
+The task verified an actual local loopback synthetic preview and 14 screenshots;
 the owner must have a supported Desktop/preview viewer to interact with that
 environment. No callable desktop-control/open-viewer tool is offered here.
-If the Codex UI provides Desktop, open it and navigate its Chrome to the local
-address shown by the launcher. The address is not a URL to open on a different
+The owner confirmed neither a Desktop viewer nor a connected protected provider
+is currently available. Review the downloadable screenshot pack now. Once a
+supported viewer is available, Codex can start a new disposable local instance. The address is not a URL to open on a different
 computer. Local screenshots remain reviewable while interactive access is
 unavailable; see the design checklist in `R6_OWNER_PREVIEW_GUIDE.md`.
 
