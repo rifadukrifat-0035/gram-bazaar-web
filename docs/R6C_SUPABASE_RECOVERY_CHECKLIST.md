@@ -7,15 +7,19 @@ Supabase or any persistent database.
 
 ## Provider capabilities and plan guardrail (verified 2026-11-07)
 
-Supabase's current official guidance says **Free projects are not automatically
-backed up daily**. A merchant on Free must establish separately verified,
-encrypted manual/off-site logical backups; the official guide suggests
-`supabase db dump`. Automatic daily backups begin on paid plans and PITR
-is a paid add-on. **Do not upgrade the account or enable PITR without owner
-authorization.**
+Supabase's official backup guide says daily dashboard-accessible backups
+are included for Pro/Team/Enterprise, **not as a Free-plan entitlement**.
+A November 4, 2026 provider FAQ says Supabase is currently taking up to
+seven daily backups for Free projects that may become accessible after a
+paid upgrade, but explicitly warns this could change. Do not treat those
+provider-side copies as a Free-plan recovery guarantee or depend on an
+upgrade to recover business data. On Free, establish separately verified,
+encrypted manual/off-site logical backups (e.g. CLI `supabase db dump`).
+PITR is an add-on; **never upgrade or enable it without owner authorization.**
 
 Sources:
 - https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/kb/troubleshooting/will-backups-be-accessible-from-the-dashboard-immediately-after-upgrading-to-a-paid-plan-hXY4rs
 - https://supabase.com/kb/faqs/platform/free-plan-backups
 - https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
 - https://supabase.com/docs/guides/database/postgres/row-level-security

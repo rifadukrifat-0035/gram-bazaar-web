@@ -77,9 +77,11 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 
 - Added `docs/R6C_SUPABASE_RECOVERY_CHECKLIST.md` based on current official
   Supabase backup, CLI restore and RLS guidance.
-- Provider documentation confirms **no automatic daily database backups on
-  Supabase Free**; owner-approved manual encrypted export, off-site storage
-  and actual restore rehearsal are necessary before a Free-plan launch.
+- Provider docs confirm **no included accessible daily backup entitlement
+  on Supabase Free**; an updated November 2026 FAQ says some Free backups
+  may be kept temporarily for access after upgrading. This is not an
+  owner-controlled no-cost recovery guarantee. A manually tested encrypted
+  export, off-site copy and restore rehearsal remain necessary.
 - Provider backup excludes uploaded Supabase Storage API object contents,
   and `service_role` bypasses RLS; test the real application role and grants
   separately when an authorized disposable clone exists.
@@ -150,3 +152,14 @@ Only temporary, network-disabled PostgreSQL container fixture databases were mig
 - Earlier R6B recovery-code regeneration remains verified on source SHA `e9ec12b4` (run 42308293749, 140 passed). R6C Supabase Free backup/restore checklist is documentation only; R6A Next.js 16 nonce-CSP review is documentation only; neither operated on production.
 - **Release remains BLOCKED** for safe production MFA encryption-key rotation and break-glass/lost device recovery, actual provider-specific Supabase backup/restore/RLS, independent staging CSP/HTTPS, legal erasure/retention, real WCAG/screen-reader/mobile and security review, alerts/rulesets, verified business content/domain and owner approval.
 - **Reproducible next step:** use the current HEAD of `feat/r6-work-completion`, keep Draft PR #12 unmerged, inspect `docs/R6B_PRIVILEGED_MFA_PLAN.md` and `docs/R6C_SUPABASE_RECOVERY_CHECKLIST.md`. Implement an isolated independently reviewed active/previous MFA keyring with per-request fail-closed factor decryptability, old recovery-hash key migration and a safe key-retirement preflight. Test on synthetic PGlite and offline PostgreSQL only. Preserve last green code SHA `4457492c`; rerun full CI and document actual outcomes. Never merge or deploy without owner consent.
+
+### Provider backup nuance — 2026-11-07 re-verification
+
+- Rechecked official https://supabase.com/docs/guides/platform/backups
+  and the November 4 FAQ
+  https://supabase.com/kb/troubleshooting/will-backups-be-accessible-from-the-dashboard-immediately-after-upgrading-to-a-paid-plan-hXY4rs.
+  Free does **not include accessible daily backups**; Supabase says it
+  currently retains some daily copies for possible access after a paid
+  upgrade, which may be discontinued. Corrected earlier overly categorical
+  language stating that no Free backups are taken.
+- No Free plan or billing change, live Supabase query or restore occurred.

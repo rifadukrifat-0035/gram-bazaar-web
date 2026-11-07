@@ -77,9 +77,11 @@ test counts and skipped tests before considering a release gate satisfied.
 ## Supabase Free-plan recovery prerequisite (research only)
 
 See [the Supabase-specific backup/RLS/restore checklist](R6C_SUPABASE_RECOVERY_CHECKLIST.md).
-The provider documents that Free projects lack automatic daily backups, so a
-launch on Free requires an owner-approved, tested manual encrypted backup
-schedule and off-site retention; do not silently buy PITR or upgrade plans.
+The provider does not include dashboard-accessible daily backups as a
+Free-plan entitlement. Its November 2026 FAQ says some Free project backups
+may exist and become accessible *after* a paid upgrade, but this is not a
+reliable no-cost restore plan. Require an approved, tested manual encrypted
+backup schedule and off-site retention; do not buy PITR or upgrade plans.
 The current local PostgreSQL Docker rehearsal is not a provider restore.
 
 ## R6B verified recovery-code replacement (not production activation)
