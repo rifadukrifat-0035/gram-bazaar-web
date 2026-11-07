@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Leaf, LogOut } from "lucide-react";
 import type { AdminTab } from "../admin-data";
+import SessionManager from "./SessionManager";
 import { tabIcons } from "../admin-data";
 
 interface AdminSidebarProps {
@@ -44,6 +45,7 @@ export default function AdminSidebar({
         })}
       </nav>
       <div className="sidebar-bottom">
+        <SessionManager onSignedOut={onLogout} />
         <span className="badge">Development edition</span>
         <p>Demo catalogue · real local records</p>
         <Link href="/en">

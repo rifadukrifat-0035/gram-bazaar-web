@@ -1,6 +1,6 @@
 import { deliveryQuote, deliveryRulesSchema } from "./shipping-rules";
 import { gallerySchema } from "./gallery";
-import { z } from "zod";
+import { z } from "./zod-config";
 export const phone = z
   .string()
   .transform((s) => s.replace(/[\s-]/g, "").replace(/^\+?88/, ""))

@@ -295,7 +295,13 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await page.goto("/admin");
   await page.getByLabel("Email").fill("e2e-owner@example.test");
   await page.getByLabel("Password").fill("E2E-owner-password-2026!");
+  const loginResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/auth/login" &&
+      response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Sign in securely" }).click();
+  const signedIn = await loginResponse;
+  expect(signedIn.status(), await signedIn.text()).toBe(200);
   await expect(page.getByRole("heading", { name: "Your business, at a glance." })).toBeVisible();
 
   await page.getByRole("button", { name: "Orders", exact: true }).click();

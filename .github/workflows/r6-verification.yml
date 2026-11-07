@@ -1,0 +1,100 @@
+name: R6 verification
+
+on:
+  push:
+    branches:
+      - feat/r6-work-completion
+  # Push checks on the existing feature branch are surfaced on Draft PR #12.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r6-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify real PostgreSQL migration, ledger concurrency and backup/restore (offline container)
+        run: node scripts/verify-r6-postgres.mjs
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Offline committed-secret pattern gate
+        run: node --import tsx scripts/scan-committed-secrets.ts
+      - name: Known high-severity dependency floors (offline)
+        run: node --import tsx scripts/verify-r6-security-versions.ts
+      - name: Unit and API regression tests
+        run: npm test
+      - name: TypeScript validation
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Safe isolated build (no remote services)
+        env:
+          SITE_URL: https://ci-preview.example.invalid
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
+        run: npm run build
+      - name: Verify isolated HTTP login before browser tests
+        run: |
+          set -euo pipefail
+          node scripts/e2e-server.mjs > /tmp/r6-e2e-probe.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true; tail -60 /tmp/r6-e2e-probe.log' EXIT
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:4173/api/catalog > /tmp/r6-catalog.json; then break; fi
+            sleep 1
+          done
+          status=$(curl --silent --show-error -o /tmp/r6-login-response.json -w '%{http_code}' -X POST \
+            -H 'Origin: http://127.0.0.1:4173' \
+            -H 'Content-Type: application/json' \
+            --data '{"email":"e2e-owner@example.test","password":"E2E-owner-password-2026!"}' \
+            http://127.0.0.1:4173/api/auth/login)
+          echo "R6 local login status: $status"
+          cat /tmp/r6-login-response.json
+          test "$status" = 200
+      - name: Cache Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: r6-playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Real privileged MFA browser enrollment, recovery and replay E2E
+        env:
+          R6_MFA_BROWSER_TEST: "true"
+        run: npm run test:e2e -- --config=playwright.r6-mfa.config.ts --project=desktop
+      - name: Focused isolated login, registration, checkout and admin E2E
+        run: npm run test:e2e -- tests/e2e/r6-origin-regression.spec.ts tests/e2e/storefront.spec.ts --project=desktop
+      # Run each project against a separately seeded, marker-owned PGlite DB.
+      # This avoids cross-project login counters/order state while retaining
+      # all test cases and production authentication limits.
+      - name: Full isolated desktop E2E
+        run: npm run test:e2e -- --project=desktop
+      - name: Full isolated mobile E2E
+        run: npm run test:e2e -- --project=mobile

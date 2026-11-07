@@ -1,10 +1,14 @@
 import {
   randomBytes,
   scryptSync,
+  scrypt,
   timingSafeEqual,
   createHash,
 } from "node:crypto";
+import { promisify } from "node:util";
 import { query } from "./db";
+import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKeyring, decryptMfaSecretWithKeyring } from "./mfa";
+const scryptAsync = promisify(scrypt);
 export const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 export function passwordHash(password: string) {
   const salt = randomBytes(16).toString("hex");
@@ -16,19 +20,45 @@ export function passwordMatches(password: string, stored: string) {
     b = Buffer.from(key, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
 }
+// Async worker-pool variants for request paths; keep legacy sync helpers for seed scripts.
+export async function passwordHashAsync(password: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  const key = (await scryptAsync(password, salt, 64)) as Buffer;
+  return salt + ":" + key.toString("hex");
+}
+export async function passwordMatchesAsync(password: string, stored: string): Promise<boolean> {
+  const [salt, encodedKey, extra] = stored.split(":");
+  if (extra !== undefined || !/^[a-f0-9]{32}$/i.test(salt ?? "") ||
+      !/^[a-f0-9]{128}$/i.test(encodedKey ?? "")) return false;
+  const supplied = (await scryptAsync(password, salt, 64)) as Buffer;
+  const expected = Buffer.from(encodedKey, "hex");
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
 export async function userFor(request: Request) {
   const token = request.headers
     .get("cookie")
     ?.match(/(?:^|; )gram_session=([^;]+)/)?.[1];
   if (!token) return null;
-  return (
-    (
-      await query(
-        "SELECT u.id,u.email,u.name,u.role,u.addresses FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=$1 AND s.expires_at>now()",
-        [hash(token)],
-      )
-    ).rows[0] || null
-  );
+  // Re-evaluate current database role and MFA enrollment every request.
+  // Historical password-only cookies cannot become privileged after rollout.
+  const row = (await query(
+    "SELECT u.id,u.email,u.name,u.role,u.addresses,s.mfa_verified_at,m.enabled AS mfa_enabled,m.updated_at AS mfa_updated_at,m.secret_ciphertext AS mfa_ciphertext FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN staff_mfa m ON m.user_id=u.id WHERE s.token=$1 AND s.expires_at>now()",
+    [hash(token)],
+  )).rows[0];
+  if (!row) return null;
+  if (PRIVILEGED_ROLES.has(row.role) && staffNeedsMfa()) {
+    if (!row.mfa_enabled || !row.mfa_verified_at || !row.mfa_updated_at ||
+        !row.mfa_ciphertext ||
+        new Date(row.mfa_verified_at).getTime() < new Date(row.mfa_updated_at).getTime())
+      return null;
+    // A correctly formatted but wrong key must not preserve earlier privileged
+    // sessions. Revalidate the active factor's AES-GCM authentication tag on
+    // each staff request without exposing any recovered secret to the client.
+    try {
+      decryptMfaSecretWithKeyring(row.id, row.mfa_ciphertext, mfaKeyring());
+    } catch { return null; }
+  }
+  return { id: row.id, email: row.email, name: row.name, role: row.role, addresses: row.addresses };
 }
 export async function requireRole(request: Request, roles: string[]) {
   const u = await userFor(request);

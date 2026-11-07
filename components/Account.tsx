@@ -5,6 +5,7 @@ import { cartIssueText, type ShoppingItem } from "@/lib/cart-domain";
 import Link from "next/link";
 import { stateLabel } from "@/lib/locale";
 import { Timeline } from "./Timeline";
+import PrivacyTools from "./account/PrivacyTools";
 import { api, money } from "./client";
 import type { Href, Language, Translator, User } from "./storefront-types";
 
@@ -362,6 +363,7 @@ export default function Account({
               )}
             </p>
           </form>
+          <PrivacyTools lang={lang} />
           <Link href={href("shop")}>
             {t("পণ্য দেখুন", "Continue shopping")} →
           </Link>

@@ -104,3 +104,24 @@ With the placeholder URL already present in `.env.local`, run `npm run configure
 - [Verified research references](docs/REFERENCES.md)
 
 বাংলা: আগে `npm ci`, তারপর `npm run setup`, তারপর `npm run dev` চালান। এই সংস্করণে নমুনা অর্ডার পরীক্ষা করুন। বাস্তব ব্যবসা চালুর আগে `docs/PROGRESS.md`-এর বাকি কাজ ও browser tests সম্পন্ন করতে হবে।
+
+
+## R6 security, privacy and browser validation (current feature branch)
+
+R6 source implements encrypted TOTP-based privileged authentication with
+pre-MFA challenges, one-time recovery codes, legacy-session denial and
+session revocation. A secure enrollment invitation and server-side MFA key
+are required; no real production key has been provisioned. The original
+customer/password and guest COD flows are deliberately preserved.
+Non-destructive privacy export/correction/deletion-*review* requests are
+also present; the site never automatically erases customer records.
+
+Last fully verified CI before the latest privacy/MFA browser additions:
+https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42261720880
+(132/132 Node tests; 96 full browser passes, six intentional width/project
+skips; isolated PostgreSQL migration and restore success). Latest source
+commit `8f10d91c` awaits run
+https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42264033043
+for the added forced-MFA UI test and privacy functionality. Do not interpret
+unverified source or older README test totals as a release certificate.
+See `docs/R6_PROGRESS.md` and `docs/R6_RELEASE_READINESS.md`.

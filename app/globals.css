@@ -727,12 +727,27 @@ footer p {
   padding-top: 22px;
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
   font-size: 9px;
   color: #9fb395;
 }
 .footer-bottom > div {
   display: flex;
-  gap: 25px;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  gap: 10px 20px;
+}
+.footer-bottom button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 8px 0;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
 }
 .subtle {
   color: var(--muted);

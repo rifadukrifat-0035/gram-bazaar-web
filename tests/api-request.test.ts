@@ -86,7 +86,7 @@ test("forged Host and forwarded headers cannot authorize production origins", as
   }
 });
 
-test("production requires exact configured origins, including localhost ports", async () => {
+test("production rejects HTTP localhost even if a stale allowlist contains it", async () => {
   const previousAllowed = process.env.ALLOWED_ORIGINS;
   const previousNodeEnv = process.env.NODE_ENV;
   process.env.ALLOWED_ORIGINS = "http://localhost:3000";
@@ -94,7 +94,7 @@ test("production requires exact configured origins, including localhost ports", 
   try {
     assert.equal(
       isAllowedMutationOrigin("http://localhost:3000", "http://localhost:3000"),
-      true,
+      false,
     );
     assert.equal(
       isAllowedMutationOrigin("http://localhost:3001", "http://localhost:3000"),
@@ -102,7 +102,7 @@ test("production requires exact configured origins, including localhost ports", 
     );
     await assert.rejects(() =>
       parseApiRequest(
-        request("http://localhost:3001", {}, "http://localhost:3000/api/orders"),
+        request("http://localhost:3000", {}, "http://localhost:3000/api/orders"),
         Promise.resolve({ path: ["orders"] }),
       ),
       /Forbidden/,

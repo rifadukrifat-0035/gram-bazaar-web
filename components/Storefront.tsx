@@ -942,6 +942,25 @@ export default function Storefront({
           </span>
           <div>
             <Link href={href("privacy")}>{t("গোপনীয়তা", "Privacy")}</Link>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                if (consent === "yes") {
+                  localStorage.setItem("gram-consent", "no");
+                  sessionStorage.removeItem("gram-analytics");
+                  setConsent("no");
+                } else {
+                  localStorage.removeItem("gram-consent");
+                  sessionStorage.removeItem("gram-analytics");
+                  setConsent(null);
+                }
+              }}
+            >
+              {consent === "yes"
+                ? t("পরিসংখ্যানের অনুমতি প্রত্যাহার", "Withdraw analytics consent")
+                : t("পরিসংখ্যানের পছন্দ পরিবর্তন", "Change analytics preference")}
+            </button>
             <Link href={href("terms")}>{t("শর্তাবলি", "Terms")}</Link>
           </div>
         </div>

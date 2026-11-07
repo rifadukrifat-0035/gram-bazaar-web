@@ -1,3 +1,4 @@
+import "@/lib/zod-config";
 import "./fonts.css";
 import "./globals.css";
 import "./editorial.css";

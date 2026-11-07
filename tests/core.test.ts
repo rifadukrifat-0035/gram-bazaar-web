@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { lineTotal, shippingFee, phone, canTransition } from "../lib/domain";
 import { createOrder, updateOrder } from "../lib/orders";
-import { passwordHash, passwordMatches, hash } from "../lib/auth";
+import { passwordHash, passwordMatches, passwordHashAsync, passwordMatchesAsync, hash, rateLimit } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
 import { isProductPurchaseEligible } from "../components/storefront-types";
 import { getCatalog } from "../lib/catalog";
@@ -328,4 +328,66 @@ test("saved cart is private and only fulfilled purchases may be reviewed",async(
  assert.deepEqual(await(await request("account/cart",undefined,cookie)).json(),input().items);
  assert.equal((await request("account/cart")).status,403);
  assert.equal((await request("account/review",{order:"not-owned",product:"test",rating:5,message:"Only real delivered orders"},cookie)).status,403);
+});
+
+test("async scrypt supports legacy customer hashes and rejects malformed hashes", async () => {
+  const legacy = passwordHash("existing-customer-password");
+  assert.equal(await passwordMatchesAsync("existing-customer-password", legacy), true);
+  assert.equal(await passwordMatchesAsync("wrong-password", legacy), false);
+  const modern = await passwordHashAsync("new-customer-password");
+  assert.equal(passwordMatches("new-customer-password", modern), true);
+  assert.equal(await passwordMatchesAsync("new-customer-password", modern), true);
+  assert.equal(await passwordMatchesAsync("wrong", "malformed"), false);
+});
+
+test("atomic signup and logout-all invalidate every customer session", async () => {
+  const email = "r6-" + randomUUID() + "@example.com";
+  const body = { email, password: "strong-registration-password", name: "R6 Test Customer" };
+  const registered = await request("auth/register", body);
+  assert.equal(registered.status, 200);
+  const token = registered.headers.get("set-cookie")?.match(/gram_session=([^;]+)/)?.[1];
+  assert.ok(token);
+  const me = await request("auth/me", undefined, "gram_session=" + token);
+  assert.equal((await me.json()).user.email, email);
+  const login = await request("auth/login", { email, password: body.password });
+  assert.equal(login.status, 200);
+  const second = login.headers.get("set-cookie")?.match(/gram_session=([^;]+)/)?.[1];
+  assert.ok(second);
+  assert.equal((await request("auth/register", body)).status, 400);
+  const revoked = await request("auth/logout-all", {}, "gram_session=" + token);
+  assert.equal(revoked.status, 200);
+  for (const session of [token, second]) {
+    const after = await request("auth/me", undefined, "gram_session=" + session);
+    assert.equal((await after.json()).user, null);
+  }
+  assert.equal((await request("auth/logout-all", {})).status, 403);
+});
+
+test("migration ledger records applied files and detects checksum tampering", async () => {
+  const first = (
+    await query("SELECT filename, checksum FROM schema_migrations WHERE filename='001_initial.sql'")
+  ).rows[0];
+  assert.ok(first?.checksum);
+  await initialize();
+  const count = await query("SELECT count(*)::int AS count FROM schema_migrations");
+  const migrationFiles = (await (await import("node:fs/promises")).readdir("migrations")).filter((f) => f.endsWith(".sql"));
+  assert.equal(count.rows[0].count, migrationFiles.length);
+  await query("UPDATE schema_migrations SET checksum='tampered' WHERE filename='001_initial.sql'");
+  try {
+    await assert.rejects(() => initialize(), /Migration checksum mismatch: 001_initial.sql/);
+  } finally {
+    await query("UPDATE schema_migrations SET checksum=$1 WHERE filename='001_initial.sql'", [
+      first.checksum,
+    ]);
+  }
+});
+
+
+test("authentication rate limiter enforces its counter instead of silently bypassing it", async () => {
+  const key = "r6-rate-limit-" + randomUUID();
+  await rateLimit(key, 2, 900);
+  await rateLimit(key, 2, 900);
+  await assert.rejects(() => rateLimit(key, 2, 900), /Too many requests/);
+  const row = await query("SELECT count FROM rate_limits WHERE key=$1", [hash(key)]);
+  assert.equal(row.rows[0].count, 3);
 });

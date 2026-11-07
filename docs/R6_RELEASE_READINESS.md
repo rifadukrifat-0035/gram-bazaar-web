@@ -1,0 +1,100 @@
+# R6 — Independent Release Readiness (Open Findings)
+
+**Assessment date:** 2026-11-06  
+**Release readiness:** **BLOCKED** — the current branch is a security and reliability work-in-progress, not a certified production release.
+
+## Confirmed safe work
+
+- Existing R1–R5 storefront and administrative architecture retained; no recreation or migration of live stores.
+- Code-level fixes to production origins/configuration, local DB fail-closed behavior, MIME type, and API errors.
+- Legacy-compatible asynchronous password hashing, atomic signup/session insertion, all-session revocation API.
+- File-checksum migration ledger with transaction-scoped PostgreSQL advisory locks; successful offline PostgreSQL 17 legacy-upgrade/concurrent/repeat/rollback and actual pg_dump/pg_restore rehearsal (https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42255370104, disposable-postgres job).
+- CI run 42244224113 on SHA `8842db98`: **125/125 Unit/API tests**, TypeScript, ESLint, isolated Next.js build and HTTP 200 admin login all passed. Focused desktop Playwright: 15 passed. Full desktop/mobile Playwright: **96 passed, 0 failed, 6 skipped** (independent disposable PGlite databases).
+- Confirmed old failure root cause: Next.js internally represents the request URL as `http://localhost:4173` while isolated browser/curl origin is exactly `http://127.0.0.1:4173`. Narrow test-only exception requires the exact client origin, approved internal localhost/127 request URL and verified marker-owned disposable E2E environment. HTTP origins remain forbidden in real production. Authentication rate limits remain enabled.
+- Current `robots.ts` deliberately disallows crawling; localized metadata remains noindex.
+
+## Open issues and severity
+
+| Severity | Area | Finding / launch requirement |
+| --- | --- | --- |
+| High — release blocker | Privileged identity | Encrypted TOTP, pre-MFA challenges, one-time recovery codes and server-side staff-session enforcement are now implemented; latest MFA browser/parallel-recovery CI is pending, and real owner/staff enrollment, key rotation, independent security review and operational recovery are not approved. |
+| High — release blocker | Data durability | Disposable real PostgreSQL 17 migration plus actual dump/restore **passed** with synthetic fixtures, but the intended Supabase project, actual app role/RLS, production-data clone upgrade, provider backups, recovery-time objectives and operational restore plan remain unverified. |
+| High — release blocker | Full verification | Browser E2E is now green in isolated CI (96 passed, 6 skipped), but cross-role security, manual accessibility and genuine staging/deployment smoke tests are not independently signed off. |
+| Medium | CSP | Production script CSP uses `'unsafe-inline'`; choose a safely verified Next.js nonce/hash deployment strategy before claiming strong XSS CSP. |
+| Medium | Privacy | A private JSON export and non-destructive correction/deletion-review queue now exist in source (CI pending). Real erasure, retention decisions, PII-safe logging review, consent UX and third-party transfer impact reviews still require merchant/legal sign-off. |
+| Medium | Operations | Observability, incident procedures, enforced CI branch rules and audited deployment rollback remain incomplete. |
+| Medium | SEO | Domain, canonical, product schema and sitemap must be confirmed; retain noindex until owner publication approval. |
+| Medium | Accessibility | WCAG 2.2 AA audit and screen reader/mobile/keyboard checks still need execution. |
+
+This document is a source-review record, not a claim of regulatory compliance or that all security defects have been found.
+
+## Final launch order
+
+1. Finish MFA, session and role testing; close Critical/High findings.
+2. Preserve the successful offline PostgreSQL/pg_dump rehearsal, then require explicit owner authorization and verified real-Supabase backup before any staging clone migration, RLS review or provider restore exercise.
+3. Preserve green isolated Playwright E2E (run 42244224113); review six skipped cases, perform manual mobile/accessibility, privacy and performance audits on staging before launch.
+4. Set domain and verify external integrations individually; real couriers/payment/SMS remain disabled until explicitly approved.
+5. Protect `main`, require reviewed PR and passing CI, and obtain owner authorization for merge/deployment.
+6. Perform staged smoke checks and monitoring before a separately approved public release.
+
+## Browser E2E recovery — verified evidence (2026-11-06)
+
+- Initial failed full run: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42232069165 — 60 failed, 30 passed, 6 skipped.
+- Final verified full run: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42244224113 — 96 passed, 0 failed, 6 skipped; 15/15 additional focused checks; 125/125 unit/API tests and all static/build checks.
+- Distinct desktop/mobile disposable PGlite stores prevent accumulated test-order/rate-limit state from one browser project influencing the next. Production rate limits were not changed or disabled. The six skipped project/width combinations in `tests/e2e/r4-audit.spec.ts` are intentionally assigned to the opposite project, where the corresponding widths run.
+- A green isolated browser suite is **not** equivalent to owner/staff MFA, secure recovery, live PostgreSQL migration/restore assurance, independent accessibility or production security approval.
+
+
+## R6B/R6D change checkpoint — current validation pending
+
+- Source commit `8f10d91c` contains the isolated real-MFA browser test,
+  additional all-role and concurrent recovery-code tests, MFA RLS/restore
+  assertions and customer privacy review/export/API/browser work.
+- CI: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42264033043
+  — do not claim success until both PostgreSQL and complete desktop/mobile
+  quality jobs finish.
+- The first dedicated MFA browser attempt reached final replay rejection
+  but failed only due ambiguous Next.js route-announcer/alert selector; code
+  targeted the own login form alert in the subsequent commit. See run
+  https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42263207779.
+- No real database or personal data was used. **Release remains BLOCKED.**
+
+## Latest source validation checkpoint — 2026-11-07
+
+- Source SHA `9f888d95` / full workflow https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42271400061: **SUCCESS** for both quality and disposable-postgres jobs.
+- Unit/API **138 pass / 0 fail**; TypeScript, lint, isolated Next.js production build, HTTP login **PASS**.
+- Real MFA browser enrollment/verification/recovery/replay **1 pass**; focused desktop E2E **16 pass**.
+- Full desktop **56 pass, 3 intentional skips**; full mobile **56 pass, 3 intentional skips**. Combined full E2E **112 pass / 0 fail / 6 intentionally skipped**.
+- Bengali analytics consent selector ambiguity fixed (test-only, `f5cf8564`); strict product/category path cardinality and positive/negative browser regression added (`9f888d95`).
+- **Release remains BLOCKED:** actual production MFA key provisioning, owner-staff enrollment/factor reset, real-hosting backup/restore/RLS and independent CSP/WCAG/privacy/security audits are still missing. No public indexing, deployment or production data access approved.
+
+## 2026-11-07 nested privacy-export hardening — current source gate
+
+- **Source SHA `8c460042`: PASS**, https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42273223002. Unit/API **138 pass**, MFA dedicated browser **1 pass**, focused desktop **16 pass**, full desktop **56 pass + 3 intentional skips**, full mobile **56 pass + 3 intentional skips**; TypeScript, lint, isolated production build, HTTP smoke and offline PostgreSQL migration/restore **PASS**.
+- Customer data portability now restricts individual order-item JSON fields to public product ID, translations, package weight/quantity and displayed price/line total; a synthetic legacy fixture proves cost, internal memo and delivery metadata are not exported.
+- **Still release-blocked:** approved MFA key deployment and controlled recovery, real Supabase provider/role backup and restore, retention and erasure policy, consent/PII legal review, complete manual WCAG, independent CSP/staging security review and owner sign-off.
+
+## Verified R6B recovery-code replacement — 2026-11-07
+
+- **Commit `e9ec12b4`: PASS** both GitHub Actions jobs:
+  https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42308293749.
+  140 Unit/API passed; MFA browser 1; focused desktop 16;
+  desktop/mobile 112 passes with 6 established viewport/project skips;
+  TypeScript/lint/build/HTTP and disposable PostgreSQL migration/restore passed.
+- New staff recovery-code regeneration requires an already MFA-verified
+  session, password and fresh TOTP; all existing recovery codes, previous
+  sessions and pending challenges are atomically revoked. Ten replacements
+  display once; all sensitive data remain server-private except that one
+  response. Synthetic concurrency test confirms only one request succeeds.
+- **Release blocker remains:** owner-approved device-loss rescue, old-factor
+  replacement, encryption key/factor migration, key retirement and
+  independent staging security assessment are not completed. The
+  checked-in code must not be treated as an authorized production MFA
+  migration.
+
+## Latest verified source gate — 2026-11-07 R6G
+
+- **Source SHA `4457492c` / full CI SUCCESS:** https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42310238938.
+- New offline tracked-file high-confidence secret scan **PASS** (private `.env` detection, PEM and selected AWS/GitHub/Supabase/payment tokens; fixture regression). **142/142 Unit/API tests**, TS/lint/build/HTTP login PASS; privileged-MFA browser **1 pass**, focused desktop **16 pass**; desktop **56 pass + 3 intentional skips**, mobile **56 pass + 3 intentional skips**. Total full desktop/mobile **112 pass, 0 fail, 6 established skips**. Disposable PostgreSQL migration/pg_dump/pg_restore PASS.
+- R6A separate nonce CSP review and HSTS correction are docs only (`1d35f33c`), not an implemented deployment CSP improvement. R6C Supabase Free manual backup/roles/storage checklist is docs only (`ac2bd200`), not a provider restore. Existing preview noindex remains enforced.
+- **BLOCKED for production:** MFA key rotation/owner lost-factor recovery, real Supabase role/RLS and storage/data restore rehearsal, privacy-retention approval, independent CSP/WCAG/pen test, dependency/historical secret scanning, monitoring/alerting, branch protection and merchant launch approval.
