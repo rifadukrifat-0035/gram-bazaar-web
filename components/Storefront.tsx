@@ -54,6 +54,8 @@ export default function Storefront({
   const href = (s = "") => "/" + lang + (s ? "/" + s : "");
   const [data, setData] = useState<any>(initial),
     [error, setError] = useState(initialError),
+    [catalogAttempt, setCatalogAttempt] = useState(0),
+    [catalogPending, setCatalogPending] = useState(false),
     [ready, setReady] = useState(false),
     [drawer, setDrawer] = useState(false),
     [nav, setNav] = useState(false),
@@ -68,9 +70,24 @@ export default function Storefront({
   const authSequence = useRef(0);
   const { cart, setCart, status: cartStatus, conflict: cartConflict, reload: reloadCart, legacy: legacyCart, restoreLegacy } = useShoppingCart(user);
   useEffect(() => {
+    let active = true;
+    setCatalogPending(true);
     api("catalog")
-      .then(setData)
-      .catch((e) => setError(e.message));
+      .then((catalog) => {
+        if (active) {
+          setData(catalog);
+          setError("");
+        }
+      })
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : "Request failed");
+      })
+      .finally(() => {
+        if (active) setCatalogPending(false);
+      });
+    return () => { active = false; };
+  }, [catalogAttempt]);
+  useEffect(() => {
     let active = true;
     const refreshAuth = (event?: Event) => {
       if (event?.type === "gram-auth-updated" || event?.type === "storage") setUser(undefined);
@@ -327,14 +344,23 @@ export default function Storefront({
       <main id="main-content" tabIndex={-1}>
         {error ? (
           <div className="empty error">
-            {error}
+            <h1>{t("পণ্যের তালিকা অনুপলব্ধ", "Catalogue unavailable")}</h1>
+            <p role="alert">{error}</p>
             <p>{t("পণ্যের তালিকা এখন পাওয়া যাচ্ছে না। কিছুক্ষণ পরে আবার চেষ্টা করুন।", "The catalogue is unavailable. Please try again shortly.")}</p>
+            <button type="button" className="button" disabled={catalogPending} onClick={() => {
+              setCatalogPending(true);
+              setCatalogAttempt((attempt) => attempt + 1);
+            }}>{t("পণ্যের তালিকা আবার আনুন", "Retry catalogue")}</button>
+            {catalogPending && <p role="status">{t("পণ্যের তালিকা আবার আনা হচ্ছে…", "Retrying catalogue…")}</p>}
           </div>
         ) : !data ? (
-          <div className="loading">
-            <div />
-            <div />
-            <div />
+          <div className="empty" role="status">
+            <h1>{t("পণ্যের তালিকা আনা হচ্ছে…", "Loading catalogue…")}</h1>
+            <div className="loading" aria-hidden="true">
+              <div />
+              <div />
+              <div />
+            </div>
           </div>
         ) : (
           <>

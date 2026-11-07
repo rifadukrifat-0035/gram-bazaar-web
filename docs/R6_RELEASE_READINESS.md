@@ -1,3 +1,10 @@
+> Current continuation pointer — R7A (2026-11-07): see `R7A_REPORT.md` and
+> `R7_PROGRESS.md` for fresh source/gates. Approved API access now independently
+> confirms R6 run42358864233 attempt1 failure and controlled unchanged-source
+> attempt2 SUCCESS for both jobs. No native-crash fix is inferred. Older API-blocked
+> paragraphs below describe historical environment observations. Production and
+> owner/provider gates remain open; R7B is not authorized by this execution.
+
 ## Finalization mission assessment — 2026-11-07 (supersedes historical snapshots)
 
 **R6 implementation incomplete. Local acceptance passed; exact-head CI remains

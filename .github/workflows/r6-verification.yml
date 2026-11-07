@@ -48,6 +48,18 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Runtime diagnostics without environment values
+        run: |
+          node --input-type=module <<'JS'
+          import { availableParallelism, release } from "node:os";
+          import { getHeapStatistics } from "node:v8";
+          console.log(JSON.stringify({
+            node: process.version, v8: process.versions.v8,
+            platform: process.platform, architecture: process.arch,
+            kernel: release(), parallelism: availableParallelism(),
+            heapLimitMiB: getHeapStatistics().heap_size_limit / 1024 / 1024
+          }, null, 2));
+          JS
       - name: Offline committed-secret pattern gate
         run: node --import tsx scripts/scan-committed-secrets.ts
       - name: Known high-severity dependency floors (offline)

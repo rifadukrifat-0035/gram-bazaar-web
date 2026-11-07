@@ -482,3 +482,20 @@ live PR metadata and new Actions conclusions remain unverified.
   **R6 implementation incomplete**. Highest-priority next action: apply the
   existing approved narrow API-host proposal (or provide the supported GitHub
   connector) and verify the final SHA's complete Actions jobs.
+
+## R7A continuation — bounded baseline and loading audit
+
+Latest starting remote/local `45ccd43dde271e0591106f1a279eed3b9d2c2452` verified
+and fetched without reset/rebase/branch replacement. Approved API now confirms
+PR12 remains open draft at fac87a96. Run42358864233 attempt1 quality failed at
+Unit/API; disposable-postgres passed. Controlled attempt2 at unchanged source
+completed both jobs success; no runtime/application fix is claimed for that
+native failure. Raw logs redirect to a separately blocked official host; only
+an exact-host settings proposal was saved, never applied/published by this task.
+
+R7A reproduces and fixes catalogue retry/announced-state gaps and sticky real
+SSR failure after successful client recovery. Twelve focused desktop/mobile
+cases pass, preserving bag/identity/permissions and unexcluded axe assertions.
+No schema, dependencies, stock/payment/auth contracts, provider, merchandising,
+default-language or redesign implementation changed. Final acceptance/source
+identity are recorded in R7A_REPORT.md and R7_PROGRESS.md. R7B not started.

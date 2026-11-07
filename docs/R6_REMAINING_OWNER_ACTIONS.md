@@ -1,3 +1,9 @@
+> R7A update: normal Actions API reads now work through the approved host.
+> The historical API-host action below is resolved for this executor. A separate
+> exact-host proposal for official redirected logs is saved but unapplied; see
+> R7A_REPORT.md for verified job conclusions, limitations and the new source.
+> Provider/identity/legal/manual-accessibility/release actions remain separate.
+
 # Remaining owner actions — separate approvals, not task execution
 
 Date: 2026-11-07 (Asia/Dhaka). Source/test verification is distinct from

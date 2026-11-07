@@ -1,3 +1,10 @@
+> R7A continuation: the original 14-image R6 pack and fingerprint below are
+> historical evidence, preserved unchanged. Fresh current-source synthetic
+> preview and catalogue outage/recovery captures are described in R7A_REPORT.md.
+> No external preview URL or owner design approval is inferred. Earlier
+> Codespace commands pinned to R6 SHA45ccd43 must not be mistaken for the final
+> R7A checkout; use the fresh task checkpoint/conditional handoff artifact.
+
 # Gram Bazaar owner review — private synthetic preview
 
 This guide concerns the current root Next.js application. The old
