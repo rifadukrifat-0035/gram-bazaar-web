@@ -1,3 +1,10 @@
+## Verified CI baseline for autonomous continuation — 2026-11-07
+
+- Branch `feat/r6-reconciliation-20261107`, exact source `6a96a3fdd656a1e9d5736de3dc2c9e0378fde8d6`.
+- Owner-verified full CI: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42323566026 — both jobs PASS; 155 Unit/API, 116 full browser passes with 6 intentional project/viewport skips, dedicated MFA browser, 16 focused E2E, TypeScript, lint, build, security gates and disposable PostgreSQL backup/restore.
+- Evidence attribution: the owner supplied and verified these final conclusions. This executor retried the normal read-only run view once at continuation; Actions API access remains Forbidden, while Git branch heads match. This supersedes earlier *baseline* CI-unknown wording without claiming direct API verification.
+- Original R6A branch, PR #12 source `fac87a96`, and main `b3f8a811` remain preserved. Continue on reconciled ancestry; do not repeat reconciliation.
+
 # R6 — Independent Release Readiness (Open Findings)
 
 **Assessment date:** 2026-11-06  

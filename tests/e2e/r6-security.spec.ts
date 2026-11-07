@@ -106,3 +106,127 @@ test("R6A real HTTP boundaries reject methods/types/origins and keep private res
   expect(me.headers()["cache-control"]).toContain("no-store");
   expect((await me.json()).user).toBeNull();
 });
+
+test("R6A reviewed nonce policy survives soft navigation, prefetch and locale changes without document reuse", async ({
+  page,
+}) => {
+  const rsc: { csp: string; cache: string }[] = [];
+  page.on("response", (response) => {
+    if (response.request().headers().rsc === "1")
+      rsc.push({
+        csp: response.headers()["content-security-policy"] ?? "",
+        cache: response.headers()["cache-control"] ?? "",
+      });
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem("gram-consent", "no");
+    (window as any).__reviewViolations = [];
+    document.addEventListener("securitypolicyviolation", (e) =>
+      (window as any).__reviewViolations.push(e.effectiveDirective),
+    );
+  });
+  const response = await page.goto("/en/shop");
+  expect(response!.headers()["cache-control"]).toContain("no-store");
+  await page.evaluate(
+    () => ((window as any).__documentMarker = "same-document"),
+  );
+  await page
+    .locator('article.product a[href="/en/products/patali"]')
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/en\/products\/patali$/);
+  await page.getByRole("button", { name: "Add to bag", exact: true }).click();
+  await page.locator("a.language").click();
+  await expect(page).toHaveURL(/\/bn\/products\/patali$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+  await page.getByRole("button", { name: "ব্যাগ খুলুন", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => (window as any).__documentMarker)).toBe(
+    "same-document",
+  );
+  expect(await page.evaluate(() => (window as any).__reviewViolations)).toEqual(
+    [],
+  );
+  expect(rsc.length).toBeGreaterThan(0);
+  for (const response of rsc) {
+    expect(response.csp).toContain("'strict-dynamic'");
+    expect(response.cache).toContain("no-store");
+  }
+});
+
+test("R6A parser-inserted same-origin scripts and event handlers cannot inherit trust", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("gram-consent", "no"));
+  await page.route("**/untrusted-review.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: "window.__untrustedExternal=true",
+    }),
+  );
+  await page.route("**/en/cart", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text())
+        .replace(
+          "</head>",
+          '<script src="/untrusted-review.js"></script></head>',
+        )
+        .replace(
+          "</body>",
+          '<img alt="Untrusted fixture" src="/review-absent-image.png" onerror="window.__untrustedHandler=true"></body>',
+        ),
+    });
+  });
+  await page.goto("/en/cart");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open shopping bag", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as any).__untrustedExternal),
+  ).toBeUndefined();
+  expect(
+    await page.evaluate(() => (window as any).__untrustedHandler),
+  ).toBeUndefined();
+});
+
+test("R6A image-suffixed 404 documents cannot skip nonce protection or accept forged locale", async ({
+  request,
+  page,
+}) => {
+  const response = await request.get("/en/products/not-a-real-product.svg", {
+    headers: {
+      "x-nonce": "hostile-nonce",
+      "x-gram-locale": "bn",
+      "Content-Security-Policy": "script-src *",
+    },
+  });
+  expect(response.status()).toBe(404);
+  const policy = response.headers()["content-security-policy"];
+  expect(policy).toContain("'strict-dynamic'");
+  expect(policy).not.toContain("hostile-nonce");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  // Next streams an error shell, then hydrates the trusted root layout.
+  await page.setExtraHTTPHeaders({
+    "x-nonce": "hostile-nonce",
+    "x-gram-locale": "bn",
+  });
+  const document = await page.goto("/en/products/not-a-real-product.svg");
+  expect(document!.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "404", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  const nonce = document!
+    .headers()
+    ["content-security-policy"].match(/'nonce-([^']+)'/)![1];
+  const initialScripts =
+    (await document!.text()).match(/<script\b[^>]*>/g) ?? [];
+  expect(initialScripts.length).toBeGreaterThan(0);
+  for (const script of initialScripts)
+    expect(script).toContain(`nonce="${nonce}"`);
+});

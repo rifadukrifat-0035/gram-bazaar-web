@@ -1,3 +1,10 @@
+## Verified CI baseline for autonomous continuation — 2026-11-07
+
+- Branch `feat/r6-reconciliation-20261107`, exact source `6a96a3fdd656a1e9d5736de3dc2c9e0378fde8d6`.
+- Owner-verified full CI: https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42323566026 — both jobs PASS; 155 Unit/API, 116 full browser passes with 6 intentional project/viewport skips, dedicated MFA browser, 16 focused E2E, TypeScript, lint, build, security gates and disposable PostgreSQL backup/restore.
+- Evidence attribution: the owner supplied and verified these final conclusions. This executor retried the normal read-only run view once at continuation; Actions API access remains Forbidden, while Git branch heads match. This supersedes earlier *baseline* CI-unknown wording without claiming direct API verification.
+- Original R6A branch, PR #12 source `fac87a96`, and main `b3f8a811` remain preserved. Continue on reconciled ancestry; do not repeat reconciliation.
+
 # Current recovery checkpoint — 2026-11-07 (Asia/Dhaka)
 
 The local R6A branch survived at `0307bbef87c203d34eea8ce074fd28256d0cc926`;
@@ -242,3 +249,12 @@ reconciled ancestry. Do not resume from old `0307bbe` or overwrite PR #12.
 
 
 Final header-refinement validation: focused desktop/mobile nonce, hostile-origin and retained design **22/22 PASS** (31.1s); dedicated newer MFA enrollment/recovery/replay **1/1 PASS** (6.0s). Final Node suite **155/155 PASS**; typecheck, lint and rebuilt application PASS. GitHub full CI remains unverified because API access is Forbidden.
+
+## Continuation milestone 1 — reviewed CSP / nonce
+
+Source review and expanded adversarial desktop/mobile browser checks **10/10 PASS**
+(15.8s). Soft navigation/RSC, locale/cart state, same-origin parser-script and
+event-handler injection, image-suffixed 404 documents, nonces and private cache
+headers verified. No runtime relaxation. Details and residual raw-404-shell
+language limitation: `R6_CONTINUATION_REVIEW.md`. Current Actions API is still
+Forbidden; baseline CI run 42323566026 is recorded as owner-verified.
