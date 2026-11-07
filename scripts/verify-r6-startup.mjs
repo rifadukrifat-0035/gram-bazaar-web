@@ -1,6 +1,7 @@
 // Built-server refusal test. No database/service connection or production key.
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 
 for (const fixture of [
   { SITE_URL: "https://ci-preview.example.invalid" },
@@ -82,4 +83,68 @@ for (const fixture of [
 }
 console.log(
   "PASS built Next server refuses placeholder origin and missing MFA key without connecting or leaking secrets",
+);
+
+// Positive control: valid server-only shape may serve liveness without a DB
+// connection. The DSN is unreachable loopback; no persistent target exists.
+const valid = spawn(
+  process.execPath,
+  [
+    "node_modules/next/dist/bin/next",
+    "start",
+    "--hostname",
+    "127.0.0.1",
+    "--port",
+    "4181",
+  ],
+  {
+    env: {
+      PATH: process.env.PATH,
+      HOME: process.env.HOME,
+      NODE_ENV: "production",
+      NEXT_TELEMETRY_DISABLED: "1",
+      SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org",
+      DATABASE_URL:
+        "postgresql://commerce_app:PRIVATE-CANARY-q7R9v2N8@127.0.0.1:1/not_used?sslmode=verify-full",
+      MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  },
+);
+const exited = new Promise((resolve, reject) => {
+  valid.once("exit", resolve);
+  valid.once("error", reject);
+});
+let positiveOutput = "";
+valid.stdout.on("data", (b) => {
+  positiveOutput += b;
+});
+valid.stderr.on("data", (b) => {
+  positiveOutput += b;
+});
+const stop = setTimeout(() => valid.kill("SIGKILL"), 15000);
+try {
+  let response;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    response = await fetch("http://127.0.0.1:4181/api/health", {
+      signal: AbortSignal.timeout(1000),
+    }).catch(() => null);
+    if (response?.status === 200) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.equal(
+    response?.status,
+    200,
+    "Valid production configuration must serve no-DB liveness",
+  );
+  assert.deepEqual(await response.json(), { status: "ok" });
+  assert.match(response.headers.get("X-Request-ID"), /^[a-f0-9-]{36}$/);
+  assert(!positiveOutput.includes("PRIVATE-CANARY"));
+} finally {
+  if (valid.exitCode === null) valid.kill("SIGTERM");
+  await exited;
+  clearTimeout(stop);
+}
+console.log(
+  "PASS valid synthetic production configuration serves liveness on loopback without initializing a database",
 );
