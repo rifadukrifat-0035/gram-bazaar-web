@@ -1,5 +1,10 @@
 # R6H — Internal Second-Pass Security, Commerce and Release Review
 
+> Historical checkpoint below. Its older CSP/keyring implementation statuses
+> are superseded by the reconciled owner-verified source and continuation ledger.
+> See `R6_PROGRESS.md` and `R6_FINAL_LOCAL_AUDIT_20261107.md` for current scope,
+> actual local evidence and remaining release gates. No external audit implied.
+
 **Scope:** Source-level adversarial re-review of the existing R6 modular
 monolith, changes through the parent of this document, migration integrity
 and isolated CI contracts. **Not an independent third-party audit or a

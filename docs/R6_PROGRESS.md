@@ -1,3 +1,39 @@
+## Latest integrated local checkpoint — 2026-11-07
+
+Current tested acceptance source: `b38fc6c6109b2953afdb6a57b4c91da67980ef9f`
+(runtime milestone `014285b4f8a556399c27ea43a3d67e24e2989ac1`). Source
+rotations and remaining R6B–R6H gates are in `R6_FINAL_LOCAL_AUDIT_20261107.md`.
+This current section supersedes older historical pending/implementation status.
+
+Actual local acceptance: **175 Unit/API PASS**, full desktop **64 PASS + 3
+intentional skips** (3.7m), full mobile **64 PASS + 3 intentional skips** (3.2m),
+combined **128 PASS / 0 FAIL / 6 established viewport skips**; dedicated real
+MFA/owner safeguards/authenticated axe **1 PASS** (7.1s). Native PostgreSQL
+identity/RLS, actual pg.Pool commerce concurrency and CLI/migration/authenticated
+archive/pg_dump/pg_restore all PASS. Clean locked installation (378 packages,
+7s), repeat 175 Node tests, lint/build and actual production-startup negative
+and positive no-DB controls PASS. Exact retained CI focused subset **16 PASS**
+(44.9s); final TypeScript, tracked-secret/security-floor and whitespace checks
+PASS. Browser runtime was 014285b; the final isolated /ready-only follow-up
+retested 175 Node cases, build/lint and actual HTTP readiness 200/true on the
+disposable fixture and 503/false on the unreachable loopback DSN. No schema or
+browser-test suppression; full browser suite was not repeated for that probe.
+
+Production npm audit has **0 findings**. Full audit retains **8 moderate dev-tool
+findings**; clean install warns ESLint 9.39.5 is unsupported. Retained react,
+jsx-a11y and import plugins do not declare ESLint 10 compatibility; no forced
+upgrade, peer-check bypass, incompatible downgrade or audit suppression.
+
+New-source remote CI is **UNVERIFIED**: enforced runtime revision 1 still lacks
+api.github.com; no GitHub connector is callable. Saved one-host settings proposal
+remains unapplied/unpublished. Git publication working does not prove CI green.
+Next verification must use the approved connector or supported reviewed/published
+narrow API-host configuration, then inspect Actions for the exact final head.
+No alternate-host/routing/credential bypass. The original branch 0307bbe,
+PR #12/source fac87a96 and main b3f8a811 are preserved. Production is BLOCKED;
+no real key retirement/account recovery, persistent Supabase, providers,
+indexing, deployment or main merge was performed.
+
 ## Verified continuation baseline — 2026-11-07
 
 Owner independently verified https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42328922840 at source `e8fdbbb04c630ddfd3077d4aee81b2443e9629c0`: both jobs passed; 159 Unit/API, 122 full browser passes, six established skips, dedicated MFA, 16 focused E2E, TS/lint/build/security, native PostgreSQL identity/RLS and backup/restore. This supersedes prior CI-pending status for that source. The executor still lacks api.github.com in its runtime policy and has no callable GitHub connector; future source CI is not inferred from the supplied baseline. Completed CSP and identity-race fixes are retained.
@@ -339,3 +375,10 @@ Exact pushed milestone 5: `5e194b0f6b4141953de5db67a2f08b0c549dce6d`.
 - Fresh origin-generated request IDs and optional minimized events omit URL/query, identifiers, body, headers, IP, SQL and error messages. Actual logging test proves private canaries absent, including failure responses. No collector or alert service is enabled.
 - Focused operations/startup **5 named PASS**; complete Unit/API **175 PASS**, lint PASS, build PASS. Native identity/RLS regression and actual pg.Pool commerce/stock/cart/shipment/outbox concurrency PASS. Fresh production dependency audit **0 findings**, full development audit retains **8 moderate**. Final browser/build/static gate checkpoint follows after completion.
 - Current environment metadata still shows restricted revision 1, no api.github.com and no callable GitHub connector. The saved one-host settings proposal has not been applied/published. No restricted API request was retried and no CI success is inferred.
+
+Exact operations checkpoint `014285b4f8a556399c27ea43a3d67e24e2989ac1`;
+positive startup control `fb889cc15e4b305d3d9ac55f3081dd8a4357a94b`;
+final readiness review `b38fc6c6109b2953afdb6a57b4c91da67980ef9f`. The last
+review caught and corrected a probe-column typo using the existing token_hash
+schema; tests were retained. Detailed per-source final acceptance and remaining
+external gates are in `R6_FINAL_LOCAL_AUDIT_20261107.md`.

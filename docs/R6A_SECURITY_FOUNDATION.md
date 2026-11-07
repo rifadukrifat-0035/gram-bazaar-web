@@ -34,7 +34,7 @@ All pre-existing features, transactions, bilingual capabilities, and domain guar
 ### 2.1 Production Configuration Validation (`lib/config.ts`)
 - **HTTPS Enforcement**: In production (`NODE_ENV === "production"`), `SITE_URL` must be a valid bare HTTPS origin. Plain HTTP or malformed URLs are rejected at startup.
 - **Strict Allowed Origins**: `ALLOWED_ORIGINS` in production rejects wildcard `*` and insecure HTTP protocols (allowing local HTTP origins only when explicitly configuring local development/testing).
-- **PostgreSQL Connection String Validation**: `validateDatabaseUrl` enforces valid `postgresql:` or `postgres:` protocols and requires an explicit hostname. In production, local database fallback is blocked unless `ALLOW_LOCAL_DB === "true"` is explicitly passed for preview/build verification.
+- **PostgreSQL Connection String Validation**: `validateDatabaseUrl` enforces PostgreSQL protocol and hostname. Production always refuses `ALLOW_LOCAL_DB=true`; use the verified disposable E2E harness for local production-mode tests. The production-server config phase additionally requires an application-specific identity, non-placeholder password, strict `sslmode=verify-full`, bounded non-overridable connection options and valid server MFA keyring shape. Offline builds do not connect or require actual runtime secrets. These checks do not certify real database grants, CA deployment or key custody.
 - **Credential Hygiene**: Validates that setup-time credentials (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) are not relied upon as persistent runtime configuration.
 
 ### 2.2 Strict Environment Isolation (`lib/config.ts`, `lib/db.ts`)

@@ -113,3 +113,20 @@ row-level business readiness, capacity or provider health certification. Content
 publication correctness still needs merchant review. Production-only npm audit
 after the new dev tooling reports zero vulnerabilities; the full audit retains
 the eight documented moderate development-tool findings.
+
+Clean `npm ci` reproduced the lockfile (378 packages, 7s) and emitted an actual
+ESLint 9.39.5 unsupported-version deprecation warning. This is a tooling
+maintenance gate alongside the minimatch findings, not a production-only audit
+failure. Review a supported Next/TypeScript-eslint-compatible tooling upgrade;
+do not hide the warning or apply the audit's incompatible Next-config downgrade.
+Installed Next-config permits ESLint >=9 and TypeScript-eslint permits 10, but
+the retained react 7.37.5, jsx-a11y 6.10.2 and import 2.32.0 plugins declare
+ESLint peers only through 9. A blind major bump would violate those contracts;
+coordinated upstream-compatible remediation remains open. No peer-check bypass.
+
+Final schema-drift review additionally checks authentication and catalogue
+tables without reading rows. A renamed users table cannot yield ready=true.
+Real built HTTP returns 200/true on the owned initialized PGlite fixture and
+503/false/no-store for an unreachable synthetic loopback PostgreSQL target.
+The CI HTTP fixture now asserts positive readiness before login. No schema,
+real credentials, operational grants or production setup were changed.

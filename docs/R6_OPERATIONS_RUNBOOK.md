@@ -114,6 +114,13 @@ A key change without proper rollout can lock out every staff account.
 Historical code already authenticates correctly only under its configured
 key; no keyring experiment is considered release-ready.
 
+The reconciled baseline now contains locally and CI-tested staged active/previous
+key compatibility and a complete-visibility read-only retirement report; the
+historical single-key implementation warning above is not its current source
+status. Use `R6B_KEY_ROTATION_RUNBOOK.md`. No operational retirement, real factor
+replacement, custody procedure or lost-all-factors recovery is authorized by
+that source evidence or by the owner diagnostic UI.
+
 ## Offline CI secret-scanning gate — 2026-11-07
 
 New `scripts/scan-committed-secrets.ts` executes via the R6 CI
