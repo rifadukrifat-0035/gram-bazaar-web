@@ -122,9 +122,15 @@ real screenshots, the sanitized evidence manifest and a review guide.
 
 ## Third pass — final accumulated R6 audit
 
-Source inventory and changed controls re-reviewed separately. The post-commit
-identity checkpoint is recorded by the final documentation follow-up in the
-progress ledger; runtime acceptance is bound to the source fingerprint above.
+Exact Rotation 2 implementation checkpoint, normally pushed and confirmed:
+`8a53956b6b1c6d30061ae4edf7f124c750bc5c4c`.
+A distinct post-commit third pass reviewed the accumulated inventory (126 files
+against preserved main, including historical docs/tests) and the 42-file
+mission diff, then rechecked sensitive source hunks and closure evidence.
+No additional runtime change was required. The final follow-up changes reports
+only; all runtime/test/lock/workflow content remains identical to this tested
+checkpoint. The final task response and external resume manifest pin the last
+documentation HEAD without a self-referential commit-hash claim.
 
 Reviewed accumulated source inventory against preserved main `b3f8a811` and
 mission diff against `47ec023`: auth/MFA/session and account-lock ordering,
@@ -137,7 +143,9 @@ This mission changes no migration, order/inventory/payment implementation,
 `hosting-preview/` or `design-studies/`. Existing R6 schema is preserved.
 
 Both new High configuration findings have before/after closure evidence; no
-unresolved Critical/High defect was identified in this scoped final review.
+new unresolved Critical/High code defect was identified in this scoped final
+review. High release-assurance gates for real identity/provider/staging remain
+OPEN, as distinct from the fixed code defects.
 This is an internal source/test audit, not proof of absence of vulnerabilities.
 Eight moderate development advisories, unsupported lint peers, legacy media
 metadata, manual accessibility and the external gates below remain recorded.
@@ -169,3 +177,18 @@ Historical owner-verified CI only: source
 [run 42328922840](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42328922840),
 both jobs successful. No later source's Actions result has been independently
 read through the blocked API. Normal push may trigger CI but never proves it.
+
+## Final checkpoint and preservation
+
+- R1: [7d3d95a](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/7d3d95a573a96ad99df8f447747dc693dc383701).
+- R2 tested implementation: [8a53956](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/8a53956b6b1c6d30061ae4edf7f124c750bc5c4c).
+- Only reconciliation feature-branch pushes were performed, without force.
+  Original local R6, main and PR12 Git heads match their initial identities;
+  no PR metadata or release settings changed. Live draft/open state is unverified.
+- Source controls and test snapshots match the preview fingerprint. Reports-only
+  follow-up does not claim fresh CI; exact final source still needs approved
+  Actions reads, both full job conclusions and matching head SHA.
+- Reproducible complete binary patch from mission base 47ec023, Git preservation
+  bundle, final SHA/checksum resume manifest and static screenshot review ZIP
+  are retained as task artifacts outside the source worktree. No credential or
+  database is included in the screenshot pack.

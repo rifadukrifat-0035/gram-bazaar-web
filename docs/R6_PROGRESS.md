@@ -457,3 +457,28 @@ live PR metadata and new Actions conclusions remain unverified.
   main write, original branch/PR12 update or hosting-preview/design change.
   Final third-pass checkpoint and normal push follow below. Release remains
   **R6 implementation incomplete**; see the four finalization deliverables.
+
+### Finalization exact checkpoints and third source pass
+
+- Rotation 1 **pushed**: `7d3d95a573a96ad99df8f447747dc693dc383701`.
+- Rotation 2 **pushed**: `8a53956b6b1c6d30061ae4edf7f124c750bc5c4c`.
+  Fresh final acceptance includes 191 Unit/API, desktop 65 + mobile 65,
+  zero failures, six established skips; dedicated MFA 1, retained focused 16,
+  extra security/admin 12 and owner-preview integration 1 all pass, no skips.
+- Third post-commit pass checks full accumulated inventory against main and
+  mission-base diff, sensitive source/transaction and deployment boundaries,
+  High code-finding closure, unchanged protected trees/migrations and runtime
+  source hash `6bdf1447696fb6208b62b1d397d5557b21068fff55aac305a80e03d68a9f90ae`.
+  No new runtime correction was necessary. This last checkpoint updates reports
+  only; runtime/tests/lock/workflow remain exactly the tested R2 source. Final
+  response and downloadable resume manifest supply its final documentation SHA.
+- Current environment status refreshed: observed/enforced spec revision 1,
+  restricted package-manager presets, no api.github.com, no connector. Owner
+  confirms no Desktop/protected provider. No repeat denied API attempt, proxy
+  workaround, plan entitlement assumption, public port/tunnel or deployment.
+- Exact-head Actions **UNVERIFIED**; historical e8fdbbb/run 42328922840 remains
+  owner-verified only. High operational identity/provider/staging gates and
+  missing approved recovery implementation stay open. Release classification:
+  **R6 implementation incomplete**. Highest-priority next action: apply the
+  existing approved narrow API-host proposal (or provide the supported GitHub
+  connector) and verify the final SHA's complete Actions jobs.

@@ -1,3 +1,7 @@
+> Historical continuation checkpoint. Fresh two-rotation/final-pass evidence,
+> current runtime source and remaining gates are in `R6_FINAL_SIGNOFF_REPORT.md`
+> and `R6_PROGRESS.md`; the counts below are not acceptance of later commits.
+
 # R6 continuation — local integrated checkpoint, 2026-11-07
 
 This supersedes historical implementation-status wording in older R6 audit

@@ -3,7 +3,8 @@
 **R6 implementation incomplete. Local acceptance passed; exact-head CI remains
 UNVERIFIED; production and external provider operations remain BLOCKED.**
 
-The two finalization rotations retain the reconciled ancestry and fix phase
+Tested implementation checkpoint: `8a53956b6b1c6d30061ae4edf7f124c750bc5c4c`;
+final follow-up changes reports only. The two rotations retain the reconciled ancestry and fix phase
 configuration bypass, API/warmed-DB strict-validation parity, imported address
 projection, journal gaps, actual upload decoding/metadata/resource limits,
 admin loading/retry and safe synthetic owner review. Fresh evidence: 191
@@ -12,7 +13,7 @@ skips, 1 dedicated MFA, 16 retained focused browser passes, 1 private preview
 integration/14 real captures, types/lint/build, strict built startup controls,
 tracked secret/version gates and owned native PostgreSQL identity/RLS/commerce/
 migration/encrypted backup/restore PASS. See R6_FINAL_SIGNOFF_REPORT.md for
-source identity, the additional focused security run and actual audit limits.
+source identity, 12 additional focused security/admin passes and actual audit limits.
 
 Production dependency audit zero; eight moderate dev-tool advisories and
 unsupported ESLint plugin peers remain open without unsafe upgrades/overrides.
