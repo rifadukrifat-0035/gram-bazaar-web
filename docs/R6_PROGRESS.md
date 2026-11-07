@@ -499,3 +499,8 @@ cases pass, preserving bag/identity/permissions and unexcluded axe assertions.
 No schema, dependencies, stock/payment/auth contracts, provider, merchandising,
 default-language or redesign implementation changed. Final acceptance/source
 identity are recorded in R7A_REPORT.md and R7_PROGRESS.md. R7B not started.
+
+R7A exact implementation `a72b3c6f18547fac241d0b5d0d9e5e7591d4183e` normally
+pushed; independent API verification of run42378807691 confirms **both jobs
+SUCCESS**. Details/counts/remaining raw-log and Codespace access limits in
+R7A_REPORT.md. Final follow-up changes reports only; no R7B, merge or deploy.

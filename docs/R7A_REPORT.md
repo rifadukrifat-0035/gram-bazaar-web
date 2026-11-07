@@ -10,7 +10,7 @@ agent, not third-party certification or production approval.
 - Repository: `rifadukrifat-0035/gram-bazaar-web`.
 - Authorized branch: `feat/r6-reconciliation-20261107`.
 - Starting local/fetched remote SHA: `45ccd43dde271e0591106f1a279eed3b9d2c2452`.
-- Final tested implementation checkpoint: the implementation commit containing this report; exact SHA is pinned in the subsequent post-CI checkpoint and task response. Runtime source SHA-256: `c9a8ff33363faa792b0036b90d6b0f70b1d634da820fb4b1dab7d8f665b76fd5`.
+- Final tested implementation checkpoint: `a72b3c6f18547fac241d0b5d0d9e5e7591d4183e`. Runtime source SHA-256: `c9a8ff33363faa792b0036b90d6b0f70b1d634da820fb4b1dab7d8f665b76fd5`.
 - Final reports-only checkpoint: the task response/checkpoint artifact identifies
   exact HEAD; the commit containing this report cannot contain its own SHA.
 - Scope: verify current R6 ancestry, actual CI and Node/V8 evidence; assess
@@ -58,7 +58,7 @@ SSR failure controls against an unreachable synthetic loopback DB.
 | 2 — adversarial verification | Repeated 503 and held retry, keyboard retry, network abort, real SSR failure then healthy client catalogue, guest bag preservation, no order write, no extra identity lookup, anonymous admin refusal and unexcluded axe checks. Twelve focused cases pass. An initial test incorrectly expected an English error in Bengali; corrected to the existing Bengali safety text, retaining the assertion |
 | 3 — integration | Complete existing gates run below. Review caught that older suite adds synthetic products: new test now compares count and full names against the actual fixture catalogue. One owned desktop run was deliberately interrupted before completion to strengthen that assertion; it is not counted as acceptance. New error/pending/recovery screenshots captured from real app views |
 | 4 — independent source review | Distinct post-regression pass re-read the complete implementation/test/workflow diff and report changes; confirmed no business/role/schema mutation, no new in-scope Critical/High code defect, bounded test process ownership and no secret/environment logging. Stronger fixture-sensitive assertions retained |
-| 5 — acceptance / delivery | Local acceptance and staged review completed. Normal feature commit/push and new exact-source CI are the next gate; their actual confirmations will be pinned by the post-CI report checkpoint, never inferred here |
+| 5 — acceptance / delivery | Local acceptance, separate review, normal implementation commit/push and exact-source CI confirmed. Run42378807691 succeeded in both jobs at a72b3c6. This reports-only follow-up retains identical runtime/tests/workflow; final documentation HEAD is separately checked in the task checkpoint |
 
 Changed implementation files:
 
@@ -76,7 +76,7 @@ Independently read through the now-approved `api.github.com`:
 
 - [Run 42358864233 attempt 1](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42358864233/attempts/1),
   SHA `45ccd43...`: quality **failure** at Unit/API; disposable-postgres **success**.
-  Later quality steps were skipped. The reported Node24.22.2 `jit_page.has_value()`
+  Later quality steps were skipped. The reported Node 24.22.2 `jit_page.has_value()`
   native failure is retained as reported, not reclassified as a business assertion.
 - An explicit controlled full rerun of the **unchanged** source was authorized as
   diagnosis, not a silent retry/fix. [Attempt 2](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42358864233/attempts/2)
@@ -88,11 +88,11 @@ Independently read through the now-approved `api.github.com`:
   environment publication occurred. Signed log URLs are not copied into reports.
   Job metadata/conclusions are independently verified; raw CI test counts are not
   inferred from local results. Historical complete native stack remains unavailable.
-- Prior read-only investigation on the same base: inventory 7/7 on Node24.22.1
-  and24.22.2; whole suite191/191 twice plus a 2CPU/7GiB offline container control
-  on24.22.2. These are historical controls, not final acceptance of new source.
-- Fresh R7A final gates use checksum-verified temporary Node24.22.2/V8
-  13.6.233.17-node.63. Installed host Node24.22.1 is unchanged. No runtime/JIT/
+- Prior read-only investigation on the same base: inventory 7/7 on Node 24.22.1
+  and 24.22.2; whole suite 191/191 twice plus a 2 CPU / 7 GiB offline container control
+  on 24.22.2. These are historical controls, not final acceptance of new source.
+- Fresh R7A final gates use checksum-verified temporary Node 24.22.2/V8
+  13.6.233.17-node.63. Installed host Node 24.22.1 is unchanged. No runtime/JIT/
   concurrency/security flag, test retry or speculative downgrade was introduced.
 
 The upstream JIT registry check exists identically in the two reviewed patch
@@ -116,19 +116,19 @@ in each project and execute in the other. No new skip or rule exclusion. Focused
 counts overlap full coverage and are not added as unique tests.
 
 TypeScript, lint, build, built startup refusal/positive controls, scoped offline
-secret/version gates and diff checks PASS. Real owned PostgreSQL17.11 identity/
+secret/version gates and diff checks PASS. Real owned PostgreSQL 17.11 identity/
 RLS/revocation, migration/CLI/gap/checksum/concurrency/rollback, authenticated
 archive tamper denial and actual pg_dump/pg_restore PASS; retained pg.Pool
 commerce/stock/cart/shipment/outbox concurrency PASS. Production audit zero;
-full audit eight moderate, zero high/critical (expected audit exit1).
+full audit eight moderate, zero high/critical (expected audit exit 1).
 
-Final measured initial public JavaScript is263710 bytes in desktop and mobile,
-+168 bytes from the retained263542 baseline; seven local fonts/zero external
-font requests. Observed CLS desktop0.0010319250292248196/mobile0 unchanged.
+Final measured initial public JavaScript is 263710 bytes in desktop and mobile,
++168 bytes from the retained 263542 baseline; seven local fonts/zero external
+font requests. Observed CLS desktop 0.0010319250292248196 / mobile 0 unchanged.
 This is a local resource measurement, not Lighthouse/field CWV/load certification.
 
 All mutated databases are owned disposable PGlite or network-disabled temporary
-PostgreSQL17.11. The SSR test uses a synthetic production-shaped configuration
+PostgreSQL 17.11. The SSR test uses a synthetic production-shaped configuration
 with an unreachable loopback DSN and current guards; it never initializes or
 connects to persistent production data. The recovery browser GET receives the
 actual isolated fixture catalogue, not fabricated UI or business records.
@@ -162,7 +162,13 @@ git diff --cached --check
 `NEXT_TELEMETRY_DISABLED=1` was also set for browser runs. Individual actual
 logs/metadata are preserved in the downloadable R7A evidence artifact.
 
-Final exact-source CI: new implementation HEAD verification follows the authorized push. The baseline rerun above is not substituted for that gate. The post-CI checkpoint records the actual new run link, exact SHA and both job conclusions.
+Final exact-source CI: [run42378807691](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42378807691), exact implementation SHA
+`a72b3c6f18547fac241d0b5d0d9e5e7591d4183e`: **quality SUCCESS and
+disposable-postgres SUCCESS**, both completed and independently read via the
+approved API. All quality-step conclusions, including full desktop/mobile,
+are success. Raw CI counts are not invented from the local counts above.
+The final reports-only HEAD is also checked before the task ends; its exact SHA
+and run link are pinned in the final task response/downloadable checkpoint.
 
 ## E. Separate source-review findings and limits
 
@@ -193,7 +199,13 @@ outside this bounded assessment. Internal review is not a penetration test.
 
 ## F. Source control and preservation
 
-The implementation includes only the listed nine files (three implementation/test/workflow files and six reports/ledgers). Commit/push confirmations and exact implementation SHA are recorded in the post-CI checkpoint. No untracked source is omitted; normal fast-forward feature delivery only
+Implementation commit [a72b3c6](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/a72b3c6f18547fac241d0b5d0d9e5e7591d4183e)
+was normally committed/pushed and confirmed. It includes only the listed nine
+files (three implementation/test/workflow files and six reports/ledgers). This
+post-CI follow-up changes reports only. Runtime, tests, lockfile and workflow
+are byte-identical to the CI-verified implementation. No untracked source is
+omitted; final clean status/remote HEAD and reports-only CI are checked and
+supplied in the task response/checkpoint
 
 Preserved main `b3f8a811152072fd23128a23940c7b33c83ac367`, PR12/source
 `fac87a96beb226cb5e9b3186428ea340cdd54d89` (API confirmed open/draft), original
@@ -206,12 +218,22 @@ Unknown remote Codespace files were not accessed, discarded or claimed backed up
 The current root/snapshot runtime fingerprint is
 `c9a8ff33363faa792b0036b90d6b0f70b1d634da820fb4b1dab7d8f665b76fd5`.
 Fourteen actual current-source owner-preview views plus twelve actual BN/EN
-Desktop/mobile catalogue error/pending/recovery captures are prepared for the
-owner review ZIP. Screenshot bodies are exported from the passing Playwright
-JSON reporter, not generated artwork. The agent visually reviews genuine
-captures; manifest/checksums and access limitations accompany the artifact.
+desktop/mobile catalogue error/pending/recovery views are in the owner review
+ZIP. Production regression screenshot bodies were exported from passing
+Playwright JSON; separate recapture through the guarded private owner profile
+keeps every downloadable view's contact data synthetic. Both sets are genuine
+rendering, not generated artwork or retouching. A temporary capture helper
+initially assumed production-style request timing in development and timed
+out. It was made phase-aware for development request replay. The helper was fixed
+and all twelve private views/cleanup passed; application code and the strict
+production regression assertions were unchanged. Original evidence is retained.
+The agent visually inspected actual admin and Bengali catalogue-state captures;
+manifest/checksums and access limitations accompany the artifact.
 
-No genuinely verified external preview URL exists. The Codex loopback address is
+No genuinely verified external preview URL exists. A normal read-only attempt
+to inspect the supplied Codespace through the now-available GitHub API returned
+`403 Resource not accessible by integration`; no permission change/retry,
+workspace execution or port action followed. The Codex loopback address is
 not an internet preview. Existing owner Codespace checkout/privacy/environment
 remain unverified; the earlier conditional safe-worktree/private-forwarding guide
 remains relevant, not proof of execution. Do not run the old checkout's launcher.
@@ -226,7 +248,18 @@ Design acceptance is separate from R7A engineering tests and public release.
 
 ## H. Final classification
 
-**Implementation complete; external verification pending** at this pre-push source checkpoint. All local R7A gates pass. New exact-source CI must be read after delivery; historical native stack/provider/owner preview access is not invented. The post-CI checkpoint will distinguish confirmed job success from any remaining evidence/access limits. Production release and R7B remain unapproved.
+**Implementation complete; external verification pending.**
+
+All local R7A gates and the implementation's exact-SHA quality and PostgreSQL
+jobs pass. The catalogue-loading gap is closed. The historical complete native
+stack/root-cause investigation and actual owner Codespace/private-preview access
+remain unverified because the official log host is blocked and Codespaces API
+returns403 for this integration. A successful rerun is not a claimed native
+fix. This classification preserves those real evidence/access limits; it does
+not call local code untested or substitute production/provider approval.
+The final reports-only HEAD's actual CI conclusion is supplied in the task
+checkpoint; no later SHA is called green without reading both conclusions.
+Owner independent acceptance, production release and R7B remain unapproved.
 
 ## I. Next milestone — STOP
 
