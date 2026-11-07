@@ -1,6 +1,8 @@
+import { spawnSync } from "node:child_process";
+import { migrationStatus, readMigrationFiles } from "../lib/migration-plan";
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
-import { initialize, query, transaction, close } from "../lib/db";
+import { initialize, query, transaction, close, database } from "../lib/db";
 import { recoveryCodeHashV2 } from "../lib/mfa";
 
 const URL_SOURCE = "postgresql://postgres@localhost/postgres?host=/var/run/postgresql";
@@ -77,7 +79,19 @@ async function assertSnapshot() {
 }
 try {
   if (mode === "upgrade") {
-    await initialize(); // bootstraps the ledger from pre-ledger legacy R5 schema
+    const plan=await migrationStatus(await database(),await readMigrationFiles());
+    assert.equal(plan.legacyDatabase,true);
+    assert.equal(plan.applied,0);
+    const invoke=(args:string[],url:string|undefined=expectedUrl)=>spawnSync(process.execPath,["--import","tsx","scripts/migrate.ts",...args],{env:{...process.env,MIGRATION_DATABASE_URL:url},encoding:"utf8",timeout:30000});
+    const status=invoke(["--status"]);assert.equal(status.status,0,status.stderr);
+    assert.equal(JSON.parse(status.stdout).legacyDatabase,true);
+    const refused=invoke(["--apply","--approval-ref=R6_DISPOSABLE_FIXTURE"]);assert.equal(refused.status,1);
+    assert.match(refused.stderr,/reviewed adoption/);
+    assert.equal((await query("SELECT to_regclass('public.schema_migrations') AS ledger")).rows[0].ledger,null);
+    const applied=invoke(["--apply","--adopt-legacy","--approval-ref=R6_DISPOSABLE_FIXTURE"]);assert.equal(applied.status,0,applied.stderr);
+    assert.equal(JSON.parse(applied.stdout).demoSeeded,false);assert.equal(JSON.parse(applied.stdout).ownerProvisioned,false);
+    console.log("PASS real maintenance CLI: read-only status, legacy adoption refusal, explicit approved fixture apply without demo or owner changes");
+    await initialize(); // compatibility after the approved fixture CLI adoption
     await query(
       "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES($1,$2) ON CONFLICT DO NOTHING",
       ["r6_legacy_user",versionedHash],
@@ -100,6 +114,9 @@ try {
         "UPDATE schema_migrations SET checksum=$1 WHERE filename='001_initial.sql'", [previous]
       );
     }
+    await query("INSERT INTO schema_migrations(filename,checksum) VALUES('999_future.sql','synthetic')");
+    try { await assert.rejects(initialize(),/unknown or newer/); }
+    finally { await query("DELETE FROM schema_migrations WHERE filename='999_future.sql'"); }
     // A single-use recovery code is protected against concurrent consumption
     // across independent real PostgreSQL pool connections.
     await query(

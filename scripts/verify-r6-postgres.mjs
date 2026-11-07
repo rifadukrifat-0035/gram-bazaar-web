@@ -33,7 +33,7 @@ function verify(mode) {
 }
 try {
   const mounts = ["lib", "migrations", "node_modules",
-    "package.json", "tsconfig.json", "scripts/verify-r6-postgres.ts"];
+    "package.json", "tsconfig.json", "scripts/verify-r6-postgres.ts", "scripts/migrate.ts"];
   const mountArgs = mounts.flatMap((f) => ["--mount",
     "type=bind,src=" + path.resolve(f) + ",dst=/app/" + f + ",readonly"]);
   docker(["run", "--detach", "--name", name, "--network", "none",
@@ -76,9 +76,10 @@ try {
   // network-disabled container; no files or business records leave it.
   docker(["exec", name, "pg_dump", "-U", "postgres",
     "-d", "postgres", "-Fc", "-f", "/tmp/r6_backup.dump"]);
+  docker(["exec", "--workdir", "/app", name, "/runtime/node", "--import", "tsx", "--input-type=module", "-e", "import {randomBytes,createHash} from \"node:crypto\";\nimport {readFile,writeFile,stat} from \"node:fs/promises\";\nimport assert from \"node:assert/strict\";\nimport {encryptBackupFile,decryptBackupFile} from \"./lib/backup-file.ts\";\nconst key=randomBytes(32),source=\"/tmp/r6_backup.dump\",sealed=\"/tmp/r6_backup.encrypted\",verified=\"/tmp/r6_verified.dump\";\nawait encryptBackupFile(source,sealed,key);\nawait decryptBackupFile(sealed,verified,key);\nconst digest=async f=>createHash(\"sha256\").update(await readFile(f)).digest(\"hex\");\nassert.equal(await digest(source),await digest(verified));\nconst bad=await readFile(sealed);bad[21]^=1;await writeFile(\"/tmp/r6_tampered.encrypted\",bad,{mode:0o600});\nawait assert.rejects(decryptBackupFile(\"/tmp/r6_tampered.encrypted\",\"/tmp/r6_unverified.dump\",key));\nawait assert.rejects(stat(\"/tmp/r6_unverified.dump\"),{code:\"ENOENT\"});\nconsole.log(\"PASS real archive AES-GCM round-trip/hash and tamper refusal before restore mutation\");"], {timeout:30000,stdio:"inherit"});
   docker(["exec", name, "createdb", "-U", "postgres", "r6_restore"]);
   docker(["exec", name, "pg_restore", "--exit-on-error",
-    "-U", "postgres", "-d", "r6_restore", "/tmp/r6_backup.dump"]);
+    "-U", "postgres", "-d", "r6_restore", "/tmp/r6_verified.dump"]);
   verify("restore");
   console.log("PASS R6C ephemeral PostgreSQL upgrade + actual pg_dump/pg_restore");
 } finally {

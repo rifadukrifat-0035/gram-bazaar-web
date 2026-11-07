@@ -319,3 +319,12 @@ changes. Subsequent source CI remains pending direct verification.
 - Admin is deferred on public pages. Identical retained resource measurement: 276757 -> 263542 initial script bytes (13215 bytes / 4.8% reduction) in desktop and mobile; seven fonts unchanged and observed CLS unchanged. This is local resource evidence, not Lighthouse/load certification.
 - Validation: 4 named metadata unit cases PASS; 16 combined automated-accessibility/SEO/retained-design browser cases PASS (49.4s); authenticated MFA/workspace accessibility PASS (1 case, 7.2s); resource measurement PASS (2 cases, 8.3s); typecheck/lint/build PASS after correcting typed migration-test fixtures and scoping filesystem tracing. No axe exclusions or failing-rule suppression.
 - Dependency review retains 8 moderate dev-tool findings; no unsafe lint-config downgrade or unsupported minimatch override. New-source remote CI remains pending API access; no success is inferred.
+
+Exact pushed milestone checkpoints: privacy/owner review `a665b6dd15e1c2d0960d822951071052066df496`; accessibility/SEO `f4001a1b53306dca01aeb776efe500e443a9d5fe`.
+
+## Continuation milestone 5 — migration-only controls and authenticated backup
+
+- Separate plan/status/apply command never loads an env file, adopts runtime DATABASE_URL, seeds products or provisions owners. Plan is offline; status is read-only; apply needs an explicit maintenance DSN/reference and separately reviewed legacy-adoption flag. Unknown/newer history, checksum mismatch and unsupported transactional sources fail closed. Existing SQL/schema/API contracts are unchanged.
+- Private exclusive-file AES-256-GCM helpers authenticate header/archive and remove incomplete plaintext on failure. Native rehearsal verifies the decrypted archive hash and rejects tampering before creating/restoring the target database. No production/off-site service or key custody is implied.
+- Actual validation: migration/SEO **7 named unit PASS**, core/migration **28 named unit PASS**, backup **3 named unit PASS**; typecheck/lint PASS. Real offline PostgreSQL CLI/adoption/repeat/concurrency/checksum/rollback, authenticated archive/tamper rejection and pg_dump/pg_restore **PASS**. Build with the statically scoped migration reader PASS; full final regression remains to run.
+- Operational limits and separate owner/provider gates: `R6_MIGRATION_RUNBOOK.md`, `R6_BACKUP_RESTORE.md`. New-source CI remains unverified while Actions API access is unavailable.
