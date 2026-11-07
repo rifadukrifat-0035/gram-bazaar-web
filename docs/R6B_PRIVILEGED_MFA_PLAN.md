@@ -1,3 +1,16 @@
+## Current continuation status — 2026-11-07
+
+The historical implementation notes below are superseded where they say the
+keyring is unpublished: active/previous AES-GCM decryption and v2 recovery
+hashes are in owner-CI-verified baseline `6a96a3f`. The continuation adds
+complete-visibility snapshot diagnostics and tested account-lock ordering for
+rotation and revocation races. See `R6B_KEY_ROTATION_RUNBOOK.md`,
+`R6B_OWNER_RECOVERY_SAFETY.md` and `R6_CONTINUATION_REVIEW.md`. Operational
+retirement, total-factor-loss replacement and real custody/provider approval
+remain blocked; no password-only fallback is provided.
+
+---
+
 # R6B — Privileged MFA, Sessions and Recovery
 
 **Source implementation:** PARTIAL / INDEPENDENT RELEASE REVIEW REQUIRED.

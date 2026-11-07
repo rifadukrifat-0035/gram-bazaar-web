@@ -258,3 +258,44 @@ event-handler injection, image-suffixed 404 documents, nonces and private cache
 headers verified. No runtime relaxation. Details and residual raw-404-shell
 language limitation: `R6_CONTINUATION_REVIEW.md`. Current Actions API is still
 Forbidden; baseline CI run 42323566026 is recorded as owner-verified.
+
+## Continuation milestone 2 — MFA retirement and revocation safety
+
+- New read-only owner diagnostic `GET /api/admin/security/mfa-retirement` verifies complete, bounded, repeatable-read visibility over the declared MFA storage inventory. Disabled/expired pending factors, malformed hashes, incomplete owner enrollment and live challenges block eligibility. Missing key/grants or active RLS yield unverified, never a passing empty report. It changes no credential rows or keys.
+- Fixed two actual PostgreSQL races by using account-first NO KEY UPDATE coordination across login, challenge creation/enrollment/verification, code rotation and logout-all. Native baseline handler overlay reproduces different-session rotation deadlock (HTTP 200/500) and a session surviving concurrent logout-all; corrected source yields one rotation winner/one denial and zero post-revocation sessions.
+- Pure current-key-prefix-only acceptance now requires the complete v2 hash format. Existing unversioned verification and staged key compatibility remain supported.
+- Owner recovery safety is documented in `R6B_OWNER_RECOVERY_SAFETY.md`. No password-only fallback or emergency reset route was introduced. Total factor/key loss, new-device replacement policy and custody/identity proof still need owner approval.
+- Validation: **159/159 Unit/API PASS**; typecheck, lint, isolated build and diff check PASS; dedicated MFA browser with owner-report checks **1/1 PASS** (6.3s). Full desktop **61 PASS + 3 established skips** (3.2m); full mobile **61 PASS + 3 established skips** (2.9m). Combined full suite **122 PASS / 0 FAIL / 6 established skips**.
+- Native PostgreSQL baseline/corrected identity rehearsals PASS their expected before/after assertions, including schema denial, RLS-filtered rejection, disabled/pending factors and snapshot consistency under concurrent insertion. Existing R6 migrations/concurrency/checksum/rollback/actual pg_dump/pg_restore PASS. Retained R5 pg.Pool commerce concurrency recheck is recorded below after completion. All databases are owned network-disabled temporary containers or disposable PGlite.
+- CI workflow keeps read-only permissions and adds the real identity PostgreSQL gate. No packages, lockfile, migrations, business/order/payment logic, protected preview/design trees or production data changed.
+
+### Current genuine verification gate and exact resume order
+
+The baseline 6a96a3f CI run 42323566026 is owner-verified. Newly pushed source
+milestones must not be described as CI-green without fresh conclusions.
+`api.github.com` is absent from the current restricted policy; normal `gh` read
+returns Forbidden. A network-only proposal adding that one host was **saved**
+for environment-settings review (draft revision based on the existing explicit
+empty custom allowlist; package-manager presets and every other field retained).
+It **requires publish**, has not been applied/published, and does not provision
+credentials or change GitHub permissions. Recheck normal configured API auth
+after the supported user review/save/publication; do not request tokens or
+bypass restrictions.
+
+Next rotation: inspect CI for this exact milestone and address any real failure.
+Then continue remaining local R6A startup/TLS/secret-boundary guards; R6C
+migration-only plan/apply and recoverability; R6D nested contact/history/export
+projection and non-destructive retention review; R6E domain-independent
+localized metadata/performance with noindex retained; R6F measured automated
+contrast/accessibility and assistive-technology gaps; R6G schema-aware readiness,
+privacy-safe diagnostics and approved operations; R6H whole-release review.
+These tasks remain incomplete, not reclassified as external-only or as production
+ready by the identity milestone. Owner/provider/legal/deployment approvals stay
+separate. Preserve original R6A 0307bbe and PR #12 fac87a96; keep main b3f8a811
+unchanged. No merge/deploy/provider activation is authorized.
+
+Milestone 1 exact published checkpoint: `d943f45f35c62b11eabfef76fe68be950e9e9c35`.
+Milestone 2 retained R5 actual pg.Pool regression: **PASS** on PostgreSQL 17.11,
+including shipping/shipment conflicts, per-key checkout/no oversell, cart fence,
+stock consumption and outbox worker lease safety. No lockfile/schema/provider
+changes. Subsequent source CI remains pending direct verification.

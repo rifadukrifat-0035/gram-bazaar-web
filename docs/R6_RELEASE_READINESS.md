@@ -142,3 +142,25 @@ was applied. Maintainer-reviewed tooling remediation remains open.
 
 
 Final header-refinement validation: focused desktop/mobile nonce, hostile-origin and retained design **22/22 PASS** (31.1s); dedicated newer MFA enrollment/recovery/replay **1/1 PASS** (6.0s). Final Node suite **155/155 PASS**; typecheck, lint and rebuilt application PASS. GitHub full CI remains unverified because API access is Forbidden.
+
+
+## Continuation identity corrections — 2026-11-07
+
+The reconciled baseline CI is owner-verified at run 42323566026. Subsequent
+CSP review source and current identity corrections require their own CI
+conclusions; this executor's Actions API remains Forbidden. A network-only
+one-host proposal is saved for review/publication and is not yet applied.
+
+Locally verified identity corrections eliminate the different-session rotation
+deadlock and concurrent logout-all session resurrection reproduced against the
+old handler in native disposable PostgreSQL. Complete-visibility retirement
+diagnostics and strict current-tag hash validation are added; no operational
+retirement is performed. Native RLS-filtered roles cannot manufacture a passing
+report. Read-only snapshot eligibility is not a worker-drain/backup/vault/owner
+authorization. See updated key runbook and `R6B_OWNER_RECOVERY_SAFETY.md`.
+
+Current local results: **159 Unit/API, 122 full browser + 6 established skips,
+1 dedicated MFA browser PASS**, TS/lint/build/security/PG evidence in progress
+ledger. **Production remains BLOCKED**; remaining R6A–R6H implementation, fresh
+CI, total-factor-loss approval, real role/provider recovery, legal/manual
+accessibility and independent staging review remain open.

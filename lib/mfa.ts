@@ -84,7 +84,7 @@ export function mfaKeyRetirementStatus(
   }
   const prefix="v2:"+mfaKeyTag(active)+":";
   for(const row of hashes)
-    if(!row.code_hash.startsWith(prefix)) codesNeedingReissue++;
+    if(!row.code_hash.startsWith(prefix) || !/^v2:[a-f0-9]{24}:[a-f0-9]{64}$/.test(row.code_hash)) codesNeedingReissue++;
   return {
     safe:factorsNeedingRekey===0&&codesNeedingReissue===0,
     factorsNeedingRekey,codesNeedingReissue,

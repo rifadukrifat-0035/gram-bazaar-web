@@ -9,6 +9,7 @@ test("real privileged enrollment requires password, owner invite and TOTP before
   await expect(page.getByRole("heading", { name: "Protect your staff account" })).toBeVisible();
   const premature = await page.request.get("/api/admin/products");
   expect(premature.status()).toBe(403);
+  expect((await page.request.get("/api/admin/security/mfa-retirement")).status()).toBe(403);
   await page.getByLabel("Enrollment invitation").fill("R6-local-owner-invitation-NEVER-PRODUCTION-2026");
   await page.getByRole("button", { name: "Start secure enrollment" }).click();
   const key = page.locator(".admin-login code").first();
@@ -22,6 +23,13 @@ test("real privileged enrollment requires password, owner invite and TOTP before
   expect(recovery).toMatch(/^[A-Z2-7]{8}(?:-[A-Z2-7]{8}){3}$/);
   await page.getByRole("button", { name: "I have securely saved the codes" }).click();
   await expect(page.getByRole("heading", { name: "Your business, at a glance." })).toBeVisible();
+  const retirement=await page.request.get("/api/admin/security/mfa-retirement");
+  expect(retirement.status()).toBe(200);
+  const snapshot=await retirement.json();
+  expect(snapshot.coverage).toBe("complete");
+  expect(snapshot.eligibleSnapshot).toBe(true);
+  expect(snapshot.counts.recoveryCodes).toBe(10);
+  expect(JSON.stringify(snapshot)).not.toContain(secret);
   await page.getByRole("button", { name: /Sign-in sessions/ }).click();
   await expect(page.getByRole("list", { name: "Your active sessions" })).toContainText("MFA");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();

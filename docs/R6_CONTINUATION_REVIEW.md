@@ -38,3 +38,34 @@ actual browser response headers. Findings:
   security certification or production approval.
 
 Logs: `/tmp/gram-r6-continuation/csp-browser-final.log`.
+
+## Milestone 2: identity safety review and corrections
+
+- **Medium availability:** independently authenticated sessions for one account
+  each held a session row before competing for the account; rotation later
+  deleted all sessions, creating a real PostgreSQL lock cycle. Baseline
+  `6a96a3f` handler overlay reproduces HTTP 200/500. Account-first NO KEY UPDATE
+  ordering produces one success and one 401/403 denial, without deadlock.
+- **Medium revocation integrity:** MFA verification could insert a session after
+  logout-all had deleted prior sessions but before it deleted the locked
+  challenge. Native baseline reproduces one surviving session after logout-all.
+  Shared account locking for challenge creation, enrollment, verification,
+  login, rotation and logout-all yields zero survivors. This was a revocation
+  race, not a password-only privilege escalation.
+- **Medium operational readiness:** pure supplied-array retirement checks did
+  not establish DB coverage. New read-only owner diagnostics require complete
+  visibility and a consistent snapshot; limited roles, pending/disabled old-key
+  factors, active challenges, missing owners and incomplete counts fail closed.
+- **Low predicate defect:** a current-key fingerprint prefix with a malformed
+  digest was previously counted as migrated. Require the complete v2 digest
+  format rather than a prefix alone.
+- PGlite tests cover scoped diagnostics/keys/role/privacy behavior. New actual
+  PostgreSQL tests prove both before/after races, missing schema permissions,
+  RLS filtering, disabled pending factors and snapshot consistency. They mount
+  only source/runtime read-only and use new network-disabled tmpfs containers.
+- Test-harness corrections: lock waiters may queue on tuple locks rather than
+  appear as direct blockers of the gate PID; observe both scoped SQL lock
+  waiters. Use a valid 64-hex synthetic MFA challenge; explicitly grant schema
+  USAGE only to the synthetic RLS probe after separately checking denial.
+- Owner total-factor-loss and provider/vault/retirement operations remain blocked
+  by the concrete approval packet in `R6B_OWNER_RECOVERY_SAFETY.md`.

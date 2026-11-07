@@ -84,3 +84,37 @@ credential escrow, real Supabase role/RLS, owner lockout and loss of all
 factors, timed multi-worker rollout, protected restore, independent audit,
 and a production staging drill. A clean CI result is not an authorization
 to start these steps.
+
+## Continuation: complete-visibility snapshot (implemented, local fixtures only)
+
+`GET /api/admin/security/mfa-retirement` is owner-only, no-store and returns
+counts/blockers only. `inspectMfaRetirement` opens a dedicated repeatable-read,
+read-only transaction, sets `row_security=off` (which raises/rejects filtering;
+it does **not** bypass RLS), and refuses active RLS or incomplete access for
+users, factors, unused codes and challenges. It cross-checks all-row totals
+against bounded reads. Over-capacity/failed/configuration checks return
+`eligibleSnapshot:false, coverage:unverified`, never an empty passing report.
+
+Coverage includes every `staff_mfa.secret_ciphertext`, even disabled accounts
+and expired pending factors; every `mfa_recovery_codes.code_hash`; all live
+sign-in challenges; and enrollment of every owner account. Current-key tags
+must have the complete expected hash format. The current encrypted-storage
+inventory is migration 011; any future factor/pending-secret storage requires
+an updated coverage implementation and tests before retirement claims.
+
+**`eligibleSnapshot` means only that this declared storage inventory passed at
+one consistent snapshot.** It is not approval to remove a vault key. A native
+PostgreSQL test deliberately commits a new old-key factor after the snapshot:
+the current report stays internally consistent and the next report blocks.
+Drain old workers and fence credential writes before the final separately
+approved operation. Backup/escrow, actual owner login and device access,
+provider role visibility, timing, maintenance and rollback remain external gates.
+Never give the web runtime BYPASSRLS merely to obtain this diagnostic. An
+intended restricted runtime may correctly return unverified; an independently
+approved complete-visibility maintenance role is still required operationally.
+
+Local tests: `tests/r6-mfa-retirement.test.ts` and the owned network-disabled
+`scripts/verify-r6-identity-postgres.mjs`. They verify disabled/pending factors,
+legacy/malformed codes, owner enrollment, active challenges, missing keys,
+owner-only access, schema-denied/RLS-filtered roles and concurrent snapshots.
+No actual key was retired and no provider or persistent database was queried.

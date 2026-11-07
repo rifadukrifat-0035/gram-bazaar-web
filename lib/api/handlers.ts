@@ -1,3 +1,4 @@
+import { inspectMfaRetirement } from "@/lib/mfa-retirement";
 import {
   orderPage,
   financialReport,
@@ -40,7 +41,7 @@ import { listMedia } from "@/lib/media-list";
 import { getCatalog } from "@/lib/catalog";
 import { randomUUID, randomBytes } from "node:crypto";
 import { z } from "@/lib/zod-config";
-import { query, transaction } from "@/lib/db";
+import { query, transaction, type DB } from "@/lib/db";
 import {
   hash,
   passwordHashAsync,
@@ -98,6 +99,15 @@ const clearChallengeCookie = (response: ReturnType<typeof json>) =>
 const getChallenge = (req: Request) => req.headers.get("cookie")
   ?.match(/(?:^|; )gram_mfa_challenge=([a-f0-9]{64})(?:;|$)/)?.[1];
 const challengeFailure = () => new Error("Invalid verification code");
+// Canonical per-account order for challenge creation/consumption and revocation:
+// account (NO KEY UPDATE), then challenge/factor/session rows. Always recheck
+// the challenge after acquiring the account lock; the first lookup grants nothing.
+async function lockChallengeAccount(tx: DB, challenge: string) {
+  const pending=(await tx.query("SELECT user_id FROM mfa_challenges WHERE token_hash=$1",[hash(challenge)])).rows[0];
+  if(!pending) return false;
+  return !!(await tx.query("SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE",[pending.user_id])).rows[0];
+}
+
 
 
 export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
@@ -146,6 +156,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const u = await userFor(req);
     if (!u) throw new Error("Forbidden");
     await transaction(async (tx) => {
+      await tx.query("SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE", [u.id]);
       await tx.query("DELETE FROM sessions WHERE user_id=$1", [u.id]);
       // A password-authenticated MFA challenge is also an active sign-in
       // capability. Revoke it with all sessions to prevent post-logout access.
@@ -201,6 +212,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         )).rows[0]?.enabled === true;
         const pending = randomBytes(32).toString("hex");
         await transaction(async (tx) => {
+          const account=(await tx.query("SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE",[u.id])).rows[0];
+          if(!account || account.password!==u.password || account.role!==u.role) throw new Error("Invalid email or password");
           await tx.query(
             "DELETE FROM mfa_challenges WHERE user_id=$1", [u.id]
           );
@@ -214,10 +227,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
         return r;
       }
-      await query(
-        "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
-        [hash(token), u.id],
-      );
+      await transaction(async tx=>{
+        const account=(await tx.query("SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE",[u.id])).rows[0];
+        if(!account || account.password!==u.password || account.role!==u.role) throw new Error("Invalid email or password");
+        await tx.query(
+          "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
+          [hash(token), u.id],
+        );
+      });
     }
     const r = json({
       user: { id: u.id, name: u.name, email: u.email, role: u.role },
@@ -238,6 +255,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const key = keyring.active;
     const secret = newTotpSecret();
     const data = await transaction(async tx => {
+      if(!(await lockChallengeAccount(tx,challenge))) return null;
       const pending = (await tx.query(
         "SELECT c.user_id,u.email,u.role FROM mfa_challenges c JOIN users u ON u.id=c.user_id WHERE c.token_hash=$1 AND c.expires_at>now() AND c.attempts<5 FOR UPDATE OF c",
         [hash(challenge)],
@@ -268,6 +286,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const activate = route === "auth/mfa/activate";
     const token = randomBytes(32).toString("hex");
     const result = await transaction(async tx => {
+      if(!(await lockChallengeAccount(tx,challenge))) return null;
       const c = (await tx.query(
         "SELECT c.user_id,c.attempts,u.id,u.email,u.name,u.role FROM mfa_challenges c JOIN users u ON u.id=c.user_id WHERE c.token_hash=$1 AND c.expires_at>now() AND c.attempts<5 FOR UPDATE OF c",
         [hash(challenge)],
@@ -360,17 +379,19 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const key = keyring.active;
     const nextToken = randomBytes(32).toString("hex");
     const changed = await transaction(async tx => {
-      // Lock the presenting session before reviewing the factor. Parallel
-      // requests cannot use a session already revoked by the first commit.
+      // All rotations for one account serialize BEFORE locking a session.
+      // Two different presenting sessions must not each hold a row that the
+      // other transaction needs to delete. NO KEY UPDATE also permits the
+      // FK key-share acquired by concurrent MFA session creation.
+      const account = (await tx.query(
+        "SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE", [user.id],
+      )).rows[0];
+      if (!account || !PRIVILEGED_ROLES.has(account.role)) return null;
       const current = (await tx.query(
         "SELECT token FROM sessions WHERE token=$1 AND user_id=$2 AND expires_at>now() AND mfa_verified_at IS NOT NULL FOR UPDATE",
         [hash(rawSession), user.id],
       )).rows[0];
       if (!current) return null;
-      const account = (await tx.query(
-        "SELECT password,role FROM users WHERE id=$1 FOR UPDATE", [user.id],
-      )).rows[0];
-      if (!account || !PRIVILEGED_ROLES.has(account.role)) return null;
       const factor = (await tx.query(
         "SELECT enabled,secret_ciphertext,last_step FROM staff_mfa WHERE user_id=$1 FOR UPDATE",
         [user.id],
@@ -623,6 +644,10 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
   }
   if (route.startsWith("admin/")) {
     const u = await requireRole(req, staff);
+    if (route === "admin/security/mfa-retirement" && !mut) {
+      await requireRole(req, ["owner"]);
+      return json(await inspectMfaRetirement());
+    }
     if (route === "admin/privacy/requests" && !mut) {
       await requireRole(req, ["owner","admin"]);
       const requests = (await query(
