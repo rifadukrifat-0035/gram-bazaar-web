@@ -7,7 +7,7 @@ Date: 2026-11-07 (Asia/Dhaka). Canonical evidence: `R7A_REPORT.md`.
 | --- | --- |
 | R7A baseline/CI/page loading | Implementation complete; local acceptance and exact implementation CI both jobs verified; historical native-stack/owner-preview access limits remain; owner review required |
 | R7B order review/approval | Implementation and local acceptance complete; exact-SHA delivery/CI evidence pinned in final checkpoint; see R7B_REPORT.md |
-| R7C courier/dispatch safety | Recovered implementation; focused/native acceptance passes; final full regression and exact-HEAD CI pending |
+| R7C courier/dispatch safety | Implementation/local acceptance complete; exact final SHA/CI recorded in delivered checkpoint |
 | R7D–R7H | NOT STARTED; sequential owner gates remain |
 
 Starting remote/local verified: `45ccd43dde271e0591106f1a279eed3b9d2c2452`.
@@ -122,3 +122,17 @@ R7C_RECOVERY_REPORT.md and the delivered exact-SHA checkpoint. Migration014 stay
 immutable; additive015 refuses duplicate inherited active rows without deletion.
 No real courier, persistent DB, main/PR12 change, merge or deployment. R7D remains
 NOT STARTED. See R7C_ANTIGRAVITY_HANDOFF.md for preserved rotations and evidence.
+
+
+Final corrected-source local acceptance:241 Unit/API (206 retained+35 R7C),
+focused35, full desktop75/mobile75 with six unchanged intentional skips total,
+dedicated MFA1, retained focused16, combined delivery/R7C browser8, owner-preview1:
+all PASS. TypeScript/lint/build/startup, secret/version gates, native transaction/
+role/cancellation/RLS, identity/MFA and actual encrypted PostgreSQL backup/restore
+PASS. Production audit0; complete audit8 moderate/0 high-critical, unchanged debt.
+Current-source20-view pack independently matches runtime fingerprint
+`913c562a327b9452ba9b7fee0cfc760ea9c958f87c0416ea794d79650b095b47`.
+No external protected preview URL is verified. Remaining provider/merchant,
+manual absence/cancellation/fee procedures, staging/production and owner approval
+gates are documented, not activated. Final clean remote SHA/both exact CI jobs
+must be read after the final normal report commit. R7D remains NOT STARTED.

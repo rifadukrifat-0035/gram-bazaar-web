@@ -228,3 +228,35 @@ independent cumulative review, final report/ledger, normal checkpoint and both
 exact-HEAD CI jobs. Owner/provider activation and production remain prohibited.
 R7D is NOT STARTED. Runtime and test implementation is now frozen unless an
 actual failing gate identifies another material defect.
+
+
+## 6. Final local acceptance and exact next action
+
+Checkpoint3 normal push/remote equality confirmed:
+`398c529f73be7154a7947e4160241a8dc3d6daad`.
+All local acceptance on the frozen corrected source is complete:241 Unit/API,
+35 focused, desktop75/mobile75 (six unchanged skips total), dedicated MFA1,
+retained focused16, combined browser8, owner lifecycle1 PASS. Types/lint/build/
+startup, secret/version checks, native commerce/cancellation/role/RLS, identity/
+MFA and real encrypted migration/backup/restore PASS. Production audit0/full8
+moderate (0 high/critical); no dependency upgrade/suppression. Actual20-view owner
+pack matches runtime fingerprint913c562a327b9452ba9b7fee0cfc760ea9c958f87c0416ea794d79650b095b47.
+Original R6 clean and the separate reconciliation23-file draft were rechecked;
+its preserved patch reverse-check passes without modifying it. Main/PR12 heads
+and original014/package/protected paths remain unchanged.
+
+Checkpoint2 CI42454012730: PostgreSQL SUCCESS, quality FAILED at Unit/API. Allowed
+API annotations only show exit1; exact case/root cause is unknown, not called a
+native defect or attributed to the cancellation fix. Checkpoint3 CI42454951981
+subsequently passed Unit/API and PostgreSQL; final quality/follow-up conclusions
+are reread in the delivered checkpoint. All historical failures remain preserved.
+
+Final report: R7C_RECOVERY_REPORT.md. A final reports-only normal checkpoint is
+committed/pushed, then its exact-SHA quality AND disposable-postgres jobs must
+be confirmed. Do not infer success from local results or a previous SHA. Once
+confirmed, deliver the durable A–I report, final branch/SHA/CI evidence, screenshot
+pack and complete binary patch/bundle, then STOP for independent owner review.
+Do NOT redo implementation/reconciliation, combine alternate014 migrations,
+activate a provider, touch persistent data/main/PR12 or start R7D. Actual official
+contracts, merchant activation, owner procedures and production remain external
+authorization gates. Final delivery identity is pinned outside its own commit.
