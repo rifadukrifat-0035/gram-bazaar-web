@@ -1,5 +1,7 @@
 import type { CourierAdapter } from "./integrations";
 export type CourierId = "manual" | "steadfast" | "pathao";
+export * from "./courier-adapter";
+export * from "./courier-dispatch";
 export type CourierCapabilities = {
   manualBooking: boolean;
   authenticatedBooking: boolean;

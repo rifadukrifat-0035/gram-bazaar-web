@@ -4,6 +4,11 @@ import { ShippingConflictError } from "@/lib/shipping-rules";
 import { CartConflictError } from "@/lib/cart";
 import { ContentConflictError } from "@/lib/content-images";
 import {
+  CourierBookingConflictError,
+  CourierDispatchError,
+} from "@/lib/courier-dispatch";
+import { CourierProviderError } from "@/lib/courier-adapter";
+import {
   isAllowedMutationOrigin as configIsAllowedOrigin,
   ConfigurationError,
 } from "@/lib/config";
@@ -291,12 +296,18 @@ export function errorResponse(error: unknown) {
     e instanceof ContentConflictError ||
     e instanceof CartConflictError ||
     e instanceof ShippingConflictError ||
-    e instanceof ShipmentConflictError
+    e instanceof ShipmentConflictError ||
+    e instanceof CourierBookingConflictError
   ) {
     return json({ error: msg }, 409);
   }
 
-  if(e instanceof OrderReviewError)return json({error:msg},400);
+  if (
+    e instanceof OrderReviewError ||
+    e instanceof CourierDispatchError ||
+    e instanceof CourierProviderError
+  )
+    return json({ error: msg }, 400);
 
   // Explicit ApiError instances
   if (e instanceof ApiError) {

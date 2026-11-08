@@ -67,6 +67,8 @@ export interface Order {
   review_revision?: number;
   review_history?: any[];
   dispatchEligible?: boolean;
+  courierBooking?: any;
+  courierBookings?: any[];
 }
 
 export interface Product {
