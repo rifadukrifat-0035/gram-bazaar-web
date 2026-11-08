@@ -1,3 +1,10 @@
+import {
+  reviewActionSchema,
+  preDispatch,
+  assertReviewRevision,
+  assertOrderAvailability,
+  OrderReviewError,
+} from "./order-review";
 import { assertProductDelivery } from "./shipping-rules";
 import { quantityAllowed } from "./purchase-rules";
 import { randomUUID } from "node:crypto";
@@ -225,73 +232,174 @@ export async function createOrder(
     return { id, total: subtotal + shipping };
   });
 }
-export async function updateOrder(id: string, status: string, actor: string) {
-  return transaction(async (db) => {
-    const o = (
-      await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [id])
-    ).rows[0];
-    if (!o || !canTransition(o.status, status))
-      throw new Error("Invalid order transition");
-    if (
-      status === "cancelled" ||
-      (status === "shipped" && o.status !== "failed")
-    ) {
-      const quantities = new Map<string, number>();
-      for (const i of o.items)
-        quantities.set(
-          i.id,
-          (quantities.get(i.id) ?? 0) + i.weight * i.quantity,
-        );
-      for (const [productId, n] of [...quantities].sort(([a], [b]) =>
-        a < b ? -1 : a > b ? 1 : 0,
-      )) {
-        await db.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [
+async function lockOrderActor(db: DB, actor: string) {
+  const u = (
+    await db.query("SELECT role FROM users WHERE id=$1 FOR SHARE", [actor])
+  ).rows[0];
+  if (!u || !["owner", "admin", "orders"].includes(u.role))
+    throw new Error("Forbidden");
+}
+async function lockedOrder(db: DB, id: string) {
+  const o = (
+    await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [id])
+  ).rows[0];
+  if (!o) throw new Error("Order not found");
+  return o;
+}
+async function applyOrderStatus(db: DB, o: any, status: string, actor: string) {
+  const id = o.id;
+  if (!canTransition(o.status, status))
+    throw new Error("Invalid order transition");
+  if (o.review_status === "hold" && status !== "cancelled")
+    throw new OrderReviewError(
+      "Resume and approve the order before fulfillment",
+    );
+  if (["packing", "ready", "shipped"].includes(status)) {
+    if (o.review_status !== "approved")
+      throw new OrderReviewError(
+        "Admin verification is required before fulfillment",
+      );
+    await assertOrderAvailability(db, o);
+  }
+  if (
+    status === "cancelled" ||
+    (status === "shipped" && o.status !== "failed")
+  ) {
+    const quantities = new Map<string, number>();
+    for (const i of o.items)
+      quantities.set(i.id, (quantities.get(i.id) ?? 0) + i.weight * i.quantity);
+    for (const [productId, n] of [...quantities].sort(([a], [b]) =>
+      a < b ? -1 : a > b ? 1 : 0,
+    )) {
+      await db.query("SELECT id FROM products WHERE id=$1 FOR UPDATE", [
+        productId,
+      ]);
+      await db.query(
+        status === "cancelled"
+          ? "UPDATE products SET reserved=reserved-$1 WHERE id=$2"
+          : "UPDATE products SET reserved=reserved-$1,stock=stock-$1 WHERE id=$2",
+        [n, productId],
+      );
+      await db.query(
+        "INSERT INTO inventory(id,product_id,order_id,delta,kind,actor) VALUES($1,$2,$3,$4,$5,$6)",
+        [
+          randomUUID(),
           productId,
-        ]);
-        await db.query(
-          status === "cancelled"
-            ? "UPDATE products SET reserved=reserved-$1 WHERE id=$2"
-            : "UPDATE products SET reserved=reserved-$1,stock=stock-$1 WHERE id=$2",
-          [n, productId],
-        );
-        await db.query(
-          "INSERT INTO inventory(id,product_id,order_id,delta,kind,actor) VALUES($1,$2,$3,$4,$5,$6)",
-          [
-            randomUUID(),
-            productId,
-            id,
-            status === "cancelled" ? n : -n,
-            status === "cancelled" ? "release" : "dispatch",
-            actor,
-          ],
-        );
-      }
+          id,
+          status === "cancelled" ? n : -n,
+          status === "cancelled" ? "release" : "dispatch",
+          actor,
+        ],
+      );
     }
-    const history = [...o.history, { status, at: new Date().toISOString() }];
-    await db.query("UPDATE orders SET status=$1,history=$2 WHERE id=$3", [
-      status,
-      JSON.stringify(history),
-      id,
-    ]);
-    const kinds = {
-      confirmed: "confirmed",
-      cancelled: "cancelled",
-      ready: "packing_completed",
-      shipped: "dispatched",
-      delivered: "delivered",
-      failed: "delivery_failed",
-      returned: "return_recorded",
-    } as const;
-    const kind = kinds[status as keyof typeof kinds];
-    if (kind)
-      await enqueueBusinessEvent(db, {
-        key: `order:${id}:status:${history.length}:${status}`,
-        kind,
-        orderId: id,
-        locale: o.locale ?? "bn",
-        customerNotification: true,
-      });
-    await audit(db, actor, "order.status", { id, status });
+  }
+  const history = [...o.history, { status, at: new Date().toISOString() }];
+  await db.query("UPDATE orders SET status=$1,history=$2 WHERE id=$3", [
+    status,
+    JSON.stringify(history),
+    id,
+  ]);
+  const kinds = {
+    confirmed: "confirmed",
+    cancelled: "cancelled",
+    ready: "packing_completed",
+    shipped: "dispatched",
+    delivered: "delivered",
+    failed: "delivery_failed",
+    returned: "return_recorded",
+  } as const;
+  const kind = kinds[status as keyof typeof kinds];
+  if (kind)
+    await enqueueBusinessEvent(db, {
+      key: `order:${id}:status:${history.length}:${status}`,
+      kind,
+      orderId: id,
+      locale: o.locale ?? "bn",
+      customerNotification: true,
+    });
+  await audit(db, actor, "order.status", { id, status });
+}
+export async function updateOrder(
+  id: string,
+  status: string,
+  actor: string,
+  expectedRevision?: number,
+) {
+  if (status === "confirmed")
+    throw new OrderReviewError("Use the explicit order approval action");
+  return transaction(async (db) => {
+    await lockOrderActor(db, actor);
+    const o = await lockedOrder(db, id);
+    if (expectedRevision !== undefined)
+      assertReviewRevision(o, expectedRevision);
+    await applyOrderStatus(db, o, status, actor);
+    await db.query(
+      "UPDATE orders SET review_revision=review_revision+1,review_status=CASE WHEN $1='cancelled' THEN 'rejected' ELSE review_status END WHERE id=$2",
+      [status, id],
+    );
     return { ok: true };
+  });
+}
+export async function reviewOrder(id: string, input: unknown, actor: string) {
+  const v = reviewActionSchema.parse(input);
+  return transaction(async (db) => {
+    await lockOrderActor(db, actor);
+    const o = await lockedOrder(db, id);
+    assertReviewRevision(o, v.expectedRevision);
+    const legacyRetry = o.status === "failed" && o.review_status === "legacy";
+    if (
+      !preDispatch.includes(o.status) &&
+      !(v.action === "approve" && legacyRetry)
+    )
+      throw new OrderReviewError(
+        "Order is no longer open for pre-dispatch review",
+      );
+    let next: string;
+    if (v.action === "approve") {
+      if (o.review_status !== "pending" && !legacyRetry)
+        throw new OrderReviewError(
+          "Only a pending verification can be approved",
+        );
+      await assertOrderAvailability(db, o);
+      next = "approved";
+      if (o.status === "awaiting")
+        await applyOrderStatus(
+          db,
+          { ...o, review_status: next },
+          "confirmed",
+          actor,
+        );
+    } else if (v.action === "hold") {
+      if (!["pending", "approved"].includes(o.review_status))
+        throw new OrderReviewError(
+          "Only pending or approved orders can be held",
+        );
+      next = "hold";
+    } else if (v.action === "resume") {
+      if (o.review_status !== "hold")
+        throw new OrderReviewError("Only held orders can resume verification");
+      next = "pending";
+    } else {
+      if (!["pending", "approved", "hold"].includes(o.review_status))
+        throw new OrderReviewError("Order cannot be rejected");
+      await applyOrderStatus(db, o, "cancelled", actor);
+      next = "rejected";
+    }
+    const revision = o.review_revision + 1;
+    const event = {
+      action: v.action,
+      status: next,
+      revision,
+      actor,
+      at: new Date().toISOString(),
+      ...(v.reason ? { reason: v.reason } : {}),
+      ...(v.checks ? { checks: v.checks } : {}),
+    };
+    await db.query(
+      "UPDATE orders SET review_status=$1,review_revision=$2,review_history=$3 WHERE id=$4",
+      [next, revision, JSON.stringify([...o.review_history, event]), id],
+    );
+    await audit(db, actor, "order.review", { id, ...event });
+    return { ok: true, review_status: next, review_revision: revision };
   });
 }

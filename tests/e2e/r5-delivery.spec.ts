@@ -149,6 +149,30 @@ test("R5C manual courier history and dispatch keep private notes and COD state s
       .getByRole("button", { name: "Manage" })
       .click();
   };
+  for (const status of ["confirmed", "packing", "ready"]) {
+    const current = await (
+      await page.request.get("/api/admin/order?id=" + order.id)
+    ).json();
+    expect(
+      (
+        await page.request.post("/api/admin/order", {
+          headers: { Origin: origin },
+          data: {
+            id: order.id,
+            ...(status === "confirmed"
+              ? {
+                  review: {
+                    action: "approve",
+                    expectedRevision: current.review_revision,
+                    checks: { contactVerified: true, productsReady: true },
+                  },
+                }
+              : { status, expectedRevision: current.review_revision }),
+          },
+        })
+      ).ok(),
+    ).toBeTruthy();
+  }
   await openOrder();
   const form = page.getByRole("form", {
     name: "Manual shipment details",
@@ -177,12 +201,20 @@ test("R5C manual courier history and dispatch keep private notes and COD state s
   await expect(
     page.getByRole("status").filter({ hasText: "Manual shipment recorded" }),
   ).toBeVisible();
-  for (const status of ["confirmed", "packing", "ready", "shipped"])
+  for (const status of ["shipped"])
     expect(
       (
         await page.request.post("/api/admin/order", {
           headers: { Origin: origin },
-          data: { id: order.id, status },
+          data: {
+            id: order.id,
+            status,
+            expectedRevision: (
+              await (
+                await page.request.get("/api/admin/order?id=" + order.id)
+              ).json()
+            ).review_revision,
+          },
         })
       ).ok(),
     ).toBeTruthy();

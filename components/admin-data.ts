@@ -63,6 +63,10 @@ export interface Order {
   items: OrderItem[];
   history: unknown[];
   shipment: Shipment;
+  review_status?: string;
+  review_revision?: number;
+  review_history?: any[];
+  dispatchEligible?: boolean;
 }
 
 export interface Product {

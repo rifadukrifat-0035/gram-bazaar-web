@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cartIssueText, type ShoppingItem } from "@/lib/cart-domain";
 import Link from "next/link";
-import { stateLabel } from "@/lib/locale";
+import { stateLabel, orderReviewLabel } from "@/lib/locale";
 import { Timeline } from "./Timeline";
 import PrivacyTools from "./account/PrivacyTools";
 import { api, money } from "./client";
@@ -150,6 +150,7 @@ export default function Account({
               <summary>
                 {o.id} · {money(o.total)} · {stateLabel(o.status, lang)}
               </summary>
+              <p>{orderReviewLabel(o.review_status, lang)}</p>
               <Timeline history={o.history} lang={lang} />
               <button
                 type="button"

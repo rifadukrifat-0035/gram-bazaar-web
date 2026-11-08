@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { initialize, query, database, close, transaction } from "../lib/db";
-import { createOrder, updateOrder } from "../lib/orders";
+import { createOrder, updateOrder, reviewOrder } from "../lib/orders";
 import { writeCart } from "../lib/cart";
 import {
   processOutboxBatch,
@@ -22,6 +22,9 @@ await initialize();
 console.log(
   "PostgreSQL actual application:",
   (await query("SHOW server_version")).rows[0],
+);
+await query(
+  "INSERT INTO users(id,email,name,password,role) VALUES('test-admin','fixture-staff@example.test','Fixture staff','unused','admin')",
 );
 await query("INSERT INTO categories VALUES('test','Test','নমুনা')");
 for (const id of ["a", "b", "scarce"])
@@ -157,6 +160,17 @@ try {
     );
     assert.deepEqual(edits.map((r) => r.status).sort(), [200, 409]);
     const shipmentOrder = await createOrder(input());
+    await reviewOrder(
+      shipmentOrder.id,
+      {
+        action: "approve",
+        expectedRevision: 0,
+        checks: { contactVerified: true, productsReady: true },
+      },
+      "test-admin",
+    );
+    for (const status of ["packing", "ready"])
+      await updateOrder(shipmentOrder.id, status, "test-admin");
     const shipmentEdits = await Promise.all(
       ["admin-a", "admin-b"].map((actor) =>
         request(
@@ -303,7 +317,17 @@ try {
     assert.equal(cart.revision, 2);
     const order = retries[0];
     for (const state of ["confirmed", "packing", "ready"])
-      await updateOrder(order.id, state, "test-admin");
+      await (state === "confirmed"
+        ? reviewOrder(
+            order.id,
+            {
+              action: "approve",
+              expectedRevision: 0,
+              checks: { contactVerified: true, productsReady: true },
+            },
+            "test-admin",
+          )
+        : updateOrder(order.id, state, "test-admin"));
     const stock = (await query("SELECT stock FROM products WHERE id='a'"))
       .rows[0].stock;
     const dispatch = await Promise.allSettled([
@@ -318,6 +342,92 @@ try {
     console.log(
       "PASS actual pg.Pool: same-key retries/conflicts, no oversell, reversed product order, cart fence and single dispatch consumption",
     );
+    const reviewFixture = await createOrder(input("b"));
+    const decision = {
+      action: "approve",
+      expectedRevision: 0,
+      checks: { contactVerified: true, productsReady: true },
+    };
+    const decisions = await Promise.allSettled([
+      reviewOrder(reviewFixture.id, decision, "test-admin"),
+      reviewOrder(
+        reviewFixture.id,
+        {
+          action: "reject",
+          expectedRevision: 0,
+          reason: "Competing synthetic review decision",
+        },
+        "test-admin",
+      ),
+    ]);
+    assert.equal(decisions.filter((r) => r.status === "fulfilled").length, 1);
+    const reviewed = (
+      await query("SELECT * FROM orders WHERE id=$1", [reviewFixture.id])
+    ).rows[0];
+    assert.equal(reviewed.review_revision, 1);
+    assert.equal(reviewed.review_history.length, 1);
+    const held = await createOrder(input("b"));
+    await reviewOrder(held.id, decision, "test-admin");
+    await updateOrder(held.id, "packing", "test-admin", 1);
+    await updateOrder(held.id, "ready", "test-admin", 2);
+    const beforeHold = (
+      await query("SELECT stock,reserved FROM products WHERE id='b'")
+    ).rows[0];
+    const race = await Promise.allSettled([
+      reviewOrder(
+        held.id,
+        {
+          action: "hold",
+          expectedRevision: 3,
+          reason: "Concurrent dispatch verification hold",
+        },
+        "test-admin",
+      ),
+      updateOrder(held.id, "shipped", "test-admin", 3),
+    ]);
+    assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+    const heldState = (
+      await query(
+        "SELECT status,review_status,review_revision FROM orders WHERE id=$1",
+        [held.id],
+      )
+    ).rows[0];
+    const afterHold = (
+      await query("SELECT stock,reserved FROM products WHERE id='b'")
+    ).rows[0];
+    assert.equal(heldState.review_revision, 4);
+    assert.equal(
+      afterHold.stock,
+      beforeHold.stock - (heldState.status === "shipped" ? 500 : 0),
+    );
+    assert.equal(
+      afterHold.reserved,
+      beforeHold.reserved - (heldState.status === "shipped" ? 500 : 0),
+    );
+    const rejected = await createOrder(input("b"));
+    const rejectionDecision = {
+      action: "reject",
+      expectedRevision: 0,
+      reason: "Concurrent duplicate rejection test",
+    };
+    const releases = await Promise.allSettled([
+      reviewOrder(rejected.id, rejectionDecision, "test-admin"),
+      reviewOrder(rejected.id, rejectionDecision, "test-admin"),
+    ]);
+    assert.equal(releases.filter((r) => r.status === "fulfilled").length, 1);
+    assert.equal(
+      (
+        await query(
+          "SELECT count(*)::int AS n FROM inventory WHERE order_id=$1 AND kind='release'",
+          [rejected.id],
+        )
+      ).rows[0].n,
+      1,
+    );
+    console.log(
+      "PASS R7B actual pg.Pool: competing approval/reject, hold/dispatch and duplicate release serialize with one revision winner",
+    );
+
     const event = (
       await query(
         "SELECT id FROM notification_outbox WHERE order_id=$1 AND channel='sms' AND kind='received'",

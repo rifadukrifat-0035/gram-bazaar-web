@@ -66,6 +66,43 @@ export default function OrderBrowser({
         </label>
         <button className="button secondary">Search orders</button>
         <label>
+          Verification queue
+          <select
+            aria-label="Filter orders by verification"
+            value={filters.review ?? ""}
+            onChange={(e) => change("review", e.target.value)}
+          >
+            <option value="">All verification states</option>
+            {["pending", "hold", "approved", "rejected", "legacy"].map(
+              (value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ),
+            )}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
+            const parts = new Intl.DateTimeFormat("en-CA", {
+              timeZone: "Asia/Dhaka",
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+            }).formatToParts(new Date());
+            const part = (key: string) =>
+              parts.find((p) => p.type === key)!.value;
+            const date = part("year") + "-" + part("month") + "-" + part("day");
+            setFilters({ review: "pending", from: date, to: date });
+            setDraft("");
+            setHistory([null]);
+          }}
+        >
+          Today&apos;s pending review
+        </button>
+        <label>
           Status
           <select
             aria-label="Filter orders by status"
@@ -217,6 +254,7 @@ export default function OrderBrowser({
                     <td>{o.payment}</td>
                     <td>
                       <span className="status">{o.status}</span>
+                      <small>Verification: {o.review_status}</small>
                     </td>
                     <td>
                       <button

@@ -54,3 +54,20 @@ export function errorLabel(value: string, lang: string) {
     ? errors[value] || "অনুরোধ সম্পন্ন হয়নি। তথ্য যাচাই করে আবার চেষ্টা করুন।"
     : value;
 }
+
+export function orderReviewLabel(value: string | undefined, lang: string) {
+  const labels: Record<string, [string, string]> = {
+    pending: ["যাচাই চলছে", "Under verification"],
+    hold: ["যাচাই স্থগিত", "Verification on hold"],
+    approved: ["প্রশাসক যাচাই করেছেন", "Admin verified"],
+    rejected: ["অর্ডার প্রত্যাখ্যাত", "Order rejected"],
+    legacy: [
+      "আগের যাচাইয়ের তথ্য নথিভুক্ত নেই",
+      "Historical verification not recorded",
+    ],
+  };
+  return (
+    labels[value ?? "pending"]?.[lang === "bn" ? 0 : 1] ??
+    labels.pending[lang === "bn" ? 0 : 1]
+  );
+}

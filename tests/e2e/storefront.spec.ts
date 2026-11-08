@@ -1,3 +1,4 @@
+import { actOnOrder } from "./order-review-actions";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 // Use a disposable, freshly seeded demo database.
@@ -316,9 +317,7 @@ test("owner and staff can perform authorized admin workflows", async ({ page }) 
   await page.getByRole("button", { name: "Close" }).click();
   const move = async (next: string) => {
     await page.getByRole("row").filter({ hasText: order.id }).getByRole("button", { name: /Manage/ }).click();
-    await expect(page.getByRole("button", { name: `Move to ${next}` })).toBeVisible();
-    await page.getByRole("button", { name: `Move to ${next}` }).click();
-    await expect(page.getByRole("status")).toContainText("Saved successfully");
+    await actOnOrder(page,next);
     await expect(page.getByRole("row").filter({ hasText: order.id })).toContainText(next);
   };
   await move("confirmed");

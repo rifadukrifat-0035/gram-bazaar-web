@@ -19,7 +19,7 @@ import ShippingSettingsForm from "./admin/ShippingSettingsForm";
 import InventoryConsole from "./admin/InventoryConsole";
 import AdminLogin from "./admin/AdminLogin";
 import AdminSidebar from "./admin/AdminSidebar";
-import { transitions } from "@/lib/domain";
+import OrderReview from "./admin/OrderReview";
 import {
   type AdminTab,
   type AdminUser,
@@ -261,24 +261,18 @@ export default function Admin() {
                   </div>
                   <Invoice order={selected} />
                   <Timeline history={selected.history} />
-                  <div className="pills">
-                    {transitions[selected.status]?.map((s) => (
-                      <button
-                        key={s}
-                        onClick={async () => {
-                          if (
-                            await save("admin/order", {
-                              id: selected.id,
-                              status: s,
-                            })
-                          )
-                            setSelected(null);
-                        }}
-                      >
-                        Move to {s}
-                      </button>
-                    ))}
-                  </div>
+                  <OrderReview
+                    key={selected.id + ":" + selected.review_revision}
+                    order={selected}
+                    onChanged={async () => {
+                      setSelected(
+                        await api(
+                          "admin/order?id=" + encodeURIComponent(selected.id),
+                        ),
+                      );
+                      await load();
+                    }}
+                  />
                   <ShipmentEditor
                     key={selected.id}
                     order={selected}

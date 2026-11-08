@@ -1,3 +1,4 @@
+import { OrderReviewConflictError, OrderReviewError } from "@/lib/order-review";
 import { ShipmentConflictError } from "@/lib/shipments";
 import { ShippingConflictError } from "@/lib/shipping-rules";
 import { CartConflictError } from "@/lib/cart";
@@ -206,6 +207,7 @@ export const KNOWN_SAFE_CLIENT_MESSAGES = new Set([
   "Order exceeds supported money limits",
   "Price changed; refresh the order summary",
   "Invalid order transition",
+  "Submit an explicit approval or rejection review action",
   "Invalid payment transition",
   "Submit one order action at a time",
   "Unsupported price precision",
@@ -285,6 +287,7 @@ export function errorResponse(error: unknown) {
 
   // Conflict errors (HTTP 409)
   if (
+    e instanceof OrderReviewConflictError ||
     e instanceof ContentConflictError ||
     e instanceof CartConflictError ||
     e instanceof ShippingConflictError ||
@@ -292,6 +295,8 @@ export function errorResponse(error: unknown) {
   ) {
     return json({ error: msg }, 409);
   }
+
+  if(e instanceof OrderReviewError)return json({error:msg},400);
 
   // Explicit ApiError instances
   if (e instanceof ApiError) {

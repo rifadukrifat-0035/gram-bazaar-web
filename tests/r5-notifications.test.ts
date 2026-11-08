@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { initialize, query, transaction, close } from "../lib/db";
-import { createOrder, updateOrder } from "../lib/orders";
+import { createOrder, updateOrder, reviewOrder } from "../lib/orders";
 import {
   enqueueBusinessEvent,
   lowStockEvent,
@@ -112,7 +112,15 @@ test("transactional order events are unique on checkout retry and rollback does 
     ).rows[0].count,
     0,
   );
-  await updateOrder(order.id, "confirmed", "owner");
+  await reviewOrder(
+    order.id,
+    {
+      action: "approve",
+      expectedRevision: 0,
+      checks: { contactVerified: true, productsReady: true },
+    },
+    "owner",
+  );
   assert.equal(
     (
       await query(

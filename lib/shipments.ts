@@ -1,3 +1,9 @@
+import {
+  dispatchEligible,
+  preDispatch,
+  OrderReviewError,
+  assertOrderAvailability,
+} from "./order-review";
 import { enqueueBusinessEvent } from "./outbox";
 import { z } from "@/lib/zod-config";
 import { randomUUID } from "node:crypto";
@@ -36,6 +42,18 @@ export async function recordShipment(
   input: z.infer<typeof shipmentSchema>,
   actor: string,
 ) {
+  if (
+    (preDispatch.includes(order.status) || order.status === "failed") &&
+    (input.reference ||
+      input.dispatched_at ||
+      (input.status && input.status !== "recorded")) &&
+    !dispatchEligible(order)
+  )
+    throw new OrderReviewError(
+      "Admin approval and packing readiness are required before recording a booking",
+    );
+  if (preDispatch.includes(order.status) && input.reference)
+    await assertOrderAvailability(db, order);
   const provider = input.provider ?? order.shipment.provider ?? "manual";
   for (const item of order.items)
     if (

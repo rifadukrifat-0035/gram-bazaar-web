@@ -6,7 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
-import { createOrder } from "../lib/orders";
+import { createOrder, reviewOrder, updateOrder } from "../lib/orders";
 import { GET, POST } from "../app/api/[...path]/route";
 import { processOutboxBatch, ConfirmedNotSent } from "../lib/outbox";
 let dir: string;
@@ -125,6 +125,17 @@ test("two independent admins cannot bypass shipping compare-and-swap by omitting
 });
 test("shipment snapshots are mandatory for both initial creation and stale legacy replacement", async () => {
   const o = await createOrder(input());
+  await reviewOrder(
+    o.id,
+    {
+      action: "approve",
+      expectedRevision: 0,
+      checks: { contactVerified: true, productsReady: true },
+    },
+    "orders",
+  );
+  for (const status of ["packing", "ready"])
+    await updateOrder(o.id, status, "orders");
   const first = {
     courier: "Manual A",
     reference: "A",

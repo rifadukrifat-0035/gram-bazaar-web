@@ -1,3 +1,4 @@
+import { actOnOrder } from "./order-review-actions";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
@@ -105,9 +106,7 @@ test("R5E owner filters real orders, prints actual invoice, collects and settles
     "delivered",
   ]) {
     await open();
-    await page
-      .getByRole("button", { name: "Move to " + next, exact: true })
-      .click();
+    await actOnOrder(page,next);
     await expect(row).toContainText(next);
   }
   await page

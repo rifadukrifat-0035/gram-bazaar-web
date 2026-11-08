@@ -21,6 +21,10 @@ export function orderFilters(url: URL) {
       .enum(Object.keys(transitions) as [string, ...string[]])
       .optional()
       .parse(p.get("status") ?? undefined),
+    review: z
+      .enum(["pending", "approved", "hold", "rejected", "legacy"])
+      .optional()
+      .parse(p.get("review") ?? undefined),
     payment: z
       .enum(["pending", "collected", "settled", "refunded"])
       .optional()
@@ -60,6 +64,7 @@ export function orderWhere(
   }
   for (const [column, value] of [
     ["status", filters.status],
+    ["review_status", filters.review],
     ["payment", filters.payment],
     ["method", filters.method],
     ["shipment->>'courier'", filters.courier],
@@ -99,8 +104,8 @@ export async function orderPage(
     );
   }
   const fields = extra.userId
-    ? "id,items,total,status,payment,history,created_at"
-    : "id,jsonb_build_object('name',customer->>'name','phone',customer->>'phone','district',customer->>'district') AS customer,total,status,payment,method,created_at";
+    ? "id,items,total,status,payment,history,review_status,created_at"
+    : "id,jsonb_build_object('name',customer->>'name','phone',customer->>'phone','district',customer->>'district') AS customer,total,status,payment,method,review_status,created_at";
   const rows = (
     await query(
       `SELECT ${fields},${cursorTimeSql("created_at")} AS cursor_time FROM orders ${clauses.length ? "WHERE " + clauses.join(" AND ") : ""} ORDER BY COALESCE(created_at,'-infinity') DESC,id DESC LIMIT ${bind(limit + 1)}`,
@@ -110,7 +115,15 @@ export async function orderPage(
   const items = rows.slice(0, limit),
     last = items.at(-1);
   return {
-    items: items.map(({ cursor_time, ...r }: any) => extra.userId ? {...r,items:publicOrderItems(r.items),history:publicOrderHistory(r.history)} : r),
+    items: items.map(({ cursor_time, ...r }: any) =>
+      extra.userId
+        ? {
+            ...r,
+            items: publicOrderItems(r.items),
+            history: publicOrderHistory(r.history),
+          }
+        : r,
+    ),
     nextCursor:
       rows.length > limit && last
         ? encodeCursor(scope, last.cursor_time, last.id)

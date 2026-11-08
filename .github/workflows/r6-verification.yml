@@ -35,6 +35,9 @@ jobs:
       - name: Verify real PostgreSQL migration, ledger concurrency and backup/restore (offline container)
         run: node scripts/verify-r6-postgres.mjs
 
+      - name: Verify R7B review and commerce concurrency (offline container)
+        run: node scripts/verify-r5-review-postgres.mjs
+
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 50

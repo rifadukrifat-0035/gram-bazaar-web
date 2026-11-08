@@ -6,7 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { lineTotal, shippingFee, phone, canTransition } from "../lib/domain";
-import { createOrder, updateOrder } from "../lib/orders";
+import { createOrder, updateOrder, reviewOrder } from "../lib/orders";
 import { passwordHash, passwordMatches, passwordHashAsync, passwordMatchesAsync, hash, rateLimit } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
 import { isProductPurchaseEligible } from "../components/storefront-types";
@@ -19,6 +19,7 @@ before(async () => {
   process.env.DATA_DIR = dir;
   delete process.env.DATABASE_URL;
   await initialize();
+  await query("INSERT INTO users(id,email,name,password,role) VALUES('test','fixture-staff@example.test','Fixture staff','unused','orders')");
   await query("INSERT INTO categories VALUES('jaggery','Jaggery','গুড়')");
   await query(
     `INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,weights) VALUES('test','SKU','Test jaggery','গুড়','Test','নমুনা','jaggery',65000,40000,5000,'[500,1000,2000]')`,
@@ -193,7 +194,7 @@ test("dispatch consumes stock; returns do not auto-restock; COD remains pending"
     "delivered",
     "returned",
   ])
-    await updateOrder(o.id, s, "test");
+    await (s === "confirmed" ? reviewOrder(o.id,{action:"approve",expectedRevision:0,checks:{contactVerified:true,productsReady:true}},"test") : updateOrder(o.id, s, "test"));
   const p = (await query("SELECT * FROM products WHERE id='test'")).rows[0];
   assert.equal(p.stock, 4000);
   assert.equal(p.reserved, 0);
@@ -322,7 +323,7 @@ test("owner login sees guest order and can confirm it; COD remains pending",asyn
  const login=await request("auth/login",{email:"owner@example.com",password:"long-owner-password"});
  assert.equal(login.status,200);const cookie=login.headers.get("set-cookie")!.split(";")[0];
  const orders=await (await request("admin/orders",undefined,cookie)).json();assert.ok(orders.some((r:any)=>r.id===o.id));
- assert.equal((await request("admin/order",{id:o.id,status:"confirmed"},cookie)).status,200);
+ assert.equal((await request("admin/order",{id:o.id,review:{action:"approve",expectedRevision:0,checks:{contactVerified:true,productsReady:true}}},cookie)).status,200);
  const tracked=await(await request("track",{id:o.id,token:v.token})).json();assert.equal(tracked.status,"confirmed");assert.equal(tracked.payment,"pending");
 });
 test("saved cart is private and only fulfilled purchases may be reviewed",async()=>{

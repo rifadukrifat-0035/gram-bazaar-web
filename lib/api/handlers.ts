@@ -1,3 +1,4 @@
+import { reviewActionSchema, dispatchEligible } from "@/lib/order-review";
 import { publicOrderItems, publicCustomer, publicOrderHistory } from "@/lib/public-order";
 import { retentionPreview } from "@/lib/retention-preview";
 import { serviceReady } from "@/lib/readiness";
@@ -54,7 +55,7 @@ import {
   userFor,
   requireRole,
 } from "@/lib/auth";
-import { createOrder, updateOrder, audit } from "@/lib/orders";
+import { createOrder, updateOrder, reviewOrder, audit } from "@/lib/orders";
 import {
   PRIVILEGED_ROLES, staffNeedsMfa, mfaKeyring, newTotpSecret,
   encryptMfaSecret, decryptMfaSecretWithKeyring, verifiedTotpStep,
@@ -445,7 +446,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       .parse(b);
     const o = (
       await query(
-        "SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,created_at FROM orders WHERE id=$1 AND token_hash=$2",
+        "SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,review_status,created_at FROM orders WHERE id=$1 AND token_hash=$2",
         [v.id, hash(v.token)],
       )
     ).rows[0];
@@ -805,13 +806,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         .parse(parsed.url.searchParams.get("id"));
       const order = (
         await query(
-          `SELECT id,customer,items,total,subtotal,shipping${["owner", "admin"].includes(u.role) ? ",cost" : ""},status,payment,method,shipment,history,created_at FROM orders WHERE id=$1`,
+          `SELECT id,customer,items,total,subtotal,shipping${["owner", "admin"].includes(u.role) ? ",cost" : ""},status,payment,method,shipment,history,review_status,review_revision,review_history,created_at FROM orders WHERE id=$1`,
           [id],
         )
       ).rows[0];
       if (!order) return json({ error: "Order not found" }, 404);
       return json({
         ...order,
+        dispatchEligible: dispatchEligible(order),
         shipmentEvents: (
           await query(
             "SELECT id,detail,created_at FROM shipment_events WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",
@@ -826,15 +828,22 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         .object({
           id: z.string(),
           status: z.string().optional(),
+          expectedRevision: z.number().int().nonnegative().max(2147483646).optional(),
+          review: reviewActionSchema.optional(),
           shipment: shipmentSchema.optional(),
           payment: z
             .enum(["pending", "collected", "settled", "refunded"])
             .optional(),
         })
         .parse(b);
-      if ([v.status, v.payment, v.shipment].filter(Boolean).length !== 1)
+      if ([v.status, v.payment, v.shipment, v.review].filter(Boolean).length !== 1)
         throw new Error("Submit one order action at a time");
-      if (v.status) return json(await updateOrder(v.id, v.status, u.id));
+      if(v.review)return json(await reviewOrder(v.id,v.review,u.id));
+      if (v.status) {
+        if(v.status==='confirmed'||v.status==='cancelled')throw new Error('Submit an explicit approval or rejection review action');
+        const revision=z.number().int().nonnegative().max(2147483646).parse(v.expectedRevision);
+        return json(await updateOrder(v.id,v.status,u.id,revision));
+      }
       await transaction(async (db) => {
         const o = (
           await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [v.id])

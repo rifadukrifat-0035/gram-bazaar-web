@@ -1,3 +1,4 @@
+import { actOnOrder } from "./order-review-actions";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -238,9 +239,7 @@ test("R5F merchant records a failed delivery, quarantines a received return and 
   };
   for (const state of ["confirmed", "packing", "ready"]) {
     await open();
-    await page
-      .getByRole("button", { name: "Move to " + state, exact: true })
-      .click();
+    await actOnOrder(page,state);
     await expect(
       page.getByRole("row").filter({ hasText: order.id }),
     ).toContainText(state);
@@ -274,9 +273,7 @@ test("R5F merchant records a failed delivery, quarantines a received return and 
   await page.getByRole("button", { name: "Close", exact: true }).click();
   for (const state of ["shipped", "failed", "returned"]) {
     await open();
-    await page
-      .getByRole("button", { name: "Move to " + state, exact: true })
-      .click();
+    await actOnOrder(page,state);
     await expect(
       page.getByRole("row").filter({ hasText: order.id }),
     ).toContainText(state);

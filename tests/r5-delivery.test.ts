@@ -6,7 +6,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
-import { createOrder, updateOrder } from "../lib/orders";
+import { createOrder, updateOrder, reviewOrder } from "../lib/orders";
 import { deliveryQuote, shippingSettingsSchema } from "../lib/shipping-rules";
 import { courierAdapter, courierCapabilities } from "../lib/couriers";
 import { GET, POST } from "../app/api/[...path]/route";
@@ -233,6 +233,17 @@ test("manual shipment history, optimistic saves and public tracking preserve COD
     status: "recorded",
     notes: "Private staff handling note",
   };
+  await reviewOrder(
+    o.id,
+    {
+      action: "approve",
+      expectedRevision: 0,
+      checks: { contactVerified: true, productsReady: true },
+    },
+    "orders",
+  );
+  for (const status of ["packing", "ready"])
+    await updateOrder(o.id, status, "orders");
   assert.equal(
     (
       await request(
@@ -281,8 +292,7 @@ test("manual shipment history, optimistic saves and public tracking preserve COD
   assert.equal(tracked.shipment.reference, shipment.reference);
   for (const key of ["cost", "costRecorded", "notes", "actor"])
     assert.equal(tracked.shipment[key], undefined);
-  for (const status of ["confirmed", "packing", "ready", "shipped"])
-    await updateOrder(o.id, status, "orders");
+  await updateOrder(o.id, "shipped", "orders");
   assert.equal(
     (
       await request(

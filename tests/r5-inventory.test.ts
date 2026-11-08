@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
-import { createOrder, updateOrder } from "../lib/orders";
+import { createOrder, updateOrder, reviewOrder } from "../lib/orders";
 import { adjustInventory, inventoryOverview } from "../lib/inventory";
 import { purchaseRules, quantityAllowed } from "../lib/purchase-rules";
 import { hash } from "../lib/auth";
@@ -186,7 +186,17 @@ test("returned parcels remain quarantined, duplicate receipts cannot inflate sto
   const p = await product("returns"),
     o = await createOrder(input(p.id, 1, 1000));
   for (const status of ["confirmed", "packing", "ready", "shipped", "returned"])
-    await updateOrder(o.id, status, "owner");
+    await (status === "confirmed"
+      ? reviewOrder(
+          o.id,
+          {
+            action: "approve",
+            expectedRevision: 0,
+            checks: { contactVerified: true, productsReady: true },
+          },
+          "owner",
+        )
+      : updateOrder(o.id, status, "owner"));
   const before = (await query("SELECT stock FROM products WHERE id=$1", [p.id]))
     .rows[0].stock;
   const movement = {

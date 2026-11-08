@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { stateLabel } from "@/lib/locale";
+import { stateLabel, orderReviewLabel } from "@/lib/locale";
 import { Timeline } from "./Timeline";
 import { api, money } from "./client";
 import type { Language, Translator } from "./storefront-types";
@@ -80,6 +80,7 @@ export default function Tracking({ t, lang }: TrackingProps) {
           <p>
             {money(order.total)} · {stateLabel(order.payment, lang)}
           </p>
+          <p role="status">{orderReviewLabel(order.review_status, lang)}</p>
           <Timeline history={order.history} lang={lang} />
           {order.shipment.reference && (
             <p>

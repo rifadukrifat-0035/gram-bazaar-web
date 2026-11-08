@@ -1,3 +1,4 @@
+import { advanceOrder } from "./order-review-actions";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 const origin = "http://127.0.0.1:4173";
@@ -156,6 +157,7 @@ test("review shipment: two administrators cannot overwrite another saved referen
     });
     expect(created.ok()).toBeTruthy();
     const o = await created.json();
+    for(const status of ["confirmed","packing","ready"])await advanceOrder(page.request,o.id,status);
     const a = await open(page, o.id),
       b = await open(other, o.id);
     await a.getByLabel("Courier name", { exact: true }).fill("Admin A courier");
