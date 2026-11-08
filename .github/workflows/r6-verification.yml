@@ -5,6 +5,7 @@ on:
     branches:
       - feat/r6-work-completion
       - feat/r6-reconciliation-*
+      - feat/r7c-antigravity-20261108
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
