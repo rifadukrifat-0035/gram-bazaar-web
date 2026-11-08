@@ -139,7 +139,7 @@ test("R6A reviewed nonce policy survives soft navigation, prefetch and locale ch
   await page.locator("a.language").click();
   await expect(page).toHaveURL(/\/bn\/products\/patali$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "bn");
-  await page.getByRole("button", { name: "ব্যাগ খুলুন", exact: true }).click();
+  await page.getByRole("button", { name: /^ব্যাগ খুলুন \d+$/, exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   expect(await page.evaluate(() => (window as any).__documentMarker)).toBe(
@@ -183,7 +183,7 @@ test("R6A parser-inserted same-origin scripts and event handlers cannot inherit 
   await page.goto("/en/cart");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page
-    .getByRole("button", { name: "Open shopping bag", exact: true })
+    .getByRole("button", { name: /^Open shopping bag \d+$/, exact: true })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect(

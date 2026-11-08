@@ -1,6 +1,6 @@
 # R7 milestone ledger
 
-Owner protocol: one execution = one milestone. Current execution: **R7C recovery only**, explicitly authorized by the owner on 2026-11-08. Active branch is feat/r7c-antigravity-20261108; earlier R7A/R7B entries remain historical evidence.
+Current authorization: owner R7D–R7H autonomous mission (2026-11-08), sequential acceptance/CI gates. Active continuation branch: feat/r7d-r7h-final-development. Earlier one-milestone restrictions below are historical and superseded only within the newly authorized development scope.
 Date: 2026-11-07 (Asia/Dhaka). Canonical evidence: `R7A_REPORT.md`.
 
 | Milestone | Current disposition |
@@ -8,7 +8,8 @@ Date: 2026-11-07 (Asia/Dhaka). Canonical evidence: `R7A_REPORT.md`.
 | R7A baseline/CI/page loading | Implementation complete; local acceptance and exact implementation CI both jobs verified; historical native-stack/owner-preview access limits remain; owner review required |
 | R7B order review/approval | Implementation and local acceptance complete; exact-SHA delivery/CI evidence pinned in final checkpoint; see R7B_REPORT.md |
 | R7C courier/dispatch safety | Implementation/local acceptance complete; exact final SHA/CI recorded in delivered checkpoint |
-| R7D–R7H | NOT STARTED; sequential owner gates remain |
+| R7D tracking | Implementation and focused tests complete; final regression/CI pending |
+| R7E–R7H | Not started; automatically advance only after prerequisite acceptance/CI |
 
 Starting remote/local verified: `45ccd43dde271e0591106f1a279eed3b9d2c2452`.
 Original native CI failure remains preserved at run42358864233 attempt1. Approved
@@ -136,3 +137,13 @@ No external protected preview URL is verified. Remaining provider/merchant,
 manual absence/cancellation/fee procedures, staging/production and owner approval
 gates are documented, not activated. Final clean remote SHA/both exact CI jobs
 must be read after the final normal report commit. R7D remains NOT STARTED.
+
+## R7D continuation — 2026-11-08 (Asia/Dhaka)
+
+Starting/fetched R7C8d76242cf2fa95dd3f451514adb4554d43bb37b5 and CI42455885577
+both jobs SUCCESS independently reread. New isolated continuation worktree; all
+prior refs/drafts and PR12 preserved. Shared truthful customer timeline, private
+projection, stale lookup guards and reproduced legacy-shipment/header-accessibility
+fixes implemented. Focused7 and browser8 pass; full Unit/API248 pass. Complete
+regression and exact-SHA CI pending; see R7D_REPORT.md and
+R7D_R7H_AUTONOMOUS_HANDOFF.md. R7E not started.

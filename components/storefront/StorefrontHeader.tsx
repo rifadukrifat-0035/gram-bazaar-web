@@ -65,7 +65,11 @@ export default function StorefrontHeader({
   }, [nav, setNav]);
   return (
     <>
-      <div className="announcement">
+      <div
+        className="announcement"
+        role="region"
+        aria-label={t("দোকানের ঘোষণা", "Store announcement")}
+      >
         <span>{announcement || "GRAM BAZAAR — RAJSHAHI"}</span>
         <span className="desktop">
           {t("ঋতুর সাথে, মাটির কাছে", "Seasonal by nature. Bengali at heart.")}
@@ -123,7 +127,7 @@ export default function StorefrontHeader({
             <User size={19} />
           </Link>
           <button
-            aria-label={t("ব্যাগ খুলুন", "Open shopping bag")}
+            aria-label={`${t("ব্যাগ খুলুন", "Open shopping bag")} ${count}`}
             className="bag-button"
             onClick={() => setDrawer(true)}
           >
@@ -142,7 +146,14 @@ export default function StorefrontHeader({
           </button>
         </div>
       </header>
-      <div className="demo-strip">
+      <div
+        className="demo-strip"
+        role="region"
+        aria-label={t(
+          "উন্নয়ন সংস্করণের বিজ্ঞপ্তি",
+          "Development preview notice",
+        )}
+      >
         {t(
           "উন্নয়ন সংস্করণ · নমুনা দাম, স্টক ও চিত্র · শুধুমাত্র পরীক্ষামূলক অর্ডার",
           "DEVELOPMENT PREVIEW · Demo prices, stock & illustrations · Test orders only",

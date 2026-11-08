@@ -30,11 +30,23 @@ export const shipmentSchema = z.object({
   costRecorded: z.boolean().optional(),
 });
 export function publicShipment(value: any) {
+  const text = (key: string, max: number) =>
+    typeof value?.[key] === "string" ? value[key].slice(0, max) : "";
+  const status = text("status", 30);
+  const at = text("dispatched_at", 40);
   return {
-    courier: value?.courier ?? "",
-    reference: value?.reference ?? "",
-    status: value?.status ?? "recorded",
-    dispatched_at: value?.dispatched_at ?? "",
+    courier: text("courier", 100),
+    reference: text("reference", 150),
+    status: [
+      "recorded",
+      "dispatched",
+      "delivered",
+      "failed",
+      "returned",
+    ].includes(status)
+      ? status
+      : "recorded",
+    dispatched_at: at && Number.isFinite(Date.parse(at)) ? at : "",
     source: "manual",
   };
 }

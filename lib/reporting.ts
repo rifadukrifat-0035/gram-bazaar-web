@@ -1,3 +1,5 @@
+import { publicTracking } from "./tracking";
+import { trackingFields } from "./tracking-query";
 import { assertCourierVisibility as assertBookingVisibility } from "./courier-safety";
 import { publicOrderItems, publicOrderHistory } from "./public-order";
 import { z } from "@/lib/zod-config";
@@ -138,7 +140,7 @@ export async function orderPage(
     );
   }
   const fields = extra.userId
-    ? "id,items,total,status,payment,history,review_status,created_at"
+    ? `id,items,total,status,payment,history,review_status,created_at,${trackingFields}`
     : "id,jsonb_build_object('name',customer->>'name','phone',customer->>'phone','district',customer->>'district') AS customer,total,status,payment,method,review_status,created_at";
   const rows = (
     await query(
@@ -149,12 +151,13 @@ export async function orderPage(
   const items = rows.slice(0, limit),
     last = items.at(-1);
   return {
-    items: items.map(({ cursor_time, ...r }: any) =>
+    items: items.map(({ cursor_time, review_history, tracking_bookings, tracking_shipments, ...r }: any) =>
       extra.userId
         ? {
             ...r,
             items: publicOrderItems(r.items),
             history: publicOrderHistory(r.history),
+            tracking: publicTracking({ ...r, review_history, tracking_bookings, tracking_shipments }),
           }
         : r,
     ),

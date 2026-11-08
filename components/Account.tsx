@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { cartIssueText, type ShoppingItem } from "@/lib/cart-domain";
 import Link from "next/link";
 import { stateLabel, orderReviewLabel } from "@/lib/locale";
-import { Timeline } from "./Timeline";
+import { OrderTracking } from "./OrderTracking";
 import PrivacyTools from "./account/PrivacyTools";
 import { api, money } from "./client";
 import type { Href, Language, Translator, User } from "./storefront-types";
@@ -151,7 +151,7 @@ export default function Account({
                 {o.id} · {money(o.total)} · {stateLabel(o.status, lang)}
               </summary>
               <p>{orderReviewLabel(o.review_status, lang)}</p>
-              <Timeline history={o.history} lang={lang} />
+              <OrderTracking tracking={o.tracking} lang={lang} />
               <button
                 type="button"
                 className="button secondary"

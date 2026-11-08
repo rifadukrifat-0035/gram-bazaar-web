@@ -1,3 +1,5 @@
+import { publicTracking } from "@/lib/tracking";
+import { trackingFields } from "@/lib/tracking-query";
 import { reviewActionSchema, dispatchEligible } from "@/lib/order-review";
 import {
   bookCourierPayloadSchema,
@@ -454,12 +456,13 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       .parse(b);
     const o = (
       await query(
-        "SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,review_status,created_at FROM orders WHERE id=$1 AND token_hash=$2",
+        `SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,review_status,created_at,${trackingFields} FROM orders WHERE id=$1 AND token_hash=$2`,
         [v.id, hash(v.token)],
       )
     ).rows[0];
     if (!o) return json({ error: "Order not found / অর্ডার পাওয়া যায়নি" }, 404);
-    return json({ ...o, items: publicOrderItems(o.items), history: publicOrderHistory(o.history), shipment: publicShipment(o.shipment) });
+    const { review_history, tracking_bookings, tracking_shipments, ...safe } = o;
+    return json({ ...safe, items: publicOrderItems(o.items), history: publicOrderHistory(o.history), shipment: publicShipment(o.shipment), tracking: publicTracking({ ...safe, review_history, tracking_bookings, tracking_shipments }) });
   }
   if (route === "account/privacy/export" && !mut) {
     // Portable, private JSON: explicit allowlist, never SELECT * from orders.

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { stateLabel, orderReviewLabel } from "@/lib/locale";
-import { Timeline } from "./Timeline";
+import { OrderTracking } from "./OrderTracking";
 import { api, money } from "./client";
 import type { Language, Translator } from "./storefront-types";
 
@@ -16,6 +16,22 @@ export default function Tracking({ t, lang }: TrackingProps) {
     [token, setToken] = useState(""),
     [order, setOrder] = useState<any>(null),
     [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const active = useRef(true),
+    admission = useRef(false),
+    requestVersion = useRef(0);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      requestVersion.current++;
+    };
+  }, []);
+  const changed = () => {
+    requestVersion.current++;
+    setOrder(null);
+    setError("");
+  };
   useEffect(() => {
     try {
       const last = JSON.parse(
@@ -41,12 +57,22 @@ export default function Tracking({ t, lang }: TrackingProps) {
         className="panel"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (admission.current) return;
+          admission.current = true;
+          setPending(true);
+          setOrder(null);
+          setError("");
+          const version = ++requestVersion.current;
           try {
-            setOrder(await api("track", { id, token }));
-            setError("");
+            const result = await api("track", { id, token });
+            if (active.current && version === requestVersion.current)
+              setOrder(result);
           } catch (e: any) {
-            setError(e.message);
-            setOrder(null);
+            if (active.current && version === requestVersion.current)
+              setError(e.message);
+          } finally {
+            admission.current = false;
+            if (active.current) setPending(false);
           }
         }}
       >
@@ -55,7 +81,10 @@ export default function Tracking({ t, lang }: TrackingProps) {
           <input
             required
             value={id}
-            onChange={(e) => setId(e.target.value.toUpperCase())}
+            onChange={(e) => {
+              changed();
+              setId(e.target.value.toUpperCase());
+            }}
             placeholder="GB-…"
           />
         </label>
@@ -64,10 +93,22 @@ export default function Tracking({ t, lang }: TrackingProps) {
           <input
             required
             value={token}
-            onChange={(e) => setToken(e.target.value)}
+            type="password"
+            autoComplete="off"
+            onChange={(e) => {
+              changed();
+              setToken(e.target.value);
+            }}
           />
         </label>
-        <button className="button">{t("অর্ডার দেখুন", "Find my order")}</button>
+        <button className="button" disabled={pending}>
+          {t("অর্ডার দেখুন", "Find my order")}
+        </button>
+        {pending && (
+          <p role="status">
+            {t("অর্ডারের তথ্য দেখা হচ্ছে…", "Looking up your order…")}
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -81,7 +122,7 @@ export default function Tracking({ t, lang }: TrackingProps) {
             {money(order.total)} · {stateLabel(order.payment, lang)}
           </p>
           <p role="status">{orderReviewLabel(order.review_status, lang)}</p>
-          <Timeline history={order.history} lang={lang} />
+          <OrderTracking tracking={order.tracking} lang={lang} />
           {order.shipment.reference && (
             <p>
               {t("হাতে নথিভুক্ত চালান", "Manually recorded shipment")} ·{" "}

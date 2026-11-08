@@ -99,7 +99,7 @@ test("R4 drawer contains focus, returns it on Escape and customer pages remain u
   await page.goto("/en/products/patali");
   await page.getByRole("button", { name: "Add to bag", exact: true }).click();
   const trigger = page.getByRole("button", {
-    name: "Open shopping bag",
+    name: /^Open shopping bag \d+$/,
     exact: true,
   });
   await trigger.click();

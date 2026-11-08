@@ -73,7 +73,7 @@ test("R5B product rules save, reload and control actual package quantities", asy
   await expect(page.locator(".product-detail .quantity")).toHaveText("5");
   await page.getByRole("button", { name: "Add to bag", exact: true }).click();
   await page
-    .getByRole("button", { name: "Open shopping bag", exact: true })
+    .getByRole("button", { name: /^Open shopping bag \d+$/, exact: true })
     .click();
   await expect(page.getByRole("dialog")).toContainText("5");
   await mkdir("/tmp/gram-r5-B", { recursive: true });
