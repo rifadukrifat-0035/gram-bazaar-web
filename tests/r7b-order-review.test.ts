@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { initialize, query, close } from "../lib/db";
+import { initialize, query, close, database } from "../lib/db";
 import { createOrder, reviewOrder } from "../lib/orders";
 import { hash } from "../lib/auth";
 import { GET, POST } from "../app/api/[...path]/route";
@@ -147,8 +147,8 @@ test("R7B approval requires explicit checks, revision and a permitted role", asy
   assert.equal(d.review_status, "approved");
   assert.equal(d.review_revision, 1);
   assert.equal(d.review_history[0].actor, "orders");
-  assert.equal((await review(o.id,"approve",0,{checks})).status,409);
-  assert.equal((await detail(o.id)).review_history.length,1);
+  assert.equal((await review(o.id, "approve", 0, { checks })).status, 409);
+  assert.equal((await detail(o.id)).review_history.length, 1);
   assert.deepEqual(await balance(o.productId), { stock: 2000, reserved: 500 });
 });
 test("R7B hold retains reservations, resume requires fresh approval, stale requests cannot bypass it", async () => {
@@ -532,4 +532,47 @@ test("R7B checkout cannot self-approve and account status never exposes staff re
   assert(
     !JSON.stringify(account).includes("Private account verification canary"),
   );
+});
+
+// Commit a real role downgrade between the handler's two authentication reads.
+// All subsequent SQL and authorization are the actual application/PGlite code.
+async function duringRoleDowngrade<T>(fn: () => Promise<T>): Promise<T> {
+  const db: any = await database(),
+    originalQuery = db.query;
+  let reads = 0;
+  db.query = async function (sql: string, args?: unknown[]) {
+    const result = await originalQuery.call(this, sql, args);
+    if (sql.startsWith("SELECT u.id,u.email,u.name,u.role") && ++reads === 1)
+      await originalQuery.call(
+        this,
+        "UPDATE users SET role='orders' WHERE id='owner'",
+      );
+    return result;
+  };
+  try {
+    return await fn();
+  } finally {
+    db.query = originalQuery;
+    await query("UPDATE users SET role='owner' WHERE id='owner'");
+  }
+}
+test("R7B role downgrade between authentication reads cannot expose procurement cost", async () => {
+  const o = await fixture();
+  const response = await duringRoleDowngrade(() =>
+    request("admin/order?id=" + o.id, undefined, "owner"),
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).cost, undefined);
+});
+test("R7B role downgrade between authentication reads cannot collect COD", async () => {
+  const o = await fixture();
+  await query(
+    "UPDATE orders SET status='delivered',review_status='legacy' WHERE id=$1",
+    [o.id],
+  );
+  const response = await duringRoleDowngrade(() =>
+    request("admin/order", { id: o.id, payment: "collected" }, "owner"),
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await detail(o.id)).payment, "pending");
 });

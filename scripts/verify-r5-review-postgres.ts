@@ -428,6 +428,51 @@ try {
       "PASS R7B actual pg.Pool: competing approval/reject, hold/dispatch and duplicate release serialize with one revision winner",
     );
 
+    await updateOrder(order.id, "delivered", "test-admin");
+    const revocation = await pool.connect();
+    await revocation.query("BEGIN");
+    await revocation.query("UPDATE users SET role='orders' WHERE id='admin-a'");
+    let paymentRequest: Promise<Response> | undefined;
+    try {
+      paymentRequest = request(
+        "admin/order",
+        { id: order.id, payment: "collected" },
+        "admin-a",
+      );
+      let waiting = false;
+      for (let i = 0; i < 100; i++) {
+        const blocked = (
+          await query(
+            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT role FROM users%FOR SHARE%' AND pid<>pg_backend_pid()",
+          )
+        ).rows[0].n;
+        if (blocked) {
+          waiting = true;
+          break;
+        }
+        await delay(10);
+      }
+      assert(
+        waiting,
+        "Order mutation must wait for concurrent staff-role revocation",
+      );
+      await revocation.query("COMMIT");
+      assert.equal((await paymentRequest).status, 403);
+      assert.equal(
+        (await query("SELECT payment FROM orders WHERE id=$1", [order.id]))
+          .rows[0].payment,
+        "pending",
+      );
+      console.log(
+        "PASS R7B actual pg.Pool/API: pending role downgrade fences COD authorization before order mutation",
+      );
+    } finally {
+      await revocation.query("ROLLBACK");
+      revocation.release();
+      if (paymentRequest) await paymentRequest;
+      await query("UPDATE users SET role='admin' WHERE id='admin-a'");
+    }
+
     const event = (
       await query(
         "SELECT id FROM notification_outbox WHERE order_id=$1 AND channel='sms' AND kind='received'",

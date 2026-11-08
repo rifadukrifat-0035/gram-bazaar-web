@@ -9,7 +9,9 @@ change production records. Approval and courier booking are separate operations.
 Owner, admin and orders staff may review orders. Inventory staff and customers
 cannot read private order review details or approve, hold, resume or reject.
 HTTP authentication/origin/MFA guards remain in place. Order services also check
-and share-lock the current staff role before locking the order.
+and share-lock the current staff role before locking the order. Order handlers
+use their latest authentication result for procurement visibility; manual/COD
+mutations recheck the locked current role, including a concurrent downgrade.
 
 1. Open **Orders → Today's pending review**. The shortcut filters received dates
    using Asia/Dhaka boundaries and `pending` verification. Use the verification

@@ -798,7 +798,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       );
     }
     if (route === "admin/order" && !mut) {
-      await requireRole(req, ["owner", "admin", "orders"]);
+      const u = await requireRole(req, ["owner", "admin", "orders"]);
       const id = z
         .string()
         .min(1)
@@ -823,7 +823,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       });
     }
     if (route === "admin/order" && mut) {
-      await requireRole(req, ["owner", "admin", "orders"]);
+      const u = await requireRole(req, ["owner", "admin", "orders"]);
       const v = z
         .object({
           id: z.string(),
@@ -845,12 +845,15 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         return json(await updateOrder(v.id,v.status,u.id,revision));
       }
       await transaction(async (db) => {
+        // Serialize role revocation before locking the order, as review services do.
+        const actor=(await db.query("SELECT role FROM users WHERE id=$1 FOR SHARE",[u.id])).rows[0];
+        if(!actor||!["owner","admin","orders"].includes(actor.role))throw new Error("Forbidden");
         const o = (
           await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [v.id])
         ).rows[0];
         if (!o) throw new Error("Order not found");
         if (v.payment) {
-          if (!["owner", "admin"].includes(u.role))
+          if (!["owner", "admin"].includes(actor.role))
             throw new Error("Forbidden");
           const allowed: Record<string, string[]> = {
             pending: ["collected"],

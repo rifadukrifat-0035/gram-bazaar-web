@@ -122,7 +122,9 @@ jobs:
       # Run each project against a separately seeded, marker-owned PGlite DB.
       # This avoids cross-project login counters/order state while retaining
       # all test cases and production authentication limits.
+      # Standard GitHub annotations expose failed case names/stacks through the
+      # approved Checks API without requiring raw log-archive access.
       - name: Full isolated desktop E2E
-        run: npm run test:e2e -- --project=desktop
+        run: npm run test:e2e -- --project=desktop --reporter=line,github
       - name: Full isolated mobile E2E
-        run: npm run test:e2e -- --project=mobile
+        run: npm run test:e2e -- --project=mobile --reporter=line,github

@@ -61,13 +61,28 @@ never creates a courier booking. Legacy outbound outcomes remain supported with
 no fabricated historical approval. Migration013 is additive and tested only on
 disposable databases; existing migrations and production records untouched.
 
-Local Unit/API204/0/0 and focused browser4/0/0 pass. Real offline pg.Pool races
+Local Unit/API206/0/0 and focused browser4/0/0 pass. Real offline pg.Pool races
 verify one decision winner, no double release/consumption; identity/RLS and
 migration/backup-restore gates pass. Full browser desktop73/mobile73 pass, six unchanged viewport skips total, MFA1,
 retained focused16 and owner-preview1 pass. Typecheck/lint/build/startup pass;
 production audit0/full8 moderate/0 high-critical. Runtime fingerprint
-`7fded9996ebbd31951ec1a1b9da38be63f72b0305c03cb1e5ca716d91b7af7cc` matches the owner
+`56fef051402b8d0254093d0b79167fc8f1779fadfa86016770e773eef99d8015` matches the owner
 snapshot. No unresolved new in-scope Critical/High source finding. Final exact-SHA
 commit/push/CI evidence is recorded in the delivered checkpoint; both jobs must
 be confirmed successful before the task may claim fully verified acceptance.
 No R7C/provider activation/main merge/deployment authorized by this execution.
+
+A later review of initial R7B commit `4600b8cfb0d9005cc24ecc23316d96b277a8b002`
+proved two order role-downgrade failures despite earlier local acceptance. The
+normal follow-up uses the current guard result and transactionally fences actor
+role before manual/COD mutations. Both adversarial cases now pass; a real native
+PostgreSQL waiter proves revocation blocks unauthorized COD without a payment
+change. Complete regression is repeated on this corrected source, not inferred
+from the first commit's results. The exact final SHA/CI is pinned externally.
+
+Initial R7B CI [run42436762740](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42436762740)
+verified PostgreSQL SUCCESS but quality FAILURE at full desktop E2E (mobile
+skipped). Allowed API annotations expose only exit1; no case/root-cause claim.
+Standard line/GitHub full-browser reporters now retain case-level failure details
+in supported Checks annotations. The final corrected SHA must pass both jobs;
+the initial failure remains open for case-level owner/log evidence.
