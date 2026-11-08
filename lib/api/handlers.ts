@@ -981,7 +981,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       return json(
         (
           await query(
-            `SELECT id,sku,en,bn,description_en,description_bn,category,price,stock,reserved,quarantined,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules,created_at${["owner", "admin"].includes(u.role) ? ",cost" : ""} FROM products ORDER BY created_at,id`,
+            `SELECT id,sku,en,bn,description_en,description_bn,category,price,stock,reserved,quarantined,threshold,status,weights,package_value,package_unit,shipping_weight_grams,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules,created_at${["owner", "admin"].includes(u.role) ? ",cost" : ""} FROM products ORDER BY created_at,id`,
           )
         ).rows,
       );
@@ -1035,7 +1035,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         const invalidGallery = galleryError(gallery, v.image);
         if (invalidGallery) throw new Error(invalidGallery);
         await db.query(
-          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,image=$14,featured=$15,gallery=$16,min_quantity=$17,max_quantity=$18,quantity_step=$19,delivery_rules=$20",
+          "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,cost,stock,threshold,status,weights,package_value,package_unit,shipping_weight_grams,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) ON CONFLICT(id) DO UPDATE SET sku=$2,en=$3,bn=$4,description_en=$5,description_bn=$6,category=$7,price=$8,cost=$9,stock=$10,threshold=$11,status=$12,weights=$13,package_value=$14,package_unit=$15,shipping_weight_grams=$16,image=$17,featured=$18,gallery=$19,min_quantity=$20,max_quantity=$21,quantity_step=$22,delivery_rules=$23",
           [
             v.id,
             v.sku,
@@ -1050,6 +1050,9 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
             v.threshold,
             v.status,
             JSON.stringify(v.weights),
+            v.package_value ?? old?.package_value ?? null,
+            v.package_unit ?? old?.package_unit ?? "kg",
+            v.shipping_weight_grams ?? old?.shipping_weight_grams ?? null,
             v.image,
             v.featured,
             JSON.stringify(gallery),

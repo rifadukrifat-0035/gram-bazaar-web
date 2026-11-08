@@ -18,6 +18,7 @@ test("R6E localized public canonical/alternates use configured HTTPS origin with
   const home = localizedMetadata(["bn"], catalog, site);
   assert.equal(home.alternates?.canonical, site + "/bn");
   assert.equal(home.alternates?.languages.en, site + "/en");
+  assert.equal(home.alternates?.languages["x-default"], site + "/en");
   for (const lang of ["bn", "en"]) {
     const metadata = localizedMetadata(
       [lang, "products", "patali"],

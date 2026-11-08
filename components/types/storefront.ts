@@ -15,6 +15,9 @@ export interface Product {
   stock: number;
   price: number;
   weights: number[];
+  package_value?: number;
+  package_unit?: "kg" | "g" | "l" | "ml" | "piece";
+  shipping_weight_grams?: number | null;
   min_quantity?: number;
   max_quantity?: number;
   quantity_step?: number;

@@ -393,6 +393,13 @@ export default function Admin() {
                       min_quantity: Number(f.min_quantity),
                       max_quantity: Number(f.max_quantity),
                       quantity_step: Number(f.quantity_step),
+                      package_value: f.package_value
+                        ? Number(f.package_value)
+                        : undefined,
+                      package_unit: f.package_unit || "kg",
+                      shipping_weight_grams: f.shipping_weight_grams
+                        ? Math.round(Number(f.shipping_weight_grams))
+                        : null,
                       ...(owner
                         ? {
                             delivery_rules: {
@@ -505,6 +512,37 @@ export default function Admin() {
                         name="weights"
                         defaultValue={editing.weights.join(",")}
                         required
+                      />
+                    </label>
+                    <label>
+                      Package value
+                      <input
+                        name="package_value"
+                        type="number"
+                        min="1"
+                        step="1"
+                        defaultValue={editing.package_value ?? ""}
+                      />
+                    </label>
+                    <label>
+                      Package unit
+                      <select
+                        name="package_unit"
+                        defaultValue={editing.package_unit ?? "kg"}
+                      >
+                        {["kg", "g", "l", "ml", "piece"].map((unit) => (
+                          <option key={unit}>{unit}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Shipping weight (grams, if verified)
+                      <input
+                        name="shipping_weight_grams"
+                        type="number"
+                        min="1"
+                        step="1"
+                        defaultValue={editing.shipping_weight_grams ?? ""}
                       />
                     </label>
                     {(

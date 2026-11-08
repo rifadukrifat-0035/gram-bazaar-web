@@ -7,7 +7,8 @@ Date: 2026-11-07 (Asia/Dhaka). Canonical evidence: `R7A_REPORT.md`.
 | --- | --- |
 | R7A baseline/CI/page loading | Implementation complete; local acceptance and exact implementation CI both jobs verified; historical native-stack/owner-preview access limits remain; owner review required |
 | R7B order review/approval | Implementation and local acceptance complete; exact-SHA delivery/CI evidence pinned in final checkpoint; see R7B_REPORT.md |
-| R7C–R7H | NOT STARTED; sequential owner gates remain |
+| R7C | Implementation checkpoint complete on the R7C branch; provider activation and production rollout remain gated |
+| R7E–R7H | Local implementation checkpoint complete on `feat/r7e-r7h-final`; browser/CI/owner-controlled release gates remain |
 
 Starting remote/local verified: `45ccd43dde271e0591106f1a279eed3b9d2c2452`.
 Original native CI failure remains preserved at run42358864233 attempt1. Approved

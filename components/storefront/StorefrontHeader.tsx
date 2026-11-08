@@ -66,7 +66,7 @@ export default function StorefrontHeader({
   return (
     <>
       <div className="announcement">
-        <span>{announcement || "GRAM BAZAAR — RAJSHAHI"}</span>
+        <span>{announcement || "GRAM BAZAAR"}</span>
         <span className="desktop">
           {t("ঋতুর সাথে, মাটির কাছে", "Seasonal by nature. Bengali at heart.")}
         </span>
@@ -77,7 +77,7 @@ export default function StorefrontHeader({
             <Leaf size={27} />
           </span>
           <span>
-            gram bazaar<small>গ্রাম বাজার · RAJSHAHI</small>
+            gram bazaar<small>গ্রাম বাজার</small>
           </span>
         </Link>
         <nav
