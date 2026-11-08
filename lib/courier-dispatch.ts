@@ -1,670 +1,856 @@
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { z } from "./zod-config";
 import type { DB } from "./db";
 import { transaction } from "./db";
 import {
-  preDispatch,
-  dispatchEligible,
   assertOrderAvailability,
   assertReviewRevision,
   OrderReviewError,
-  OrderReviewConflictError,
 } from "./order-review";
 import {
-  CourierBookingState,
-  CourierId,
-  CourierBookingRequest,
+  type CourierBookingRequest,
+  type ICourierAdapter,
   CourierProviderError,
-  ICourierAdapter,
   SteadfastCourierAdapter,
   MockCourierAdapter,
-  redactCourierPayload,
 } from "./courier-adapter";
 import { enqueueBusinessEvent } from "./outbox";
 import { audit } from "./audit";
-
-export class CourierBookingConflictError extends Error {
-  constructor(message = "Courier booking conflict. Reload order to view latest booking status.") {
-    super(message);
-    this.name = "CourierBookingConflictError";
-  }
-}
-
-export class CourierDispatchError extends Error {
-  constructor(message: string, public readonly code?: string) {
-    super(message);
-    this.name = "CourierDispatchError";
-  }
-}
-
-export const ACTIVE_BOOKING_STATES: CourierBookingState[] = [
-  "booking_requested",
-  "processing",
-  "confirmed",
-  "outcome_unknown",
-  "reconciliation_required",
-];
-
-export const bookCourierPayloadSchema = z.object({
-  provider: z.enum(["steadfast", "pathao", "manual"]),
-  expectedRevision: z.number().int().nonnegative().max(2147483646),
-  idempotencyKey: z.string().uuid().optional(),
-  note: z.string().trim().max(500).optional(),
-});
-
+import {
+  ACTIVE_BOOKING_STATES,
+  UNRESOLVED_BOOKING_STATES,
+  assertCourierVisibility,
+  activeCourierBooking,
+  cancelledReference,
+  assertCourierCompatibility,
+  courierEvent,
+  CourierBookingConflictError,
+  CourierDispatchError,
+  manualProvider,
+} from "./courier-safety";
+export {
+  ACTIVE_BOOKING_STATES,
+  CourierBookingConflictError,
+  CourierDispatchError,
+} from "./courier-safety";
+const revision = z.number().int().nonnegative().max(2147483646);
+export const bookCourierPayloadSchema = z
+  .object({
+    provider: z.enum(["steadfast", "pathao", "manual"]),
+    expectedRevision: revision,
+    idempotencyKey: z.string().uuid().optional(),
+    mode: z.enum(["manual", "automatic"]).default("automatic"),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
 export const bookCourierSchema = bookCourierPayloadSchema.extend({
   orderId: z.string().min(1).max(80),
 });
-
 export const dispatchReconcileActionSchema = z
   .object({
-    action: z.enum(["confirm", "mark_failed", "check_provider"]),
+    action: z.enum([
+      "confirm",
+      "mark_failed",
+      "check_provider",
+      "mark_unknown",
+      "cancel_verified",
+      "legacy_cancel_verified",
+    ]),
     reference: z.string().trim().max(150).optional(),
     reason: z.string().trim().min(8).max(500).optional(),
+    outcomeVerified: z.literal(true).optional(),
+    idempotencyKey: z.string().uuid().optional(),
+    bookingId: z.string().max(80).optional(),
+    expectedShipment: z.record(z.string().max(50), z.unknown()).optional(),
   })
-  .superRefine((val, ctx) => {
-    if (val.action === "confirm" && !val.reference) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["reference"],
-        message: "A courier tracking reference or consignment ID is required to confirm",
-      });
-    }
-    if (val.action === "mark_failed" && !val.reason) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["reason"],
-        message: "A private reason is required to mark the ambiguous booking as failed",
-      });
-    }
-  });
-
-export const reconcileCourierSchema = z.object({
+  .strict();
+export const reconcileCourierSchema = dispatchReconcileActionSchema.extend({
   orderId: z.string().min(1).max(80),
-  expectedRevision: z.number().int().nonnegative().max(2147483646),
-  action: z.enum(["confirm", "mark_failed", "check_provider"]),
-  reference: z.string().trim().max(150).optional(),
-  reason: z.string().trim().min(8).max(500).optional(),
-}).superRefine((val, ctx) => {
-  if (val.action === "confirm" && !val.reference) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["reference"],
-      message: "A courier tracking reference or consignment ID is required to confirm",
-    });
-  }
-  if (val.action === "mark_failed" && !val.reason) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["reason"],
-      message: "A private reason is required to mark the ambiguous booking as failed",
-    });
-  }
+  expectedRevision: revision,
 });
-
-/** Share-lock and verify staff role */
-export async function lockDispatchActor(db: DB, actorId: string): Promise<string> {
-  const user = (
+const resultSchema = z
+  .object({
+    success: z.literal(true),
+    consignmentId: z.string().trim().min(1).max(150).optional(),
+    trackingCode: z.string().trim().min(1).max(150).optional(),
+    courierReference: z.string().trim().min(1).max(150).optional(),
+    status: z.string().trim().min(1).max(100),
+    rawResponse: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict()
+  .refine(
+    (v) => !!(v.consignmentId || v.trackingCode || v.courierReference),
+    "A verified reference is required",
+  );
+const statusSchema = z
+  .object({
+    found: z.boolean(),
+    consignmentId: z.string().trim().min(1).max(150).optional(),
+    trackingCode: z.string().trim().min(1).max(150).optional(),
+    deliveryStatus: z.string().trim().max(100).optional(),
+    rawResponse: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
+const requestSchema = z
+  .object({
+    orderId: z.string().min(1).max(80),
+    invoice: z.string().min(1).max(80),
+    recipient: z
+      .object({
+        name: z.string().trim().min(1).max(100),
+        phone: z.string().regex(/^01[3-9]\d{8}$/),
+        address: z.string().trim().min(1).max(1000),
+        district: z.string().trim().min(1).max(100),
+        division: z.string().trim().min(1).max(100),
+      })
+      .strict(),
+    weightGrams: z.number().int().positive().max(100000000),
+    codAmount: z.number().finite().nonnegative().max(10000000),
+    deliveryType: z.enum(["home", "hub"]),
+    note: z.string().max(500).optional(),
+    idempotencyKey: z.string().uuid(),
+  })
+  .strict();
+export async function lockDispatchActor(db: DB, actorId: string) {
+  const u = (
     await db.query("SELECT role FROM users WHERE id=$1 FOR SHARE", [actorId])
   ).rows[0];
-  if (!user || !["owner", "admin", "orders"].includes(user.role)) {
-    throw new Error("Forbidden");
-  }
-  return user.role;
+  if (!u || !["owner", "admin", "orders"].includes(u.role))
+    throw Error("Forbidden");
+  return u.role as string;
 }
-
-/** Lock order for write and return order row */
-export async function lockDispatchOrder(db: DB, orderId: string) {
-  const order = (
-    await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [orderId])
+export async function lockDispatchOrder(db: DB, id: string) {
+  const o = (
+    await db.query("SELECT * FROM orders WHERE id=$1 FOR UPDATE", [id])
   ).rows[0];
-  if (!order) throw new Error("Order not found");
-  return order;
+  if (!o) throw Error("Order not found");
+  return o;
 }
-
-/** Fetch latest courier booking record for an order */
-export async function getLatestBooking(db: DB, orderId: string) {
+export async function getLatestBooking(db: DB, id: string) {
+  await assertCourierVisibility(db);
   return (
-    await db.query(
-      "SELECT * FROM courier_bookings WHERE order_id=$1 ORDER BY created_at DESC, id DESC LIMIT 1",
-      [orderId],
+    (
+      await db.query(
+        "SELECT * FROM courier_bookings WHERE order_id=$1 ORDER BY (booking_state=ANY($2::text[])) DESC,created_at DESC,id DESC LIMIT 1",
+        [id, ACTIVE_BOOKING_STATES],
+      )
+    ).rows[0] ?? null
+  );
+}
+export async function assertDispatchEligibility(db: DB, o: any, latest?: any) {
+  if (o.review_status !== "approved")
+    throw new OrderReviewError(
+      "Admin verification is required before courier dispatch booking",
+    );
+  if (!["ready", "failed"].includes(o.status))
+    throw new OrderReviewError(
+      "Order must be in ready or failed fulfillment status for courier booking",
+    );
+  if (latest && ACTIVE_BOOKING_STATES.includes(latest.booking_state)) {
+    if (UNRESOLVED_BOOKING_STATES.includes(latest.booking_state))
+      throw new CourierBookingConflictError(
+        "Courier booking outcome is ambiguous; reconciliation is required before dispatching",
+      );
+    throw new CourierBookingConflictError(
+      "An active courier booking already exists for this order",
+    );
+  }
+  if (o.shipment?.reference && !(await cancelledReference(db, o)))
+    throw new CourierBookingConflictError(
+      "Reconcile the existing manual reference before another booking",
+    );
+  await assertOrderAvailability(db, o);
+}
+export function assertCourierProductCompatibility(o: any, provider: string) {
+  for (const item of o.items)
+    if (
+      item.delivery_rules?.couriers &&
+      !item.delivery_rules.couriers.includes(provider)
     )
-  ).rows[0] || null;
-}
-
-/** Assert complete dispatch eligibility at server/database boundary */
-export async function assertDispatchEligibility(db: DB, order: any, latestBooking?: any) {
-  if (order.review_status !== "approved") {
-    throw new OrderReviewError("Admin verification is required before courier dispatch booking");
-  }
-
-  if (!["ready", "failed"].includes(order.status)) {
-    throw new OrderReviewError("Order must be in ready or failed fulfillment status for courier booking");
-  }
-
-  if (latestBooking) {
-    if (ACTIVE_BOOKING_STATES.includes(latestBooking.booking_state)) {
-      if (["outcome_unknown", "reconciliation_required"].includes(latestBooking.booking_state)) {
-        throw new CourierBookingConflictError(
-          "Courier booking outcome is ambiguous; reconciliation is required before dispatching",
-        );
-      }
-      if (order.status !== "failed" || ["booking_requested", "processing"].includes(latestBooking.booking_state)) {
-        throw new CourierBookingConflictError("An active courier booking already exists for this order");
-      }
-    }
-  }
-
-  // Pre-dispatch product availability & intact reservation check
-  await assertOrderAvailability(db, order);
-}
-
-/** Assert courier compatibility with all ordered products */
-export function assertCourierProductCompatibility(order: any, provider: CourierId) {
-  for (const item of order.items) {
-    if (item.delivery_rules?.couriers && !item.delivery_rules.couriers.includes(provider)) {
       throw new CourierDispatchError(
-        `Courier ${provider} is incompatible with ordered product ${item.en || item.id}`,
+        "Courier is incompatible with ordered product",
         "INCOMPATIBLE_COURIER",
       );
+}
+export function resolveCourierAdapter(
+  provider: string,
+  custom?: ICourierAdapter,
+) {
+  return (
+    custom ??
+    (provider === "steadfast"
+      ? new SteadfastCourierAdapter()
+      : new MockCourierAdapter({ mode: "disabled" }))
+  );
+}
+function fingerprint(kind: string, v: any, actor: string) {
+  return createHash("sha256")
+    .update(JSON.stringify({ kind, ...v, idempotencyKey: undefined, actor }))
+    .digest("hex");
+}
+function summary(b: any, o: any, replayed = false) {
+  return {
+    ok: true,
+    replayed,
+    bookingId: b.id,
+    bookingState: b.booking_state,
+    reference: b.courier_reference ?? undefined,
+    reviewRevision: o.review_revision,
+  };
+}
+async function replay(
+  db: DB,
+  key: string,
+  id: string,
+  actor: string,
+  hash: string,
+  o: any,
+) {
+  const r = (
+    await db.query("SELECT * FROM courier_booking_commands WHERE key=$1", [key])
+  ).rows[0];
+  if (!r) return null;
+  if (r.order_id !== id || r.actor !== actor || r.request_hash !== hash)
+    throw new CourierBookingConflictError(
+      "Idempotency key belongs to another action",
+    );
+  const b = (
+    await db.query("SELECT * FROM courier_bookings WHERE id=$1", [r.booking_id])
+  ).rows[0];
+  return summary(b, o, true);
+}
+async function receipt(
+  db: DB,
+  key: string,
+  b: any,
+  actor: string,
+  hash: string,
+) {
+  await db.query(
+    "INSERT INTO courier_booking_commands(key,order_id,booking_id,actor,request_hash) VALUES($1,$2,$3,$4,$5)",
+    [key, b.order_id, b.id, actor, hash],
+  );
+}
+async function bump(db: DB, o: any) {
+  await db.query(
+    "UPDATE orders SET review_revision=review_revision+1 WHERE id=$1",
+    [o.id],
+  );
+  o.review_revision++;
+}
+async function bounded<T>(fn: () => Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(fn),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new CourierProviderError(
+                "Courier response timed out",
+                "NETWORK_TIMEOUT",
+              ),
+            ),
+          ms,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+function category(error: unknown) {
+  const allowed = [
+    "VALIDATION_ERROR",
+    "AUTHENTICATION_ERROR",
+    "INTEGRATION_DISABLED",
+    "DUPLICATE_INVOICE",
+    "NETWORK_TIMEOUT",
+    "NETWORK_ERROR",
+    "PROVIDER_ERROR",
+  ];
+  return error instanceof CourierProviderError &&
+    allowed.includes(error.errorType)
+    ? error.errorType
+    : "UNKNOWN";
+}
+async function saveReference(
+  db: DB,
+  o: any,
+  b: any,
+  reference: string,
+  actor: string,
+  source: string,
+) {
+  const value = {
+    ...o.shipment,
+    provider: b.provider,
+    courier:
+      b.provider === "steadfast"
+        ? "Steadfast Courier"
+        : o.shipment?.courier || b.provider,
+    reference,
+    status: "recorded",
+    source,
+    booking_state: source === "manual" ? "manually_recorded" : "confirmed",
+    booking_id: b.id,
+  };
+  await db.query("UPDATE orders SET shipment=$1 WHERE id=$2", [
+    JSON.stringify(value),
+    o.id,
+  ]);
+  const id = randomUUID();
+  await db.query(
+    "INSERT INTO shipment_events(id,order_id,actor,detail) VALUES($1,$2,$3,$4)",
+    [id, o.id, actor, JSON.stringify(value)],
+  );
+  await enqueueBusinessEvent(db, {
+    key: `courier:${b.id}:${b.revision}:reference`,
+    kind: "shipment_updated",
+    orderId: o.id,
+    locale: o.locale ?? "bn",
+  });
+}
+async function quarantine(
+  id: string,
+  orderId: string,
+  token: string,
+  actor: string,
+  error: unknown,
+  reference?: string,
+) {
+  return transaction(async (db) => {
+    const o = await lockDispatchOrder(db, orderId);
+    const b = (
+      await db.query("SELECT * FROM courier_bookings WHERE id=$1 FOR UPDATE", [
+        id,
+      ])
+    ).rows[0];
+    if (b.lease_token !== token || b.booking_state !== "processing") {
+      await audit(db, actor, "courier.late_result_quarantined", {
+        orderId: o.id,
+        bookingId: id,
+        code: category(error),
+      });
+      return;
     }
-  }
+    const code = category(error);
+    const state = reference
+      ? "reconciliation_required"
+      : [
+            "VALIDATION_ERROR",
+            "AUTHENTICATION_ERROR",
+            "INTEGRATION_DISABLED",
+          ].includes(code)
+        ? "known_rejected"
+        : "outcome_unknown";
+    await db.query(
+      "UPDATE courier_bookings SET error_code=$1,error_message=$2,lease_token=NULL,lease_expires_at=NULL,courier_reference=COALESCE($3,courier_reference) WHERE id=$4",
+      [
+        code,
+        state === "known_rejected"
+          ? "Booking was refused before acceptance."
+          : "Provider outcome requires independent reconciliation.",
+        reference ?? null,
+        id,
+      ],
+    );
+    await courierEvent(db, b, state, actor, "provider_outcome_quarantined", {
+      code,
+    });
+  });
 }
-
-/** Select appropriate courier adapter instance */
-export function resolveCourierAdapter(provider: CourierId, customAdapter?: ICourierAdapter): ICourierAdapter {
-  if (customAdapter) return customAdapter;
-  if (provider === "steadfast") {
-    return new SteadfastCourierAdapter();
-  }
-  if (provider === "pathao") {
-    // Pathao live integration is disabled by policy
-    return new MockCourierAdapter({ mode: "disabled" });
-  }
-  return new MockCourierAdapter({ mode: "disabled" });
-}
-
-/**
- * Initiate durable courier booking
- * Phase 1: Atomic intent creation under transaction with idempotency and state locks.
- * Phase 2: Provider execution with timeout handling and ambiguous-outcome reconciliation.
- */
+/** Intent and each write are short transactions. The sole fixture call is outside them. */
 export async function initiateCourierBooking(
-  input: z.infer<typeof bookCourierSchema>,
+  input: z.input<typeof bookCourierSchema>,
   actorId: string,
   options?: { customAdapter?: ICourierAdapter; timeoutMs?: number },
 ) {
-  const v = bookCourierSchema.parse(input);
-  const idempotencyKey = v.idempotencyKey || randomUUID();
-
-  // Phase 1: Lock order, verify eligibility, check duplicates, create durable booking intent
-  const intentResult = await transaction(async (db) => {
-    await lockDispatchActor(db, actorId);
-    const order = await lockDispatchOrder(db, v.orderId);
-    assertReviewRevision(order, v.expectedRevision);
-
-    const latest = await getLatestBooking(db, v.orderId);
-    await assertDispatchEligibility(db, order, latest);
-    assertCourierProductCompatibility(order, v.provider);
-
-    // Compute total weight
-    let weightGrams = 0;
-    for (const item of order.items) {
-      weightGrams += (item.weight || 0) * (item.quantity || 1);
-    }
-
-    const bookingId = "CB-" + randomUUID().slice(0, 8).toUpperCase();
-    const recipientSnapshot = {
-      name: order.customer.name,
-      phone: order.customer.phone,
-      address: order.customer.address,
-      district: order.customer.district,
-      division: order.customer.division,
-      hub: order.customer.hub,
-    };
-
-    // Calculate COD amount in BDT: if payment is pending, collect total in BDT (poisha to BDT or integer taka)
-    // Note: order.total is in integer taka or poisha depending on lineTotal.
-    // In gram-bazaar, order.total is integer BDT (lineTotal = price * grams * qty / 1000).
-    const codAmount = order.payment === "pending" ? Math.max(0, order.total) : 0;
-
-    await db.query(
-      `INSERT INTO courier_bookings (
-        id, order_id, provider, booking_state, idempotency_key, cod_amount,
-        recipient_snapshot, actor, created_at, updated_at
-      ) VALUES ($1, $2, $3, 'booking_requested', $4, $5, $6, $7, now(), now())`,
-      [
-        bookingId,
-        order.id,
-        v.provider,
-        idempotencyKey,
-        codAmount,
-        JSON.stringify(recipientSnapshot),
-        actorId,
-      ],
+  const v = bookCourierSchema.parse(input),
+    key = v.idempotencyKey ?? randomUUID(),
+    hash = fingerprint("book", v, actorId),
+    manual = v.mode === "manual" || v.provider === "manual";
+  if (!manual && !options?.customAdapter)
+    throw new CourierProviderError(
+      "Automated courier booking is disabled pending verified contracts and merchant authorization.",
+      "INTEGRATION_DISABLED",
     );
-
-    // Advance order review revision to serialize subsequent actions
-    const nextRevision = order.review_revision + 1;
-    await db.query(
-      "UPDATE orders SET review_revision=$1 WHERE id=$2",
-      [nextRevision, order.id],
-    );
-
-    await audit(db, actorId, "courier.booking_requested", {
-      bookingId,
-      orderId: order.id,
-      provider: v.provider,
-      idempotencyKey,
-    });
-
-    return {
-      bookingId,
-      order,
-      weightGrams,
-      codAmount,
-      recipientSnapshot,
-      nextRevision,
-    };
-  });
-
-  const { bookingId, order, weightGrams, codAmount, nextRevision } = intentResult;
-
-  // Phase 2: Execute provider call via adapter
-  const adapter = resolveCourierAdapter(v.provider, options?.customAdapter);
-  const bookingRequest: CourierBookingRequest = {
-    orderId: order.id,
-    invoice: order.id,
-    recipient: {
-      name: order.customer.name,
-      phone: order.customer.phone,
-      address: order.customer.address,
-      district: order.customer.district,
-      division: order.customer.division,
-    },
-    weightGrams,
-    codAmount,
-    deliveryType: order.method === "hub" ? "hub" : "home",
-    note: v.note || order.customer.notes || undefined,
-    idempotencyKey,
-  };
-
-  // Mark processing
-  await transaction(async (db) => {
-    await db.query(
-      "UPDATE courier_bookings SET booking_state='processing', updated_at=now() WHERE id=$1",
-      [bookingId],
-    );
-  });
-
+  const timeout = z
+    .number()
+    .int()
+    .min(10)
+    .max(10000)
+    .parse(options?.timeoutMs ?? 10000);
+  let initial: any;
   try {
-    const result = await adapter.book(bookingRequest, options?.timeoutMs);
-
-    // Success path: commit confirmed booking & update order shipment snapshot
-    return await transaction(async (db) => {
+    initial = await transaction(async (db) => {
+      await lockDispatchActor(db, actorId);
+      await assertCourierVisibility(db);
+      const o = await lockDispatchOrder(db, v.orderId);
+      const prior = await replay(db, key, v.orderId, actorId, hash, o);
+      if (prior) return { prior };
+      assertReviewRevision(o, v.expectedRevision);
+      const active = await activeCourierBooking(db, o.id);
+      await assertDispatchEligibility(db, o, active);
+      assertCourierProductCompatibility(o, v.provider);
+      await assertCourierCompatibility(db, o, v.provider);
+      const id = "CB-" + randomUUID();
+      let request: CourierBookingRequest | undefined;
+      if (!manual)
+        request = requestSchema.parse({
+          orderId: o.id,
+          invoice: id,
+          recipient: {
+            name: o.customer.name,
+            phone: o.customer.phone,
+            address: o.method === "hub" ? o.customer.hub : o.customer.address,
+            district: o.customer.district,
+            division: o.customer.division,
+          },
+          weightGrams: o.items.reduce(
+            (n: number, i: any) => n + i.weight * i.quantity,
+            0,
+          ),
+          codAmount: o.payment === "pending" ? o.total / 100 : 0,
+          deliveryType: o.method,
+          note: v.note,
+          idempotencyKey: key,
+        });
       await db.query(
-        `UPDATE courier_bookings SET
-          booking_state='confirmed',
-          consignment_id=$1,
-          tracking_code=$2,
-          courier_reference=$3,
-          updated_at=now()
-        WHERE id=$4`,
+        "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,request_hash,cod_amount,actor,mode) VALUES($1,$2,$3,'booking_requested',$4,$5,$6,$7,$8)",
         [
-          result.consignmentId || null,
-          result.trackingCode || null,
-          result.courierReference || result.trackingCode || null,
-          bookingId,
+          id,
+          o.id,
+          v.provider,
+          key,
+          hash,
+          o.payment === "pending" ? o.total : 0,
+          actorId,
+          manual ? "manual" : "fixture",
         ],
       );
-
-      const trackingRef = result.courierReference || result.trackingCode || String(result.consignmentId);
-      const updatedShipment = {
-        ...order.shipment,
-        provider: v.provider,
-        courier: v.provider === "steadfast" ? "Steadfast Courier" : v.provider,
-        reference: trackingRef,
-        status: "recorded",
-        source: "automated",
-        booking_state: "confirmed",
-        booking_id: bookingId,
-      };
-
-      await db.query(
-        "UPDATE orders SET shipment=$1 WHERE id=$2",
-        [JSON.stringify(updatedShipment), order.id],
-      );
-
-      const eventId = randomUUID();
-      await db.query(
-        "INSERT INTO shipment_events(id, order_id, actor, detail) VALUES($1, $2, $3, $4)",
-        [eventId, order.id, actorId, JSON.stringify(updatedShipment)],
-      );
-
-      await enqueueBusinessEvent(db, {
-        key: `courier:${bookingId}:confirmed`,
-        kind: "shipment_updated",
-        orderId: order.id,
-        locale: order.locale ?? "bn",
-      });
-
-      await audit(db, actorId, "courier.booking_confirmed", {
-        bookingId,
-        orderId: order.id,
-        provider: v.provider,
-        reference: trackingRef,
-        consignmentId: result.consignmentId,
-      });
-
-      return {
-        ok: true,
-        bookingId,
-        bookingState: "confirmed" as CourierBookingState,
-        reference: trackingRef,
-        reviewRevision: nextRevision,
-      };
-    });
-  } catch (err: any) {
-    const errorType = err instanceof CourierProviderError ? err.errorType : "UNKNOWN";
-    const errorMessage = err.message || "Unknown courier error";
-
-    // Classify error: Ambiguous outcome vs Known Rejection
-    const isAmbiguous = [
-      "NETWORK_TIMEOUT",
-      "NETWORK_ERROR",
-      "PROVIDER_ERROR",
-      "UNKNOWN",
-    ].includes(errorType);
-
-    if (isAmbiguous) {
-      // Mark OUTCOME_UNKNOWN and require reconciliation. DO NOT RETRY!
-      await transaction(async (db) => {
-        await db.query(
-          `UPDATE courier_bookings SET
-            booking_state='outcome_unknown',
-            error_code=$1,
-            error_message=$2,
-            reconciliation_reason=$3,
-            updated_at=now()
-          WHERE id=$4`,
-          [errorType, errorMessage, "Provider response lost or ambiguous; reconciliation required", bookingId],
-        );
-
-        const updatedShipment = {
-          ...order.shipment,
-          provider: v.provider,
-          booking_state: "outcome_unknown",
-          booking_id: bookingId,
-        };
-        await db.query(
-          "UPDATE orders SET shipment=$1 WHERE id=$2",
-          [JSON.stringify(updatedShipment), order.id],
-        );
-
-        await audit(db, actorId, "courier.booking_ambiguous", {
-          bookingId,
-          orderId: order.id,
-          provider: v.provider,
-          errorType,
-          errorMessage,
-        });
-      });
-
-      throw new CourierDispatchError(
-        `Courier booking outcome unknown (${errorMessage}). Reconciliation is required before retrying.`,
-        "OUTCOME_UNKNOWN",
-      );
-    } else {
-      // Known rejection (e.g. 422 VALIDATION_ERROR or INTEGRATION_DISABLED)
-      await transaction(async (db) => {
-        await db.query(
-          `UPDATE courier_bookings SET
-            booking_state='known_rejected',
-            error_code=$1,
-            error_message=$2,
-            updated_at=now()
-          WHERE id=$3`,
-          [errorType, errorMessage, bookingId],
-        );
-
-        await audit(db, actorId, "courier.booking_rejected", {
-          bookingId,
-          orderId: order.id,
-          provider: v.provider,
-          errorType,
-          errorMessage,
-        });
-      });
-
-      throw new CourierDispatchError(errorMessage, errorType);
-    }
-  }
-}
-
-/**
- * Reconcile an ambiguous booking outcome
- */
-export async function reconcileCourierBooking(
-  input: z.infer<typeof reconcileCourierSchema>,
-  actorId: string,
-  options?: { customAdapter?: ICourierAdapter },
-) {
-  const v = reconcileCourierSchema.parse(input);
-
-  return transaction(async (db) => {
-    await lockDispatchActor(db, actorId);
-    const order = await lockDispatchOrder(db, v.orderId);
-    assertReviewRevision(order, v.expectedRevision);
-
-    const latest = await getLatestBooking(db, v.orderId);
-    if (!latest) {
-      throw new Error("No courier booking record found for this order");
-    }
-
-    if (!["outcome_unknown", "reconciliation_required", "processing"].includes(latest.booking_state)) {
-      throw new Error(`Booking in state '${latest.booking_state}' does not require reconciliation`);
-    }
-
-    const nextRevision = order.review_revision + 1;
-
-    if (v.action === "confirm") {
-      const reference = v.reference!;
-      await db.query(
-        `UPDATE courier_bookings SET
-          booking_state='confirmed',
-          courier_reference=$1,
-          tracking_code=$1,
-          reconciliation_reason=$2,
-          updated_at=now()
-        WHERE id=$3`,
-        [reference, v.reason || "Staff verified provider consignment", latest.id],
-      );
-
-      const updatedShipment = {
-        ...order.shipment,
-        provider: latest.provider,
-        courier: latest.provider === "steadfast" ? "Steadfast Courier" : latest.provider,
-        reference,
-        status: "recorded",
-        source: "automated",
-        booking_state: "confirmed",
-        booking_id: latest.id,
-      };
-
-      await db.query(
-        "UPDATE orders SET shipment=$1, review_revision=$2 WHERE id=$3",
-        [JSON.stringify(updatedShipment), nextRevision, order.id],
-      );
-
-      const eventId = randomUUID();
-      await db.query(
-        "INSERT INTO shipment_events(id, order_id, actor, detail) VALUES($1, $2, $3, $4)",
-        [eventId, order.id, actorId, JSON.stringify(updatedShipment)],
-      );
-
-      await audit(db, actorId, "courier.reconciled_confirmed", {
-        bookingId: latest.id,
-        orderId: order.id,
-        reference,
-      });
-
-      return {
-        ok: true,
-        bookingState: "confirmed" as CourierBookingState,
-        reviewRevision: nextRevision,
-      };
-    } else if (v.action === "mark_failed") {
-      await db.query(
-        `UPDATE courier_bookings SET
-          booking_state='known_rejected',
-          reconciliation_reason=$1,
-          updated_at=now()
-        WHERE id=$2`,
-        [v.reason!, latest.id],
-      );
-
-      const updatedShipment = {
-        ...order.shipment,
-        booking_state: "known_rejected",
-        booking_id: latest.id,
-      };
-
-      await db.query(
-        "UPDATE orders SET shipment=$1, review_revision=$2 WHERE id=$3",
-        [JSON.stringify(updatedShipment), nextRevision, order.id],
-      );
-
-      await audit(db, actorId, "courier.reconciled_failed", {
-        bookingId: latest.id,
-        orderId: order.id,
-        reason: v.reason,
-      });
-
-      return {
-        ok: true,
-        bookingState: "known_rejected" as CourierBookingState,
-        reviewRevision: nextRevision,
-      };
-    } else if (v.action === "check_provider") {
-      const adapter = resolveCourierAdapter(latest.provider, options?.customAdapter);
-      const statusRes = await adapter.checkStatus(order.id, latest.consignment_id);
-
-      if (statusRes.found && (statusRes.trackingCode || statusRes.consignmentId)) {
-        const reference = statusRes.trackingCode || statusRes.consignmentId!;
-        await db.query(
-          `UPDATE courier_bookings SET
-            booking_state='confirmed',
-            consignment_id=$1,
-            tracking_code=$2,
-            courier_reference=$3,
-            reconciliation_reason='Confirmed via provider status API',
-            updated_at=now()
-          WHERE id=$4`,
-          [statusRes.consignmentId || null, statusRes.trackingCode || null, reference, latest.id],
-        );
-
-        const updatedShipment = {
-          ...order.shipment,
-          provider: latest.provider,
-          courier: latest.provider === "steadfast" ? "Steadfast Courier" : latest.provider,
-          reference,
-          status: "recorded",
-          source: "automated",
-          booking_state: "confirmed",
-          booking_id: latest.id,
-        };
-
-        await db.query(
-          "UPDATE orders SET shipment=$1, review_revision=$2 WHERE id=$3",
-          [JSON.stringify(updatedShipment), nextRevision, order.id],
-        );
-
-        await audit(db, actorId, "courier.reconciled_provider_check_confirmed", {
-          bookingId: latest.id,
-          orderId: order.id,
-          reference,
-        });
-
-        return {
-          ok: true,
-          bookingState: "confirmed" as CourierBookingState,
-          reviewRevision: nextRevision,
-        };
-      } else {
-        // Provider confirmed order does not exist at carrier
-        await db.query(
-          `UPDATE courier_bookings SET
-            booking_state='known_rejected',
-            reconciliation_reason='Provider returned 404/not found; no consignment exists',
-            updated_at=now()
-          WHERE id=$1`,
-          [latest.id],
-        );
-
-        const updatedShipment = {
-          ...order.shipment,
-          booking_state: "known_rejected",
-          booking_id: latest.id,
-        };
-
-        await db.query(
-          "UPDATE orders SET shipment=$1, review_revision=$2 WHERE id=$3",
-          [JSON.stringify(updatedShipment), nextRevision, order.id],
-        );
-
-        await audit(db, actorId, "courier.reconciled_provider_check_not_found", {
-          bookingId: latest.id,
-          orderId: order.id,
-        });
-
-        return {
-          ok: true,
-          bookingState: "known_rejected" as CourierBookingState,
-          reviewRevision: nextRevision,
-        };
-      }
-    }
-    throw new Error("Unsupported reconciliation action");
-  });
-}
-
-/** Record manual shipment snapshot with durable booking lifecycle compatibility */
-export async function recordManualCourierBooking(
-  db: DB,
-  order: any,
-  input: {
-    courier: string;
-    reference: string;
-    provider?: CourierId;
-    status?: string;
-    cost?: number;
-    costRecorded?: boolean;
-    notes?: string;
-    dispatched_at?: string;
-  },
-  actorId: string,
-) {
-  const provider = input.provider ?? order.shipment?.provider ?? "manual";
-
-  // Check if booking reference exists
-  if (input.reference) {
-    const bookingId = "CB-MANUAL-" + randomUUID().slice(0, 8).toUpperCase();
-    await db.query(
-      `INSERT INTO courier_bookings (
-        id, order_id, provider, booking_state, idempotency_key,
-        courier_reference, tracking_code, actor, created_at, updated_at
-      ) VALUES ($1, $2, $3, 'manually_recorded', $4, $5, $5, $6, now(), now())
-      ON CONFLICT (idempotency_key) DO UPDATE SET
-        courier_reference=EXCLUDED.courier_reference,
-        updated_at=now()`,
-      [
-        bookingId,
-        order.id,
-        provider,
-        `manual:${order.id}:${input.reference}`,
-        input.reference,
+      let b = (
+        await db.query("SELECT * FROM courier_bookings WHERE id=$1", [id])
+      ).rows[0];
+      b = await courierEvent(
+        db,
+        b,
+        "booking_requested",
         actorId,
-      ],
+        manual ? "manual_intent_recorded" : "fixture_intent_recorded",
+      );
+      await receipt(db, key, b, actorId, hash);
+      await bump(db, o);
+      return { b, o, request };
+    });
+  } catch (e: any) {
+    if (e?.code === "23505") throw new CourierBookingConflictError();
+    throw e;
+  }
+  if (initial.prior) return initial.prior;
+  if (manual) return summary(initial.b, initial.o);
+  const token = randomUUID();
+  await transaction(async (db) => {
+    await lockDispatchActor(db, actorId);
+    const o = await lockDispatchOrder(db, v.orderId);
+    const b = await activeCourierBooking(db, o.id);
+    if (!b || b.id !== initial.b.id || b.booking_state !== "booking_requested")
+      throw new CourierBookingConflictError();
+    await db.query(
+      "UPDATE courier_bookings SET lease_token=$1,lease_expires_at=$2 WHERE id=$3",
+      [token, new Date(Date.now() + timeout + 1000), b.id],
+    );
+    await courierEvent(
+      db,
+      b,
+      "processing",
+      actorId,
+      "fixture_submission_started",
+    );
+  });
+  let verifiedReference: string | undefined;
+  try {
+    const raw = await bounded(
+      () => options!.customAdapter!.book(initial.request, timeout),
+      timeout,
+    );
+    const parsed = resultSchema.parse(raw);
+    verifiedReference =
+      parsed.courierReference ?? parsed.trackingCode ?? parsed.consignmentId!;
+    const saved = await transaction(async (db) => {
+      const actor = (
+        await db.query("SELECT role FROM users WHERE id=$1 FOR SHARE", [
+          actorId,
+        ])
+      ).rows[0];
+      const o = await lockDispatchOrder(db, v.orderId);
+      const b = await activeCourierBooking(db, o.id);
+      if (
+        !actor ||
+        !["owner", "admin", "orders"].includes(actor.role) ||
+        !b ||
+        b.id !== initial.b.id ||
+        b.booking_state !== "processing" ||
+        b.lease_token !== token ||
+        Date.parse(b.lease_expires_at) <= Date.now()
+      )
+        throw new CourierBookingConflictError();
+      await db.query(
+        "UPDATE courier_bookings SET courier_reference=$1,tracking_code=$2,consignment_id=$3,lease_token=NULL,lease_expires_at=NULL,error_code=NULL,error_message=NULL WHERE id=$4",
+        [
+          verifiedReference,
+          parsed.trackingCode ?? null,
+          parsed.consignmentId ?? null,
+          b.id,
+        ],
+      );
+      const updated = await courierEvent(
+        db,
+        b,
+        "confirmed",
+        actorId,
+        "fixture_result_confirmed",
+        { reference: verifiedReference },
+      );
+      await saveReference(
+        db,
+        o,
+        updated,
+        verifiedReference!,
+        actorId,
+        "fixture",
+      );
+      return summary(updated, o);
+    });
+    return saved;
+  } catch (error) {
+    try {
+      await quarantine(
+        initial.b.id,
+        v.orderId,
+        token,
+        actorId,
+        error,
+        verifiedReference,
+      );
+    } catch {
+      /* Durable processing intent continues to fence all retries when storage itself fails. */
+    }
+    throw new CourierDispatchError(
+      [
+        "VALIDATION_ERROR",
+        "AUTHENTICATION_ERROR",
+        "INTEGRATION_DISABLED",
+      ].includes(category(error))
+        ? "Courier booking was refused. Review before a deliberate new attempt."
+        : "Courier booking outcome unknown. Independent reconciliation is required before retrying.",
+      verifiedReference
+        ? "RECONCILIATION_REQUIRED"
+        : [
+              "VALIDATION_ERROR",
+              "AUTHENTICATION_ERROR",
+              "INTEGRATION_DISABLED",
+            ].includes(category(error))
+          ? category(error)
+          : "OUTCOME_UNKNOWN",
     );
   }
+}
+/** External lookup is detached from DB locks; an empty lookup never permits rebooking. */
+export async function reconcileCourierBooking(
+  input: z.input<typeof reconcileCourierSchema>,
+  actorId: string,
+  options?: { customAdapter?: ICourierAdapter; timeoutMs?: number },
+) {
+  const v = reconcileCourierSchema.parse(input),
+    key = v.idempotencyKey ?? randomUUID(),
+    hash = fingerprint("reconcile", v, actorId);
+  let observed: any;
+  if (v.action === "check_provider") {
+    if (!options?.customAdapter)
+      throw new CourierProviderError(
+        "Provider status polling is disabled pending separately verified activation.",
+        "INTEGRATION_DISABLED",
+      );
+    observed = await transaction(async (db) => {
+      await lockDispatchActor(db, actorId);
+      await assertCourierVisibility(db);
+      const o = await lockDispatchOrder(db, v.orderId);
+      const prior = await replay(db, key, v.orderId, actorId, hash, o);
+      if (prior) return { prior };
+      assertReviewRevision(o, v.expectedRevision);
+      const b = await activeCourierBooking(db, o.id);
+      if (!b) throw new CourierBookingConflictError();
+      if (b.lease_token && Date.parse(b.lease_expires_at) > Date.now())
+        throw new CourierBookingConflictError(
+          "Booking processing is still in flight",
+        );
+      return { b, o };
+    });
+    if (observed.prior) return observed.prior;
+    try {
+      observed.status = statusSchema.parse(
+        await bounded(
+          () =>
+            options.customAdapter!.checkStatus(
+              observed.b.id,
+              observed.b.consignment_id,
+            ),
+          z
+            .number()
+            .int()
+            .min(10)
+            .max(10000)
+            .parse(options.timeoutMs ?? 10000),
+        ),
+      );
+    } catch {
+      observed.status = { found: false };
+    }
+  }
+  try {
+    return await transaction(async (db) => {
+      const role = await lockDispatchActor(db, actorId);
+      if (
+        ["mark_failed", "cancel_verified", "legacy_cancel_verified"].includes(
+          v.action,
+        ) &&
+        !["owner", "admin"].includes(role)
+      )
+        throw Error("Forbidden");
+      await assertCourierVisibility(db);
+      const o = await lockDispatchOrder(db, v.orderId);
+      const prior = await replay(db, key, v.orderId, actorId, hash, o);
+      if (prior) return prior;
+      assertReviewRevision(o, v.expectedRevision);
+      let b = await activeCourierBooking(db, o.id);
+      if (v.action === "legacy_cancel_verified") {
+        if (
+          b ||
+          !o.shipment?.reference ||
+          (await cancelledReference(db, o)) ||
+          !["awaiting", "confirmed", "packing", "ready", "failed"].includes(
+            o.status,
+          )
+        )
+          throw new CourierBookingConflictError();
+        z.literal(true).parse(v.outcomeVerified);
+        const reason = z.string().trim().min(8).max(500).parse(v.reason);
+        const expected = z
+          .record(z.string().max(50), z.unknown())
+          .parse(v.expectedShipment);
+        if (
+          !(
+            await db.query(
+              "SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",
+              [JSON.stringify(expected), o.id],
+            )
+          ).rows[0]?.matches
+        )
+          throw new CourierBookingConflictError();
+        const id = "CB-LEGACY-" + randomUUID();
+        await db.query(
+          "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,actor,mode) VALUES($1,$2,$3,'cancel_confirmed',$4,$5,$6,'manual')",
+          [
+            id,
+            o.id,
+            manualProvider(o.shipment.provider),
+            key,
+            o.shipment.reference,
+            actorId,
+          ],
+        );
+        b = (await db.query("SELECT * FROM courier_bookings WHERE id=$1", [id]))
+          .rows[0];
+        b = await courierEvent(
+          db,
+          b,
+          "cancel_confirmed",
+          actorId,
+          "legacy_external_cancellation_verified",
+          { reason },
+        );
+      } else {
+        if (!b) throw new CourierBookingConflictError();
+        if (b.lease_token && Date.parse(b.lease_expires_at) > Date.now())
+          throw new CourierBookingConflictError(
+            "Booking processing is still in flight",
+          );
+        if (v.action === "mark_unknown") {
+          if (b.booking_state !== "booking_requested" || b.mode !== "manual")
+            throw new CourierBookingConflictError();
+          b = await courierEvent(
+            db,
+            b,
+            "outcome_unknown",
+            actorId,
+            "manual_outcome_unknown",
+            { reason: z.string().trim().min(8).max(500).parse(v.reason) },
+          );
+        } else if (v.action === "cancel_verified") {
+          if (
+            !["confirmed", "manually_recorded"].includes(b.booking_state) ||
+            b.id !== v.bookingId ||
+            !["awaiting", "confirmed", "packing", "ready", "failed"].includes(
+              o.status,
+            )
+          )
+            throw new CourierBookingConflictError();
+          z.literal(true).parse(v.outcomeVerified);
+          const expected = z
+            .record(z.string().max(50), z.unknown())
+            .parse(v.expectedShipment);
+          if (
+            !(
+              await db.query(
+                "SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",
+                [JSON.stringify(expected), o.id],
+              )
+            ).rows[0]?.matches
+          )
+            throw new CourierBookingConflictError();
+          b = await courierEvent(
+            db,
+            b,
+            "cancel_confirmed",
+            actorId,
+            "external_cancellation_verified",
+            { reason: z.string().trim().min(8).max(500).parse(v.reason) },
+          );
+        } else {
+          if (!UNRESOLVED_BOOKING_STATES.includes(b.booking_state))
+            throw new CourierBookingConflictError();
+          if (v.action === "mark_failed") {
+            z.literal(true).parse(v.outcomeVerified);
+            b = await courierEvent(
+              db,
+              b,
+              "known_rejected",
+              actorId,
+              "absence_independently_verified",
+              { reason: z.string().trim().min(8).max(500).parse(v.reason) },
+            );
+          } else if (v.action === "confirm") {
+            z.literal(true).parse(v.outcomeVerified);
+            const ref = z.string().trim().min(1).max(150).parse(v.reference);
+            const expected = z
+              .record(z.string().max(50), z.unknown())
+              .parse(v.expectedShipment);
+            if (
+              !(
+                await db.query(
+                  "SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",
+                  [JSON.stringify(expected), o.id],
+                )
+              ).rows[0]?.matches
+            )
+              throw new CourierBookingConflictError();
+            await db.query(
+              "UPDATE courier_bookings SET courier_reference=$1,tracking_code=$1,lease_token=NULL,lease_expires_at=NULL WHERE id=$2",
+              [ref, b.id],
+            );
+            b = await courierEvent(
+              db,
+              b,
+              "manually_recorded",
+              actorId,
+              "reference_manually_verified",
+              { reference: ref },
+            );
+            await saveReference(db, o, b, ref, actorId, "manual");
+          } else if (v.action === "check_provider") {
+            if (
+              !observed ||
+              observed.b.id !== b.id ||
+              observed.b.revision !== b.revision
+            )
+              throw new CourierBookingConflictError();
+            const status = observed.status,
+              ref = status.trackingCode ?? status.consignmentId;
+            if (status.found && ref) {
+              await db.query(
+                "UPDATE courier_bookings SET courier_reference=$1,tracking_code=$2,consignment_id=$3 WHERE id=$4",
+                [
+                  ref,
+                  status.trackingCode ?? null,
+                  status.consignmentId ?? null,
+                  b.id,
+                ],
+              );
+              b = await courierEvent(
+                db,
+                b,
+                "confirmed",
+                actorId,
+                "fixture_lookup_confirmed",
+                { reference: ref },
+              );
+              await saveReference(db, o, b, ref, actorId, "fixture");
+            } else
+              b = await courierEvent(
+                db,
+                b,
+                "outcome_unknown",
+                actorId,
+                "lookup_inconclusive",
+              );
+          }
+        }
+      }
+      await db.query(
+        "UPDATE courier_bookings SET lease_token=NULL,lease_expires_at=NULL WHERE id=$1",
+        [b.id],
+      );
+      await receipt(db, key, b, actorId, hash);
+      await bump(db, o);
+      return summary(b, o);
+    });
+  } catch (error: any) {
+    if (error?.code === "23505") throw new CourierBookingConflictError();
+    throw error;
+  }
+}
+
+/** Private read projection; no recipient duplicate, payload hash or command key. */
+export async function courierSnapshot(db: DB, o: any) {
+  await assertCourierVisibility(db);
+  const rows = (
+    await db.query(
+      "SELECT id,order_id,provider,booking_state,courier_reference,tracking_code,consignment_id,cod_amount,error_code,error_message,reconciliation_reason,actor,created_at,updated_at,revision,mode,history FROM courier_bookings WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 25",
+      [o.id],
+    )
+  ).rows;
+  const latest = await getLatestBooking(db, o.id);
+  const active =
+    latest && ACTIVE_BOOKING_STATES.includes(latest.booking_state)
+      ? latest
+      : null;
+  const cancelled = await cancelledReference(db, o),
+    legacy = !!o.shipment?.reference && !active && !cancelled;
+  return {
+    courierBooking: latest
+      ? (rows.find((b: any) => b.id === latest.id) ?? {
+          id: latest.id,
+          booking_state: latest.booking_state,
+          provider: latest.provider,
+        })
+      : null,
+    courierBookings: rows,
+    bookingSafety: {
+      active: !!active,
+      legacyReference: legacy,
+      beginAllowed:
+        o.review_status === "approved" &&
+        ["ready", "failed"].includes(o.status) &&
+        !active &&
+        !legacy,
+      blockedReview: !!active || legacy,
+      dispatchBlocked:
+        (!!active &&
+          UNRESOLVED_BOOKING_STATES.includes(active.booking_state)) ||
+        (!active && cancelled),
+      automationEnabled: false,
+    },
+  };
 }

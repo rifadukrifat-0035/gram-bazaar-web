@@ -64,6 +64,12 @@ export default function OrderReview({
         Reject releases the reservation without changing COD payment. Any
         external courier booking must be cancelled separately.
       </p>
+      {order.bookingSafety?.blockedReview && (
+        <p className="subtle">
+          Resolve or verify external cancellation of the courier booking before
+          Hold or Reject.
+        </p>
+      )}
       <fieldset disabled={busy} className="form-grid">
         {canApprove && (
           <>
@@ -108,7 +114,9 @@ export default function OrderReview({
           {pre && !held && (
             <button
               type="button"
-              disabled={reason.trim().length < 8}
+              disabled={
+                reason.trim().length < 8 || order.bookingSafety?.blockedReview
+              }
               onClick={() => action("hold")}
             >
               Hold order
@@ -122,7 +130,9 @@ export default function OrderReview({
           {pre && (
             <button
               type="button"
-              disabled={reason.trim().length < 8}
+              disabled={
+                reason.trim().length < 8 || order.bookingSafety?.blockedReview
+              }
               onClick={() => action("reject")}
             >
               Reject order
@@ -136,6 +146,9 @@ export default function OrderReview({
               .map((status) => (
                 <button
                   key={status}
+                  disabled={
+                    status === "shipped" && order.bookingSafety?.dispatchBlocked
+                  }
                   type="button"
                   onClick={() =>
                     send({ status, expectedRevision: order.review_revision })

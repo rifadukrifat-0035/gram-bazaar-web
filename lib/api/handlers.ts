@@ -1,7 +1,8 @@
 import { reviewActionSchema, dispatchEligible } from "@/lib/order-review";
 import {
   bookCourierPayloadSchema,
-  bookCourierSchema,
+  courierSnapshot,
+  dispatchReconcileActionSchema,
   reconcileCourierSchema,
   initiateCourierBooking,
   reconcileCourierBooking,
@@ -818,27 +819,11 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         )
       ).rows[0];
       if (!order) return json({ error: "Order not found" }, 404);
-      const bookings = (
-        await query(
-          "SELECT id,order_id,provider,booking_state,courier_reference,tracking_code,consignment_id,cod_amount,error_code,error_message,reconciliation_reason,actor,created_at,updated_at FROM courier_bookings WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 20",
-          [id],
-        )
-      ).rows;
-      const latestBooking = bookings[0] || null;
-      const activeBooking =
-        latestBooking &&
-        [
-          "booking_requested",
-          "processing",
-          "confirmed",
-          "outcome_unknown",
-          "reconciliation_required",
-        ].includes(latestBooking.booking_state);
+      const booking = await courierSnapshot({query},order);
       return json({
         ...order,
-        dispatchEligible: dispatchEligible(order) && !activeBooking,
-        courierBooking: latestBooking,
-        courierBookings: bookings,
+        dispatchEligible: dispatchEligible(order) && !booking.bookingSafety.dispatchBlocked,
+        ...booking,
         shipmentEvents: (
           await query(
             "SELECT id,detail,created_at FROM shipment_events WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 50",
@@ -849,10 +834,12 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     }
     if (route === "admin/dispatch/book" && mut) {
       const u = await requireRole(req, ["owner", "admin", "orders"]);
+      z.string().uuid().parse(b.idempotencyKey);
       return json(await initiateCourierBooking(b, u.id));
     }
     if (route === "admin/dispatch/reconcile" && mut) {
       const u = await requireRole(req, ["owner", "admin", "orders"]);
+      z.string().uuid().parse(b.idempotencyKey);
       return json(await reconcileCourierBooking(b, u.id));
     }
     if (route === "admin/order" && mut) {
@@ -865,14 +852,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           review: reviewActionSchema.optional(),
           shipment: shipmentSchema.optional(),
           dispatch: bookCourierPayloadSchema.optional(),
-          reconcile: z
-            .object({
-              expectedRevision: z.number().int().nonnegative().max(2147483646),
-              action: z.enum(["confirm", "mark_failed", "check_provider"]),
-              reference: z.string().trim().max(150).optional(),
-              reason: z.string().trim().min(8).max(500).optional(),
-            })
-            .optional(),
+          reconcile: dispatchReconcileActionSchema.extend({expectedRevision:z.number().int().nonnegative().max(2147483646)}).optional(),
           payment: z
             .enum(["pending", "collected", "settled", "refunded"])
             .optional(),
@@ -881,8 +861,8 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       if ([v.status, v.payment, v.shipment, v.review, v.dispatch, v.reconcile].filter(Boolean).length !== 1)
         throw new Error("Submit one order action at a time");
       if(v.review)return json(await reviewOrder(v.id,v.review,u.id));
-      if(v.dispatch)return json(await initiateCourierBooking({ ...v.dispatch, orderId: v.id }, u.id));
-      if(v.reconcile)return json(await reconcileCourierBooking({ ...v.reconcile, orderId: v.id }, u.id));
+      if(v.dispatch){z.string().uuid().parse(v.dispatch.idempotencyKey);return json(await initiateCourierBooking({ ...v.dispatch, orderId: v.id }, u.id));}
+      if(v.reconcile){z.string().uuid().parse(v.reconcile.idempotencyKey);return json(await reconcileCourierBooking({ ...v.reconcile, orderId: v.id }, u.id));}
       if (v.status) {
         if(v.status==='confirmed'||v.status==='cancelled')throw new Error('Submit an explicit approval or rejection review action');
         const revision=z.number().int().nonnegative().max(2147483646).parse(v.expectedRevision);

@@ -69,6 +69,7 @@ export interface Order {
   dispatchEligible?: boolean;
   courierBooking?: any;
   courierBookings?: any[];
+  bookingSafety?: any;
 }
 
 export interface Product {

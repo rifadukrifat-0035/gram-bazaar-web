@@ -1,3 +1,4 @@
+import { assertCourierVisibility } from "./courier-safety";
 import { database, type DB } from "./db";
 import { migrationStatus, readMigrationFiles } from "./migration-plan";
 import { shippingSettingsSchema } from "./shipping-rules";
@@ -11,6 +12,10 @@ export async function serviceReady(provided?: DB): Promise<boolean> {
     const files = await (sources ??= readMigrationFiles());
     const status = await migrationStatus(db, files);
     if (status.legacyDatabase || status.pending.length) return false;
+    await assertCourierVisibility(db);
+    await db.query(
+      "SELECT b.booking_state,b.revision,b.mode,b.lease_token,b.history,c.key FROM public.courier_bookings b,public.courier_booking_commands c WHERE false",
+    );
     // Resolve critical runtime columns and SELECT permissions without reading
     // customer rows. A forged journal alone cannot make an empty schema ready.
     await db.query(`SELECT p.gallery,p.delivery_rules,p.min_quantity,

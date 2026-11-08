@@ -1,3 +1,4 @@
+import { CourierVisibilityError } from "@/lib/courier-safety";
 import { OrderReviewConflictError, OrderReviewError } from "@/lib/order-review";
 import { ShipmentConflictError } from "@/lib/shipments";
 import { ShippingConflictError } from "@/lib/shipping-rules";
@@ -308,6 +309,8 @@ export function errorResponse(error: unknown) {
     e instanceof CourierProviderError
   )
     return json({ error: msg }, 400);
+
+  if(e instanceof CourierVisibilityError)return json({error:msg},503);
 
   // Explicit ApiError instances
   if (e instanceof ApiError) {

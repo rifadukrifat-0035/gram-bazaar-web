@@ -276,7 +276,15 @@ export default function Admin() {
                   <ShipmentEditor
                     key={selected.id}
                     order={selected}
-                    onSaved={load}
+                    supervisor={owner}
+                    onSaved={async () => {
+                      setSelected(
+                        await api(
+                          "admin/order?id=" + encodeURIComponent(selected.id),
+                        ),
+                      );
+                      await load();
+                    }}
                   />
                   {owner && (
                     <div className="pills">

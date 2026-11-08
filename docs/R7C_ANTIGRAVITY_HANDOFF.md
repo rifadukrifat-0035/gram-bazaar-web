@@ -1,5 +1,10 @@
 # R7C Antigravity Continuation & Handoff Document
 
+**Recovery notice:** sections1–4 are preserved historical WIP notes. Provider
+contract/activation claims there are unverified. Current recovery and unresolved
+gates are in sections5 onward and R7C_COURIER_OPERATIONS.md. No live integration
+is available or authorized.
+
 ## 1. Identity & Environment Baseline
 - **Repository:** `rifadukrifat-0035/gram-bazaar-web`
 - **Working Directory:** `/workspaces/gram-bazaar-r7c` (isolated clean worktree)
@@ -138,3 +143,61 @@ logs retained. Original13-file WIP commit and migration014 remain in history.
 Next exact task: reproduce and correct missing durable deduplication, unknown
 and late-result/role/order fences, strict fixture contracts and supervisor recovery.
 Preserve migration014 checksum with additive migration015. Do not start R7D.
+
+### Checkpoint1 GitHub evidence and retained regression
+
+Normal commit/push confirmed `4a4b3eaf1b9460ec4733ca2e84b5dbedb45ca1ca`.
+Exact-SHA [run42452247939](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42452247939):
+disposable-postgres SUCCESS; quality FAILURE at full desktop (72 pass/1 fail/3
+skips). Supported Checks annotations identify r5-delivery.spec.ts:231 waiting
+for the original `Recorded shipment history` label. WIP had renamed it. Restored
+the original UI label without changing the retained assertion or test limits.
+Combined retained delivery + new R7C desktop/mobile tests:8 pass/0 fail/0 skip.
+This failure is preserved independently from the older R7B raw-log evidence gap.
+
+### Recovery checkpoint2 — durable booking safety and integrated admin UI
+
+Retained the WIP booking/adapter/schema/API names, original migration014 and
+existing shipment editor. Proven before-fix failures: unknown outcomes permitted
+dispatch/release; identical key replays failed revision checks; malformed success
+could create literal undefined tracking; not-found lookup opened a blind retry;
+poisha was supplied as BDT; disabled transport created intents. Corrected all.
+A further lookup-replay case failed before correction and now returns its receipt
+without another lookup. Historical interrupted undefined error remains unreproduced;
+the separate malformed-response finding is not claimed as its root cause.
+
+Additive015 retains014 checksum and historical orders/shipments. It adds one
+active attempt, order-bound private receipts, revision/mode/history and worker
+leases. Conflicting inherited active rows fail transactionally for explicit
+operator review, never deletion/backfill. Current role/order locks, payload-bound
+keys, unknown/restart/cancelled-reference fences and current carrier checks retain
+R7B approval/reservations/COD. Calls occur outside transactions. A processing lease
+cannot be cleared while in flight; timeout/duplicate/malformed/late/DB-failure
+results remain quarantined without automatic retry. Known references can be kept
+privately after role revocation without publishing a shipment. BDT conversion is
+explicit; private order money stays poisha. Default live calls remain impossible.
+
+Manual attempts are explicit, with verified reference capture, supervisor-only
+absence/external-cancellation attestation, legacy snapshot reconciliation and
+preserved history. Old manual fee editing still uses CAS. Notes on a cancelled
+reference cannot recreate a booking; cancelled references cannot authorize
+physical dispatch. The existing admin panel now has actual eligibility, stable
+request keys/admission, private history/queue, loading/errors and draft-preserving
+conflict recovery. Customer booking filters are forbidden; current valid synthetic
+tracking tokens prove private histories/consignment internals are not exposed.
+
+Actual verification:237 Unit/API pass/0 fail/0 skip (206 retained +31 R7C);
+focused31/0/0 overlap the full suite; combined retained/new browser8/0/0;
+production build, TypeScript and ESLint PASS. Real pg.Pool R7B/R7C concurrency,
+observed role-revocation waiter, reservation/COD fences and restricted-reader RLS
+PASS. Retained failing logs include the preview guard correctly refusing artificial
+false-valued provider flags (removed those test flags, guard unchanged), and a
+native test variable-name collision (renamed the local fixture variable).
+Formatting-only API noise was removed with canonical Prettier equality proof.
+
+This is still an INCOMPLETE full-milestone checkpoint. Next exact task: separate
+cumulative source review, full desktop/mobile, dedicated MFA, retained16, owner
+preview, startup/security/audits, native identity and actual migration/backup/
+restore; fix evidence-supported failures, then final docs/normal checkpoint and
+exact-HEAD both CI jobs. No R7D, persistent migration, provider activation or
+production publication. See R7C_COURIER_OPERATIONS.md for commands and boundaries.

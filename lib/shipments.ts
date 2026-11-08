@@ -1,3 +1,4 @@
+import { assertCourierCompatibility } from "./courier-safety";
 import {
   dispatchEligible,
   preDispatch,
@@ -5,7 +6,7 @@ import {
   assertOrderAvailability,
 } from "./order-review";
 import { enqueueBusinessEvent } from "./outbox";
-import { recordManualCourierBooking } from "./courier-dispatch";
+import { recordManualCourierBooking } from "./courier-safety";
 import { z } from "@/lib/zod-config";
 import { randomUUID } from "node:crypto";
 import type { DB } from "./db";
@@ -93,11 +94,12 @@ export async function recordShipment(
   )
     throw new Error("Dispatch time cannot be in the future");
   if (JSON.stringify(order.shipment) === JSON.stringify(value)) return;
+  if (value.reference) await assertCourierCompatibility(db, order, provider);
   await db.query("UPDATE orders SET shipment=$1 WHERE id=$2", [
     JSON.stringify(value),
     order.id,
   ]);
-  await recordManualCourierBooking(db, order, input, actor);
+  await recordManualCourierBooking(db, order, value, actor);
   const eventId = randomUUID();
   await db.query(
     "INSERT INTO shipment_events(id,order_id,actor,detail) VALUES($1,$2,$3,$4)",

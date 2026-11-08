@@ -1,3 +1,13 @@
+import {
+  initiateCourierBooking,
+  reconcileCourierBooking,
+  getLatestBooking,
+} from "../lib/courier-dispatch";
+import { MockCourierAdapter } from "../lib/courier-adapter";
+import {
+  assertCourierVisibility,
+  assertCourierDispatchClear,
+} from "../lib/courier-safety";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
@@ -472,6 +482,217 @@ try {
       if (paymentRequest) await paymentRequest;
       await query("UPDATE users SET role='admin' WHERE id='admin-a'");
     }
+
+    // R7C: real independent pg.Pool transactions, fixture adapters, no provider network.
+    async function readyCourierOrder() {
+      const o = await createOrder(input("b"));
+      await reviewOrder(
+        o.id,
+        {
+          action: "approve",
+          expectedRevision: 0,
+          checks: { contactVerified: true, productsReady: true },
+        },
+        "test-admin",
+      );
+      await updateOrder(o.id, "packing", "test-admin", 1);
+      await updateOrder(o.id, "ready", "test-admin", 2);
+      return o;
+    }
+    const courierOrder = await readyCourierOrder(),
+      courierKey = randomUUID();
+    let providerCalls = 0;
+    const fixtureAdapter = new MockCourierAdapter({
+      trackingCode: "PG-FIXTURE-REFERENCE",
+      delayMs: 20,
+    });
+    const fixtureCourierAdapter = {
+      book: async (r: any) => {
+        providerCalls++;
+        return fixtureAdapter.book(r);
+      },
+      checkStatus: async () => ({ found: false }),
+    };
+    const courierBody = {
+      orderId: courierOrder.id,
+      provider: "steadfast" as const,
+      expectedRevision: 3,
+      idempotencyKey: courierKey,
+    };
+    const concurrent = await Promise.all([
+      initiateCourierBooking(courierBody, "test-admin", {
+        customAdapter: fixtureCourierAdapter,
+      }),
+      initiateCourierBooking(courierBody, "test-admin", {
+        customAdapter: fixtureCourierAdapter,
+      }),
+    ]);
+    assert.equal(concurrent[0].bookingId, concurrent[1].bookingId);
+    assert.equal(providerCalls, 1);
+    await assert.rejects(() =>
+      initiateCourierBooking(
+        { ...courierBody, provider: "pathao" },
+        "test-admin",
+        { customAdapter: fixtureCourierAdapter },
+      ),
+    );
+    const recorded = await getLatestBooking({ query }, courierOrder.id);
+    assert.equal(recorded.booking_state, "confirmed");
+    const currentShipment = (
+      await query("SELECT shipment FROM orders WHERE id=$1", [courierOrder.id])
+    ).rows[0].shipment;
+    const cancelled = await reconcileCourierBooking(
+      {
+        orderId: courierOrder.id,
+        expectedRevision: 4,
+        idempotencyKey: randomUUID(),
+        action: "cancel_verified",
+        bookingId: recorded.id,
+        expectedShipment: currentShipment,
+        outcomeVerified: true,
+        reason: "Native fixture supervisor verified external cancellation",
+      },
+      "test-admin",
+    );
+    await assert.rejects(
+      () =>
+        updateOrder(
+          courierOrder.id,
+          "shipped",
+          "test-admin",
+          cancelled.reviewRevision,
+        ),
+      /reference was cancelled/,
+    );
+    console.log(
+      "PASS R7C actual pg.Pool: identical-key concurrency invokes one fixture call; conflicting replay and cancelled-reference dispatch blocked",
+    );
+
+    const unknownOrder = await readyCourierOrder();
+    await assert.rejects(() =>
+      initiateCourierBooking(
+        {
+          orderId: unknownOrder.id,
+          provider: "steadfast",
+          expectedRevision: 3,
+          idempotencyKey: randomUUID(),
+        },
+        "test-admin",
+        { customAdapter: new MockCourierAdapter({ mode: "timeout" }) },
+      ),
+    );
+    const stockBefore = (
+      await query("SELECT stock,reserved FROM products WHERE id='b'")
+    ).rows[0];
+    for (const action of ["hold", "reject"] as const)
+      await assert.rejects(() =>
+        reviewOrder(
+          unknownOrder.id,
+          {
+            action,
+            expectedRevision: 4,
+            reason: "Cannot release an uncertain booking",
+          },
+          "test-admin",
+        ),
+      );
+    await assert.rejects(() =>
+      updateOrder(unknownOrder.id, "shipped", "test-admin", 4),
+    );
+    assert.deepEqual(
+      (await query("SELECT stock,reserved FROM products WHERE id='b'")).rows[0],
+      stockBefore,
+    );
+    console.log(
+      "PASS R7C actual pg.Pool: unknown provider outcome fences dispatch/Hold/Reject with intact reservation and COD",
+    );
+
+    const revokedOrder = await readyCourierOrder(),
+      downgrade = await pool.connect();
+    await downgrade.query("BEGIN");
+    await downgrade.query(
+      "UPDATE users SET role='inventory' WHERE id='admin-b'",
+    );
+    let revoked: Promise<Response> | undefined;
+    try {
+      revoked = request(
+        "admin/dispatch/book",
+        {
+          orderId: revokedOrder.id,
+          provider: "manual",
+          mode: "manual",
+          expectedRevision: 3,
+          idempotencyKey: randomUUID(),
+        },
+        "admin-b",
+      );
+      let blocked = false;
+      for (let i = 0; i < 100; i++) {
+        if (
+          (
+            await query(
+              "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT role FROM users%FOR SHARE%' AND pid<>pg_backend_pid()",
+            )
+          ).rows[0].n
+        ) {
+          blocked = true;
+          break;
+        }
+        await delay(10);
+      }
+      assert(blocked, "Booking must wait for pending role downgrade");
+      await downgrade.query("COMMIT");
+      assert.equal((await revoked).status, 403);
+      assert.equal(
+        (
+          await query(
+            "SELECT count(*)::int AS n FROM courier_bookings WHERE order_id=$1",
+            [revokedOrder.id],
+          )
+        ).rows[0].n,
+        0,
+      );
+    } finally {
+      await downgrade.query("ROLLBACK");
+      downgrade.release();
+      if (revoked) await revoked;
+      await query("UPDATE users SET role='admin' WHERE id='admin-b'");
+    }
+    console.log(
+      "PASS R7C actual pg.Pool/API: observed role-revocation waiter refuses booking before intent or stock mutation",
+    );
+
+    await query("CREATE ROLE r7c_filtered_reader NOLOGIN");
+    await query("GRANT USAGE ON SCHEMA public TO r7c_filtered_reader");
+    await query(
+      "GRANT SELECT ON courier_bookings,courier_booking_commands TO r7c_filtered_reader",
+    );
+    const filtered = await pool.connect();
+    try {
+      await filtered.query("SET ROLE r7c_filtered_reader");
+      assert.equal(
+        (
+          await filtered.query(
+            "SELECT count(*)::int AS n FROM courier_bookings",
+          )
+        ).rows[0].n,
+        0,
+      );
+      await assert.rejects(
+        () => assertCourierVisibility(filtered),
+        /private database access/,
+      );
+      await assert.rejects(
+        () => assertCourierDispatchClear(filtered, { id: unknownOrder.id }),
+        /private database access/,
+      );
+    } finally {
+      await filtered.query("RESET ROLE");
+      filtered.release();
+    }
+    console.log(
+      "PASS R7C actual PostgreSQL: RLS-filtered ledger/receipts cannot clear dispatch eligibility",
+    );
 
     const event = (
       await query(

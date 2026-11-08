@@ -1,3 +1,4 @@
+import { assertCourierVisibility as assertBookingVisibility } from "./courier-safety";
 import { publicOrderItems, publicOrderHistory } from "./public-order";
 import { z } from "@/lib/zod-config";
 import { query, transaction } from "./db";
@@ -21,6 +22,20 @@ export function orderFilters(url: URL) {
       .enum(Object.keys(transitions) as [string, ...string[]])
       .optional()
       .parse(p.get("status") ?? undefined),
+    booking: z
+      .enum([
+        "unresolved",
+        "booking_requested",
+        "processing",
+        "outcome_unknown",
+        "reconciliation_required",
+        "confirmed",
+        "manually_recorded",
+        "known_rejected",
+        "cancel_confirmed",
+      ])
+      .optional()
+      .parse(p.get("booking") ?? undefined),
     review: z
       .enum(["pending", "approved", "hold", "rejected", "legacy"])
       .optional()
@@ -70,6 +85,23 @@ export function orderWhere(
     ["shipment->>'courier'", filters.courier],
   ] as const)
     if (value) clauses.push(column + "=" + bind(value));
+  if (filters.booking) {
+    const states =
+      filters.booking === "unresolved"
+        ? [
+            "booking_requested",
+            "processing",
+            "outcome_unknown",
+            "reconciliation_required",
+            "cancel_unknown",
+            "cancel_failed",
+            "cancel_requested",
+          ]
+        : [filters.booking];
+    clauses.push(
+      `EXISTS(SELECT 1 FROM courier_bookings cb WHERE cb.order_id=orders.id AND cb.booking_state=ANY(${bind(states)}::text[]))`,
+    );
+  }
   if (filters.from)
     clauses.push(
       "created_at>=" + bind(filters.from + "T00:00:00+06:00") + "::timestamptz",
@@ -96,6 +128,8 @@ export async function orderPage(
     .parse(url.searchParams.get("limit") ?? 25);
   const { filters, args, clauses, bind } = orderWhere(url, extra),
     scope = cursorScope("orders", { filters, ...extra });
+  if (filters.booking && extra.userId) throw new Error("Forbidden");
+  if (filters.booking) await assertBookingVisibility({ query });
   const token = url.searchParams.get("before");
   if (token) {
     const c = decodeCursor(token, scope);
@@ -146,6 +180,7 @@ const numberRow = (row: any) =>
     }),
   );
 export async function financialReport(url: URL) {
+  if (orderFilters(url).booking) await assertBookingVisibility({ query });
   const { filters, args, clauses } = orderWhere(url),
     where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
   // A repeatable-read snapshot keeps all sections consistent during concurrent order edits.
@@ -200,6 +235,7 @@ export function csvCell(value: unknown) {
   );
 }
 export async function exportOrders(url: URL) {
+  if (orderFilters(url).booking) await assertBookingVisibility({ query });
   const { args, clauses } = orderWhere(url);
   const rows = (
     await query(

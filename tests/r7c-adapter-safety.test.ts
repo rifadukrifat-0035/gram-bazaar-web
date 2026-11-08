@@ -79,3 +79,36 @@ test("R7C redaction covers nested arrays, names, email and free-form provider da
   ])
     assert(!result.includes(secret));
 });
+
+test("R7C environment activation flags and synthetic credentials cannot enable live transport", async () => {
+  const keys = [
+    "COURIER_AUTOMATION_ENABLED",
+    "STEADFAST_ENABLED",
+    "STEADFAST_API_KEY",
+    "STEADFAST_SECRET_KEY",
+  ] as const;
+  const prior = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    throw Error("No network permitted in fixture");
+  };
+  try {
+    process.env.COURIER_AUTOMATION_ENABLED = "true";
+    process.env.STEADFAST_ENABLED = "true";
+    process.env.STEADFAST_API_KEY = "fixture-only";
+    process.env.STEADFAST_SECRET_KEY = "fixture-only";
+    await assert.rejects(
+      () => new SteadfastCourierAdapter().book(request),
+      (e: any) => e.errorType === "INTEGRATION_DISABLED",
+    );
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = original;
+    for (const key of keys) {
+      if (prior[key] === undefined) delete process.env[key];
+      else process.env[key] = prior[key];
+    }
+  }
+});

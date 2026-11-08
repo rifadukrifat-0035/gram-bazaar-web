@@ -1,4 +1,8 @@
 import {
+  assertCourierDispatchClear,
+  assertCourierReviewMutable,
+} from "./courier-safety";
+import {
   reviewActionSchema,
   preDispatch,
   assertReviewRevision,
@@ -261,6 +265,8 @@ async function applyOrderStatus(db: DB, o: any, status: string, actor: string) {
       );
     await assertOrderAvailability(db, o);
   }
+  if (status === "shipped") await assertCourierDispatchClear(db, o);
+  if (status === "cancelled") await assertCourierReviewMutable(db, o);
   if (
     status === "cancelled" ||
     (status === "shipped" && o.status !== "failed")
@@ -370,6 +376,7 @@ export async function reviewOrder(id: string, input: unknown, actor: string) {
           actor,
         );
     } else if (v.action === "hold") {
+      await assertCourierReviewMutable(db, o);
       if (!["pending", "approved"].includes(o.review_status))
         throw new OrderReviewError(
           "Only pending or approved orders can be held",

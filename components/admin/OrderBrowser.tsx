@@ -103,6 +103,40 @@ export default function OrderBrowser({
           Today&apos;s pending review
         </button>
         <label>
+          Courier booking state
+          <select
+            aria-label="Filter orders by booking"
+            value={filters.booking ?? ""}
+            onChange={(e) => change("booking", e.target.value)}
+          >
+            <option value="">All booking states</option>
+            {[
+              "unresolved",
+              "booking_requested",
+              "processing",
+              "outcome_unknown",
+              "reconciliation_required",
+              "confirmed",
+              "manually_recorded",
+              "known_rejected",
+              "cancel_confirmed",
+            ].map((state) => (
+              <option key={state}>{state}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
+            setDraft("");
+            setFilters({ booking: "unresolved" });
+            setHistory([null]);
+          }}
+        >
+          Unresolved courier bookings
+        </button>
+        <label>
           Status
           <select
             aria-label="Filter orders by status"

@@ -1,39 +1,45 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { api } from "../client";
 import { courierCapabilities } from "@/lib/couriers";
-
 export default function ShipmentEditor({
   order,
   onSaved,
+  supervisor = false,
 }: {
   order: any;
   onSaved: () => Promise<void>;
+  supervisor?: boolean;
 }) {
   const [details, setDetails] = useState(order),
+    [formShipment, setFormShipment] = useState(order.shipment ?? {}),
     [busy, setBusy] = useState(false),
     [loaded, setLoaded] = useState(false),
     [formVersion, setFormVersion] = useState(0),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
-    [selectedProvider, setSelectedProvider] = useState<string>("steadfast"),
-    [dispatchNote, setDispatchNote] = useState<string>(""),
-    [reconcileRef, setReconcileRef] = useState<string>(""),
-    [reconcileReason, setReconcileReason] = useState<string>("");
-
-  const refreshDetails = async () => {
+    [selectedProvider, setSelectedProvider] = useState("steadfast"),
+    [reconcileRef, setReconcileRef] = useState(""),
+    [reconcileReason, setReconcileReason] = useState(""),
+    [verified, setVerified] = useState(false);
+  const admitted = useRef(false),
+    receipt = useRef<{ payload: string; key: string } | null>(null);
+  async function refreshDetails(reset = false) {
     const fresh = await api("admin/order?id=" + encodeURIComponent(order.id));
     setDetails(fresh);
     setLoaded(true);
-    setFormVersion((v) => v + 1);
-  };
-
+    if (reset) {
+      setFormShipment(fresh.shipment ?? {});
+      setFormVersion((v) => v + 1);
+    }
+  }
   useEffect(() => {
     let active = true;
     api("admin/order?id=" + encodeURIComponent(order.id))
       .then((data) => {
         if (active) {
           setDetails(data);
+          setFormShipment(data.shipment ?? {});
           setLoaded(true);
         }
       })
@@ -44,187 +50,234 @@ export default function ShipmentEditor({
       active = false;
     };
   }, [order.id]);
-
-  const shipment = details.shipment ?? {};
-  const courierBooking = details.courierBooking;
-  const bookingState =
-    courierBooking?.booking_state ||
-    (shipment.reference ? "manually_recorded" : "not_booked");
-
+  const shipment = formShipment,
+    courierBooking = details.courierBooking,
+    bookingState =
+      courierBooking?.booking_state ??
+      (shipment.reference ? "legacy_reference" : "not_booked"),
+    safety = details.bookingSafety;
+  const unresolved = [
+    "booking_requested",
+    "processing",
+    "outcome_unknown",
+    "reconciliation_required",
+    "cancel_requested",
+    "cancel_failed",
+    "cancel_unknown",
+  ].includes(bookingState);
+  const eligible =
+    loaded &&
+    order.review_status === "approved" &&
+    ["ready", "failed"].includes(order.status) &&
+    !safety?.active &&
+    !safety?.legacyReference;
   const dispatchValue = shipment.dispatched_at
     ? new Date(shipment.dispatched_at)
         .toLocaleString("sv-SE", { timeZone: "Asia/Dhaka" })
         .replace(" ", "T")
         .slice(0, 16)
     : "";
-
-  const isAmbiguous =
-    bookingState === "outcome_unknown" ||
-    bookingState === "reconciliation_required";
-
-  const handleBookCourier = async () => {
+  async function command(action: string) {
+    if (admitted.current) return;
+    admitted.current = true;
     setBusy(true);
     setError("");
     setMessage("");
+    const body =
+      action === "book"
+        ? {
+            orderId: order.id,
+            provider: selectedProvider,
+            mode: "manual",
+            expectedRevision: order.review_revision,
+          }
+        : {
+            orderId: order.id,
+            expectedRevision: order.review_revision,
+            action,
+            bookingId: courierBooking?.id,
+            expectedShipment: details.shipment ?? {},
+            reference: action === "confirm" ? reconcileRef : undefined,
+            reason: reconcileReason.trim() || undefined,
+            ...([
+              "confirm",
+              "mark_failed",
+              "cancel_verified",
+              "legacy_cancel_verified",
+            ].includes(action)
+              ? { outcomeVerified: verified }
+              : {}),
+          };
+    const payload = JSON.stringify(body);
+    if (receipt.current?.payload !== payload)
+      receipt.current = { payload, key: crypto.randomUUID() };
     try {
-      const res = await api("admin/dispatch/book", {
-        orderId: details.id,
-        provider: selectedProvider,
-        expectedRevision: details.review_revision,
-        note: dispatchNote || undefined,
-      });
-      await refreshDetails();
-      setMessage(
-        `Courier booking ${res.bookingState}: Reference ${res.reference || "recorded"}.`,
+      const result = await api(
+        action === "book" ? "admin/dispatch/book" : "admin/dispatch/reconcile",
+        { ...body, idempotencyKey: receipt.current.key },
       );
-      await onSaved();
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleReconcile = async (
-    action: "confirm" | "mark_failed" | "check_provider",
-  ) => {
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const res = await api("admin/dispatch/reconcile", {
-        orderId: details.id,
-        expectedRevision: details.review_revision,
-        action,
-        reference: action === "confirm" ? reconcileRef : undefined,
-        reason: action === "mark_failed" ? reconcileReason : undefined,
-      });
       await refreshDetails();
-      setMessage(`Booking reconciled: State updated to ${res.bookingState}.`);
-      setReconcileRef("");
-      setReconcileReason("");
       await onSaved();
+      setVerified(false);
+      setReconcileReason("");
+      setReconcileRef("");
+      setMessage(
+        "Booking evidence saved: " +
+          result.bookingState +
+          ". No provider was called; order and COD payment were unchanged. Reload shipment explicitly to edit its current reference; your manual draft is retained.",
+      );
     } catch (e: any) {
-      setError(e.message);
+      setError(
+        e.message +
+          " Local drafts are retained. Reload explicitly to review conflicts.",
+      );
+      try {
+        await refreshDetails();
+        await onSaved();
+      } catch {
+        /* Preserve original error and local draft when refresh is also unavailable. */
+      }
     } finally {
+      admitted.current = false;
       setBusy(false);
     }
-  };
-
+  }
   return (
     <section
       className="shipment-editor"
       aria-label="Courier dispatch and shipment management"
     >
-      <h3>Courier dispatch & booking</h3>
-      <div className="booking-summary" role="status">
+      <h3>Courier dispatch &amp; booking</h3>
+      <div role="status">
         <p>
-          <b>Booking state:</b>{" "}
-          <span className={`badge badge-${bookingState}`}>
-            {bookingState.replace(/_/g, " ")}
-          </span>
-          {courierBooking?.tracking_code && (
-            <span> · Tracking: {courierBooking.tracking_code}</span>
-          )}
-          {courierBooking?.consignment_id && (
-            <span> · Consignment: {courierBooking.consignment_id}</span>
-          )}
+          <b>Booking state:</b> {bookingState.replace(/_/g, " ")}. Live
+          automation disabled.
         </p>
-        <p className="subtle">
-          Automated booking is supported for Steadfast Courier (Bangladesh).
-          Live automated calls remain disabled by default until authorized.
-          Dispatch booking requires order verification and ready fulfillment
-          status.
+        <p>
+          Booking eligible: {eligible ? "Yes" : "No"}. Physical dispatch
+          eligible: {order.dispatchEligible ? "Yes" : "No"}.
         </p>
       </div>
-
-      {isAmbiguous && (
-        <div className="warning-panel" role="alert">
-          <h4>⚠️ Ambiguous Courier Booking Outcome</h4>
-          <p>
-            The response from the courier was lost, timed out, or interrupted.
-            To prevent duplicate parcel creation at the courier, you must
-            reconcile this booking before initiating another dispatch.
-          </p>
-          {courierBooking?.reconciliation_reason && (
-            <p className="error">{courierBooking.reconciliation_reason}</p>
-          )}
-          <fieldset disabled={busy} className="form-grid">
+      <p className="subtle">
+        Record one manual attempt before booking externally. No courier, lookup,
+        cancellation or COD service is called here. A tracking reference does
+        not mean pickup or payment. Resolve uncertainty before rebooking, Hold
+        or Reject.
+      </p>
+      {safety?.dispatchBlocked && !unresolved && (
+        <p className="subtle">
+          The current reference was cancelled. Clear it or verify a new booking
+          before physical dispatch; history is retained.
+        </p>
+      )}
+      <fieldset disabled={busy || !loaded} className="form-grid">
+        {!safety?.active && !safety?.legacyReference && (
+          <>
+            <label>
+              Carrier for external manual booking
+              <select
+                value={selectedProvider}
+                onChange={(e) => setSelectedProvider(e.target.value)}
+              >
+                <option value="steadfast">
+                  Steadfast — external manual booking
+                </option>
+                <option value="pathao">Pathao — external manual booking</option>
+                <option value="manual">Other / manual</option>
+              </select>
+            </label>
             <button
               type="button"
-              className="button"
-              onClick={() => handleReconcile("check_provider")}
+              disabled={!eligible}
+              onClick={() => command("book")}
             >
-              Verify with provider API
+              Start manual booking attempt
             </button>
-            <div className="span2 reconcile-row">
-              <input
-                placeholder="Consignment ID / Tracking code"
-                value={reconcileRef}
-                onChange={(e) => setReconcileRef(e.target.value)}
-              />
-              <button
-                type="button"
-                disabled={!reconcileRef.trim()}
-                onClick={() => handleReconcile("confirm")}
-              >
-                Confirm verified reference
-              </button>
-            </div>
-            <div className="span2 reconcile-row">
-              <input
-                placeholder="Reason no parcel exists (min 8 chars)"
+          </>
+        )}
+        {(safety?.active || safety?.legacyReference) && (
+          <>
+            <label className="span2">
+              Private booking evidence / reason
+              <textarea
+                maxLength={500}
                 value={reconcileReason}
                 onChange={(e) => setReconcileReason(e.target.value)}
               />
-              <button
-                type="button"
-                disabled={reconcileReason.trim().length < 8}
-                onClick={() => handleReconcile("mark_failed")}
-              >
-                Mark failed (allow retry)
-              </button>
-            </div>
-          </fieldset>
-        </div>
-      )}
-
-      {details.dispatchEligible && !isAmbiguous && (
-        <div className="dispatch-controls form-grid">
-          <h4>Initiate Courier Booking</h4>
-          <label>
-            Provider
-            <select
-              value={selectedProvider}
-              onChange={(e) => setSelectedProvider(e.target.value)}
-              disabled={busy}
-            >
-              <option value="steadfast">Steadfast Courier Bangladesh</option>
-              <option value="pathao">Pathao (future capability)</option>
-              <option value="manual">Manual / outside booking</option>
-            </select>
-          </label>
-          <label>
-            Dispatch note (optional)
-            <input
-              placeholder="Instructions for courier rider"
-              value={dispatchNote}
-              onChange={(e) => setDispatchNote(e.target.value)}
-              maxLength={500}
-              disabled={busy}
-            />
-          </label>
-          <button
-            type="button"
-            className="button"
-            disabled={busy}
-            onClick={handleBookCourier}
-          >
-            {busy ? "Booking…" : "Book courier dispatch"}
-          </button>
-        </div>
-      )}
-
+            </label>
+            {bookingState === "booking_requested" &&
+              courierBooking?.mode === "manual" && (
+                <button
+                  type="button"
+                  disabled={reconcileReason.trim().length < 8}
+                  onClick={() => command("mark_unknown")}
+                >
+                  Mark booking outcome unknown
+                </button>
+              )}
+            {(unresolved || supervisor) && (
+              <label className="check span2">
+                <input
+                  type="checkbox"
+                  checked={verified}
+                  onChange={(e) => setVerified(e.target.checked)}
+                />
+                I independently verified the external booking outcome
+              </label>
+            )}
+            {unresolved && (
+              <>
+                <p className="span2" role="status">
+                  Do not book again while this outcome is unresolved. An empty
+                  provider lookup is not proof of absence.
+                </p>
+                <label>
+                  Verified tracking reference
+                  <input
+                    maxLength={150}
+                    value={reconcileRef}
+                    onChange={(e) => setReconcileRef(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={!verified || !reconcileRef.trim()}
+                  onClick={() => command("confirm")}
+                >
+                  Confirm verified reference
+                </button>
+                {supervisor && (
+                  <button
+                    type="button"
+                    disabled={!verified || reconcileReason.trim().length < 8}
+                    onClick={() => command("mark_failed")}
+                  >
+                    Verify no booking exists
+                  </button>
+                )}
+              </>
+            )}
+            {supervisor &&
+              (safety?.legacyReference ||
+                ["confirmed", "manually_recorded"].includes(bookingState)) && (
+                <button
+                  type="button"
+                  disabled={!verified || reconcileReason.trim().length < 8}
+                  onClick={() =>
+                    command(
+                      safety?.legacyReference
+                        ? "legacy_cancel_verified"
+                        : "cancel_verified",
+                    )
+                  }
+                >
+                  Record verified external cancellation
+                </button>
+              )}
+          </>
+        )}
+      </fieldset>
+      {busy && <p role="status">Saving courier or shipment evidence…</p>}
       <details open>
         <summary>Manual courier details & cost recording</summary>
         <form
@@ -234,6 +287,8 @@ export default function ShipmentEditor({
           onSubmit={async (e) => {
             e.preventDefault();
             const f = Object.fromEntries(new FormData(e.currentTarget));
+            if (admitted.current) return;
+            admitted.current = true;
             setBusy(true);
             setError("");
             setMessage("");
@@ -254,7 +309,7 @@ export default function ShipmentEditor({
                     : "",
                 },
               });
-              await refreshDetails();
+              await refreshDetails(true);
               setMessage(
                 "Manual shipment recorded. Nothing was booked automatically and COD payment was unchanged.",
               );
@@ -262,6 +317,7 @@ export default function ShipmentEditor({
             } catch (e: any) {
               setError(e.message);
             } finally {
+              admitted.current = false;
               setBusy(false);
             }
           }}
@@ -274,7 +330,11 @@ export default function ShipmentEditor({
               Courier provider
               <select
                 name="provider"
-                defaultValue={shipment.provider ?? "manual"}
+                defaultValue={
+                  ["manual", "steadfast", "pathao"].includes(shipment.provider)
+                    ? shipment.provider
+                    : "manual"
+                }
               >
                 <option value="manual">Other / manual</option>
                 <option value="steadfast">Steadfast — manually booked</option>
@@ -300,7 +360,10 @@ export default function ShipmentEditor({
             </label>
             <label>
               Shipment status
-              <select name="status" defaultValue={shipment.status ?? "recorded"}>
+              <select
+                name="status"
+                defaultValue={shipment.status ?? "recorded"}
+              >
                 {[
                   "recorded",
                   "dispatched",
@@ -372,7 +435,7 @@ export default function ShipmentEditor({
         onClick={async () => {
           setBusy(true);
           try {
-            await refreshDetails();
+            await refreshDetails(true);
             setError("");
             setMessage("Current shipment loaded; local draft discarded.");
           } catch (e: any) {
@@ -386,7 +449,7 @@ export default function ShipmentEditor({
       </button>
 
       <details>
-        <summary>Recorded courier & shipment history</summary>
+        <summary>Recorded shipment history</summary>
         {details.courierBookings?.length ? (
           <div className="courier-booking-history">
             <h4>Courier booking attempts</h4>
@@ -402,6 +465,16 @@ export default function ShipmentEditor({
                   })}{" "}
                   · Actor: {b.actor}
                 </small>
+                {b.history?.length > 0 && (
+                  <ol>
+                    {b.history.map((event: any, i: number) => (
+                      <li key={i}>
+                        {event.action} · {event.actor}
+                        <p>{event.reason}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 {b.error_message && <p className="error">{b.error_message}</p>}
                 {b.reconciliation_reason && (
                   <p className="subtle">Reason: {b.reconciliation_reason}</p>
@@ -431,14 +504,17 @@ export default function ShipmentEditor({
             ))}
           </div>
         ) : (
-          !details.courierBookings?.length && <p>No recorded shipment changes.</p>
+          !details.courierBookings?.length && (
+            <p>No recorded shipment changes.</p>
+          )
         )}
       </details>
 
       <p className="subtle">
         Manual tracking references are supported for{" "}
         {Object.keys(courierCapabilities).join(", ")}. Automated capabilities
-        are gated by merchant activation.
+        remain unavailable pending verified provider contracts and separate
+        approval.
       </p>
     </section>
   );

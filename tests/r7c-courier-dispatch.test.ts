@@ -245,11 +245,13 @@ test("R7C-B & R7C-C: Successful courier booking updates durable lifecycle, order
   assert.equal(booking.cod_amount, o.total); // pending COD collected
 
   // Verify order shipment snapshot was updated
-  const storedOrder = (await query("SELECT shipment,status FROM orders WHERE id=$1", [o.id])).rows[0];
+  const storedOrder = (
+    await query("SELECT shipment,status FROM orders WHERE id=$1", [o.id])
+  ).rows[0];
   assert.equal(storedOrder.status, "ready"); // booking courier DOES NOT prematurely mark shipped!
   assert.equal(storedOrder.shipment.provider, "steadfast");
   assert.equal(storedOrder.shipment.reference, "STF-TRK-777");
-  assert.equal(storedOrder.shipment.source, "automated");
+  assert.equal(storedOrder.shipment.source, "fixture");
   assert.equal(storedOrder.shipment.booking_state, "confirmed");
 
   // Attempting duplicate booking while confirmed is rejected!
@@ -329,9 +331,11 @@ test("R7C-C: Ambiguous outcome (timeout/network failure) marks outcome_unknown, 
       orderId: o.id,
       expectedRevision: 4,
       action: "mark_failed",
-      reason: "Verified on Steadfast portal that no parcel exists for this invoice",
+      outcomeVerified: true,
+      reason:
+        "Verified on Steadfast portal that no parcel exists for this invoice",
     },
-    "orders",
+    "owner",
   );
 
   assert(reconcileRes);
@@ -432,20 +436,48 @@ test("R7C-A: Failed delivery retry does NOT consume warehouse inventory a second
   await initiateCourierBooking(
     { orderId: o.id, provider: "steadfast", expectedRevision: 3 },
     "orders",
-    { customAdapter: new MockCourierAdapter({ mode: "success", trackingCode: "FIRST-TRK" }) },
+    {
+      customAdapter: new MockCourierAdapter({
+        mode: "success",
+        trackingCode: "FIRST-TRK",
+      }),
+    },
   );
 
   // Move to shipped (this consumes stock)
-  const stockBeforeShip = (await query("SELECT stock, reserved FROM products WHERE id='prod-b'")).rows[0];
+  const stockBeforeShip = (
+    await query("SELECT stock, reserved FROM products WHERE id='prod-b'")
+  ).rows[0];
   await updateOrder(o.id, "shipped", "orders", 4);
-  const stockAfterShip = (await query("SELECT stock, reserved FROM products WHERE id='prod-b'")).rows[0];
+  const stockAfterShip = (
+    await query("SELECT stock, reserved FROM products WHERE id='prod-b'")
+  ).rows[0];
   assert.equal(stockAfterShip.stock, stockBeforeShip.stock - 1000);
   assert.equal(stockAfterShip.reserved, stockBeforeShip.reserved - 1000);
 
   // Order fails delivery
   await updateOrder(o.id, "failed", "orders", 5);
-  const stockAfterFail = (await query("SELECT stock, reserved FROM products WHERE id='prod-b'")).rows[0];
+  const stockAfterFail = (
+    await query("SELECT stock, reserved FROM products WHERE id='prod-b'")
+  ).rows[0];
   assert.equal(stockAfterFail.stock, stockAfterShip.stock); // Stock unchanged
+
+  const existingBooking = await getLatestBooking({ query }, o.id);
+  const existingShipment = (
+    await query("SELECT shipment FROM orders WHERE id=$1", [o.id])
+  ).rows[0].shipment;
+  const closure = await reconcileCourierBooking(
+    {
+      orderId: o.id,
+      expectedRevision: 6,
+      action: "cancel_verified",
+      bookingId: existingBooking.id,
+      expectedShipment: existingShipment,
+      outcomeVerified: true,
+      reason: "Fixture supervisor verified prior external booking cancellation",
+    },
+    "owner",
+  );
 
   // Staff approves re-dispatch of the failed delivery
   // In Gram Bazaar, failed parcel retry does not deduct stock a second time
@@ -455,7 +487,11 @@ test("R7C-A: Failed delivery retry does NOT consume warehouse inventory a second
   });
 
   const retryBooking = await initiateCourierBooking(
-    { orderId: o.id, provider: "steadfast", expectedRevision: 6 },
+    {
+      orderId: o.id,
+      provider: "steadfast",
+      expectedRevision: closure.reviewRevision,
+    },
     "orders",
     { customAdapter: retryMock },
   );
@@ -464,8 +500,10 @@ test("R7C-A: Failed delivery retry does NOT consume warehouse inventory a second
   assert.equal(retryBooking.reference, "RETRY-TRK-999");
 
   // Re-dispatch order
-  await updateOrder(o.id, "shipped", "orders", 7);
-  const stockAfterSecondShip = (await query("SELECT stock, reserved FROM products WHERE id='prod-b'")).rows[0];
+  await updateOrder(o.id, "shipped", "orders", retryBooking.reviewRevision);
+  const stockAfterSecondShip = (
+    await query("SELECT stock, reserved FROM products WHERE id='prod-b'")
+  ).rows[0];
   // CRITICAL: Stock was NOT deducted a second time!
   assert.equal(stockAfterSecondShip.stock, stockAfterShip.stock);
 });
@@ -521,7 +559,8 @@ test("R7C-D: Courier integration boundary enforces strict schemas, redacts crede
 });
 
 test("R7C-G: Customer tracking endpoint never leaks private booking metadata, raw responses, or internal secrets", async () => {
-  const o = await createOrder(createOrderInput());
+  const input = createOrderInput();
+  const o = await createOrder(input);
   await reviewOrder(
     o.id,
     {
@@ -546,11 +585,6 @@ test("R7C-G: Customer tracking endpoint never leaks private booking metadata, ra
     },
   );
 
-  // Query guest tracking endpoint
-  const trackRes = await apiRequest("track", { id: o.id, token: (createOrderInput() as any).token }, "customer");
-  // Let's get the order token from database to track
-  const dbOrder = (await query("SELECT token_hash FROM orders WHERE id=$1", [o.id])).rows[0];
-
   // Track via API with correct token
   const trackResponse = await (
     await apiRequest("admin/order?id=" + o.id, undefined, "orders")
@@ -560,12 +594,29 @@ test("R7C-G: Customer tracking endpoint never leaks private booking metadata, ra
   assert.equal(trackResponse.shipment.provider, "steadfast");
   assert.equal(trackResponse.courierBooking.tracking_code, "PUBLIC-TRK-777");
 
+  const publicResponse = await apiRequest(
+    "track",
+    { id: o.id, token: input.token },
+    "customer",
+  );
+  assert.equal(publicResponse.status, 200);
+  const tracked = await publicResponse.json();
+  assert.equal(tracked.shipment.reference, "PUBLIC-TRK-777");
+  assert.equal(tracked.courierBooking, undefined);
+  assert.equal(tracked.courierBookings, undefined);
+  assert.equal(tracked.bookingSafety, undefined);
+  assert(!JSON.stringify(tracked).includes("SECRET-CID-9999"));
+  assert(!JSON.stringify(tracked).includes("idempotency_key"));
+
   // Verify customer tracking response projection
   const guestTrackRes = await (
     await POST(
       new Request("http://localhost/api/track", {
         method: "POST",
-        headers: { Origin: "http://localhost", "Content-Type": "application/json" },
+        headers: {
+          Origin: "http://localhost",
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ id: o.id, token: "wrong-token" }),
       }),
       { params: Promise.resolve({ path: ["track"] }) },
@@ -595,6 +646,7 @@ test("R7C-API: Admin dispatch endpoints (/api/admin/dispatch/book and /api/admin
       orderId: o.id,
       provider: "steadfast",
       expectedRevision: 3,
+      idempotencyKey: randomUUID(),
     },
     "orders",
   );
@@ -641,12 +693,25 @@ test("R7C-Adversarial: Concurrent double-click booking has exactly one winner", 
   const fulfilled = [res1, res2].filter((r) => r.status === "fulfilled");
   const rejected = [res1, res2].filter((r) => r.status === "rejected");
 
-  assert.equal(fulfilled.length, 1, "Exactly one concurrent booking request must succeed");
-  assert.equal(rejected.length, 1, "Competing concurrent booking request must be rejected");
+  assert.equal(
+    fulfilled.length,
+    1,
+    "Exactly one concurrent booking request must succeed",
+  );
+  assert.equal(
+    rejected.length,
+    1,
+    "Competing concurrent booking request must be rejected",
+  );
 
   // Verify only one booking was confirmed
-  const bookings = (await query("SELECT * FROM courier_bookings WHERE order_id=$1", [o.id])).rows;
-  assert.equal(bookings.filter((b: any) => b.booking_state === "confirmed").length, 1);
+  const bookings = (
+    await query("SELECT * FROM courier_bookings WHERE order_id=$1", [o.id])
+  ).rows;
+  assert.equal(
+    bookings.filter((b: any) => b.booking_state === "confirmed").length,
+    1,
+  );
 });
 
 test("R7C-Adversarial: Product courier compatibility is enforced at booking boundary", async () => {
@@ -715,4 +780,3 @@ test("R7C-E: Manual shipment recording creates durable manually_recorded booking
   assert.equal(booking.booking_state, "manually_recorded");
   assert.equal(booking.courier_reference, "SUN-998877");
 });
-
