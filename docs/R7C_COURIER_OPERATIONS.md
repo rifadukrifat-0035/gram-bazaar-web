@@ -59,9 +59,16 @@ the original booking's current state, without another submission/lookup.
 - Only owner/admin may attest that no booking exists, with independent evidence,
   checkbox and private reason. `known_rejected` then permits a deliberate new
   key/attempt. Ordinary orders staff cannot clear uncertainty.
-- Only owner/admin may record verified external cancellation of a recorded
-  booking. Perform and verify cancellation externally first, then submit the
-  current booking ID/snapshot, attestation and reason. This records
+- Only owner/admin may start cancellation review. First use **Pause dispatch
+  for external cancellation** with the current booking/snapshot and a reason.
+  The pause and physical dispatch race under the same revision/order lock; only
+  one wins. If dispatch already won, do not assume the parcel can be cancelled.
+  Once paused, perform/verify cancellation externally, then submit the current
+  booking ID/snapshot, fresh attestation and reason. Ordinary reference
+  confirmation/absence claims cannot clear a cancellation fence. If cancellation
+  was not completed, a supervisor may independently verify that the existing
+  reference remains active and use **Verify booking remains active**; this
+  removes only the pause and creates no new external booking. This records
   `cancel_confirmed`; it sends no cancellation, cancels no order and releases
   no stock. Failed-delivery rebooking requires closure of the previous booking;
   its existing stock-consumption marker prevents a second deduction.
@@ -69,8 +76,10 @@ the original booking's current state, without another submission/lookup.
 Cancellation retains references/history. A cancelled current reference cannot
 justify dispatch. Clear it explicitly after verified cancellation or verify a
 new attempt; notes/cost annotations cannot resurrect a cancelled reference.
-Legacy references are preserved and require owner/admin snapshot-based external
-cancellation verification before a new attempt or Hold/Reject. Unknown legacy
+Legacy references are preserved. A supervisor snapshot-based pause can protect
+an inherited reference before external cancellation; verification/resume retain
+the original JSON/provider identity. External cancellation verification is
+required before a new attempt or Hold/Reject. Unknown legacy
 provider names are classified manual without rewriting the original shipment.
 
 ## API, privacy and financial units

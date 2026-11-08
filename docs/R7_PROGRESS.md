@@ -1,13 +1,14 @@
 # R7 milestone ledger
 
-Owner protocol: one execution = one milestone. Current execution: **R7B only**, explicitly authorized by the owner on 2026-11-08. R7A entries below remain historical evidence.
+Owner protocol: one execution = one milestone. Current execution: **R7C recovery only**, explicitly authorized by the owner on 2026-11-08. Active branch is feat/r7c-antigravity-20261108; earlier R7A/R7B entries remain historical evidence.
 Date: 2026-11-07 (Asia/Dhaka). Canonical evidence: `R7A_REPORT.md`.
 
 | Milestone | Current disposition |
 | --- | --- |
 | R7A baseline/CI/page loading | Implementation complete; local acceptance and exact implementation CI both jobs verified; historical native-stack/owner-preview access limits remain; owner review required |
 | R7B order review/approval | Implementation and local acceptance complete; exact-SHA delivery/CI evidence pinned in final checkpoint; see R7B_REPORT.md |
-| R7C–R7H | NOT STARTED; sequential owner gates remain |
+| R7C courier/dispatch safety | Recovered implementation; focused/native acceptance passes; final full regression and exact-HEAD CI pending |
+| R7D–R7H | NOT STARTED; sequential owner gates remain |
 
 Starting remote/local verified: `45ccd43dde271e0591106f1a279eed3b9d2c2452`.
 Original native CI failure remains preserved at run42358864233 attempt1. Approved
@@ -86,3 +87,38 @@ skipped). Allowed API annotations expose only exit1; no case/root-cause claim.
 Standard line/GitHub full-browser reporters now retain case-level failure details
 in supported Checks annotations. The final corrected SHA must pass both jobs;
 the initial failure remains open for case-level owner/log evidence.
+
+
+## R7C Antigravity recovery — 2026-11-08 (Asia/Dhaka)
+
+Owner's recovery protocol supersedes the earlier branch/continuation gate for
+this milestone only. Starting verified remote WIP
+`0309a9c9cf08ee0534b977db3bd174ce63be6dc1` on
+`feat/r7c-antigravity-20261108`, directly based on R7B
+`b057a1d265f2905a197e0c4b5b71536c563f71a0` (CI42438126510 both jobs SUCCESS).
+Fresh isolated recovery worktree; original Codespace and reconciliation draft
+preserved. All13 WIP files audited. Historical interrupted undefined failure
+not reproduced: unchanged focused12, types/lint pass; actual browser/server
+import build failure reproduced and corrected.
+
+Checkpoints normally pushed and remote-verified:
+- `4a4b3eaf1b9460ec4733ca2e84b5dbedb45ca1ca`: server boundary, closed live
+  transport and redaction. CI42452247939 PostgreSQL SUCCESS/quality FAILURE:
+  retained delivery test waited for a UI label renamed by WIP. Original label
+  restored; retained/new desktop/mobile focused8 subsequently pass.
+- `c722f9b33256aabb40939f7ea285281327c82778`: durable intents/receipts,
+  strict fixture contracts, unknown/role/stock/RLS fences, private recovery queue
+  and draft-preserving admin UI. Local237 Unit/API, focused31, browser8 and
+  native PostgreSQL pass. Full milestone acceptance was explicitly still pending.
+
+Further review reproduced an inherited cancel_requested state being cleared by
+ordinary reference confirmation. Added supervisor pause before external
+cancellation, explicit verified cancellation/active-booking resume and rejected
+ordinary cancellation-fence resets. Real PostgreSQL cancellation-pause/dispatch
+race has one revision winner and consistent stock. Added typed failure, restart,
+key/role binding, legacy pause/resume and preservation of recorded pickup evidence.
+Focused35 and retained/new browser8 pass; final full results/CI are recorded in
+R7C_RECOVERY_REPORT.md and the delivered exact-SHA checkpoint. Migration014 stays
+immutable; additive015 refuses duplicate inherited active rows without deletion.
+No real courier, persistent DB, main/PR12 change, merge or deployment. R7D remains
+NOT STARTED. See R7C_ANTIGRAVITY_HANDOFF.md for preserved rotations and evidence.

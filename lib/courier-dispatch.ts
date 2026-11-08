@@ -54,6 +54,9 @@ export const dispatchReconcileActionSchema = z
       "check_provider",
       "mark_unknown",
       "cancel_verified",
+      "cancel_prepare",
+      "cancel_resume",
+      "legacy_cancel_prepare",
       "legacy_cancel_verified",
     ]),
     reference: z.string().trim().max(150).optional(),
@@ -291,7 +294,11 @@ async function saveReference(
         ? "Steadfast Courier"
         : o.shipment?.courier || b.provider,
     reference,
-    status: "recorded",
+    status: ["awaiting", "confirmed", "packing", "ready", "failed"].includes(
+      o.status,
+    )
+      ? "recorded"
+      : (o.shipment?.status ?? "recorded"),
     source,
     booking_state: source === "manual" ? "manually_recorded" : "confirmed",
     booking_id: b.id,
@@ -613,9 +620,14 @@ export async function reconcileCourierBooking(
     return await transaction(async (db) => {
       const role = await lockDispatchActor(db, actorId);
       if (
-        ["mark_failed", "cancel_verified", "legacy_cancel_verified"].includes(
-          v.action,
-        ) &&
+        [
+          "mark_failed",
+          "cancel_verified",
+          "cancel_prepare",
+          "cancel_resume",
+          "legacy_cancel_prepare",
+          "legacy_cancel_verified",
+        ].includes(v.action) &&
         !["owner", "admin"].includes(role)
       )
         throw Error("Forbidden");
@@ -625,7 +637,9 @@ export async function reconcileCourierBooking(
       if (prior) return prior;
       assertReviewRevision(o, v.expectedRevision);
       let b = await activeCourierBooking(db, o.id);
-      if (v.action === "legacy_cancel_verified") {
+      if (
+        ["legacy_cancel_verified", "legacy_cancel_prepare"].includes(v.action)
+      ) {
         if (
           b ||
           !o.shipment?.reference ||
@@ -635,7 +649,8 @@ export async function reconcileCourierBooking(
           )
         )
           throw new CourierBookingConflictError();
-        z.literal(true).parse(v.outcomeVerified);
+        if (v.action === "legacy_cancel_verified")
+          z.literal(true).parse(v.outcomeVerified);
         const reason = z.string().trim().min(8).max(500).parse(v.reason);
         const expected = z
           .record(z.string().max(50), z.unknown())
@@ -651,7 +666,7 @@ export async function reconcileCourierBooking(
           throw new CourierBookingConflictError();
         const id = "CB-LEGACY-" + randomUUID();
         await db.query(
-          "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,actor,mode) VALUES($1,$2,$3,'cancel_confirmed',$4,$5,$6,'manual')",
+          "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,actor,mode) VALUES($1,$2,$3,$7,$4,$5,$6,'manual')",
           [
             id,
             o.id,
@@ -659,6 +674,9 @@ export async function reconcileCourierBooking(
             key,
             o.shipment.reference,
             actorId,
+            v.action === "legacy_cancel_prepare"
+              ? "cancel_requested"
+              : "cancel_confirmed",
           ],
         );
         b = (await db.query("SELECT * FROM courier_bookings WHERE id=$1", [id]))
@@ -666,9 +684,13 @@ export async function reconcileCourierBooking(
         b = await courierEvent(
           db,
           b,
-          "cancel_confirmed",
+          v.action === "legacy_cancel_prepare"
+            ? "cancel_requested"
+            : "cancel_confirmed",
           actorId,
-          "legacy_external_cancellation_verified",
+          v.action === "legacy_cancel_prepare"
+            ? "legacy_external_cancellation_review_started"
+            : "legacy_external_cancellation_verified",
           { reason },
         );
       } else {
@@ -688,13 +710,50 @@ export async function reconcileCourierBooking(
             "manual_outcome_unknown",
             { reason: z.string().trim().min(8).max(500).parse(v.reason) },
           );
-        } else if (v.action === "cancel_verified") {
+        } else if (v.action === "cancel_prepare") {
           if (
             !["confirmed", "manually_recorded"].includes(b.booking_state) ||
             b.id !== v.bookingId ||
             !["awaiting", "confirmed", "packing", "ready", "failed"].includes(
               o.status,
             )
+          )
+            throw new CourierBookingConflictError();
+          const expected = z
+            .record(z.string().max(50), z.unknown())
+            .parse(v.expectedShipment);
+          if (
+            !(
+              await db.query(
+                "SELECT shipment=$1::jsonb AS matches FROM orders WHERE id=$2",
+                [JSON.stringify(expected), o.id],
+              )
+            ).rows[0]?.matches
+          )
+            throw new CourierBookingConflictError();
+          b = await courierEvent(
+            db,
+            b,
+            "cancel_requested",
+            actorId,
+            "external_cancellation_review_started",
+            { reason: z.string().trim().min(8).max(500).parse(v.reason) },
+          );
+        } else if (["cancel_verified", "cancel_resume"].includes(v.action)) {
+          if (
+            !["cancel_requested", "cancel_unknown", "cancel_failed"].includes(
+              b.booking_state,
+            ) ||
+            b.id !== v.bookingId ||
+            !["awaiting", "confirmed", "packing", "ready", "failed"].includes(
+              o.status,
+            )
+          )
+            throw new CourierBookingConflictError();
+          if (
+            v.action === "cancel_resume" &&
+            (!b.courier_reference ||
+              b.courier_reference !== o.shipment?.reference)
           )
             throw new CourierBookingConflictError();
           z.literal(true).parse(v.outcomeVerified);
@@ -713,14 +772,26 @@ export async function reconcileCourierBooking(
           b = await courierEvent(
             db,
             b,
-            "cancel_confirmed",
+            v.action === "cancel_resume"
+              ? "manually_recorded"
+              : "cancel_confirmed",
             actorId,
-            "external_cancellation_verified",
+            v.action === "cancel_resume"
+              ? "external_booking_still_active_verified"
+              : "external_cancellation_verified",
             { reason: z.string().trim().min(8).max(500).parse(v.reason) },
           );
         } else {
           if (!UNRESOLVED_BOOKING_STATES.includes(b.booking_state))
             throw new CourierBookingConflictError();
+          if (
+            ["cancel_requested", "cancel_unknown", "cancel_failed"].includes(
+              b.booking_state,
+            )
+          )
+            throw new CourierBookingConflictError(
+              "Only verified supervisor cancellation can resolve this cancellation review",
+            );
           if (v.action === "mark_failed") {
             z.literal(true).parse(v.outcomeVerified);
             b = await courierEvent(

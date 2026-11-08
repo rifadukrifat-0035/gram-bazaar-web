@@ -65,6 +65,11 @@ export default function ShipmentEditor({
     "cancel_failed",
     "cancel_unknown",
   ].includes(bookingState);
+  const cancelling = [
+    "cancel_requested",
+    "cancel_unknown",
+    "cancel_failed",
+  ].includes(bookingState);
   const eligible =
     loaded &&
     order.review_status === "approved" &&
@@ -103,6 +108,7 @@ export default function ShipmentEditor({
               "confirm",
               "mark_failed",
               "cancel_verified",
+              "cancel_resume",
               "legacy_cancel_verified",
             ].includes(action)
               ? { outcomeVerified: verified }
@@ -215,7 +221,7 @@ export default function ShipmentEditor({
                   Mark booking outcome unknown
                 </button>
               )}
-            {(unresolved || supervisor) && (
+            {((unresolved && !cancelling) || supervisor) && (
               <label className="check span2">
                 <input
                   type="checkbox"
@@ -225,7 +231,7 @@ export default function ShipmentEditor({
                 I independently verified the external booking outcome
               </label>
             )}
-            {unresolved && (
+            {unresolved && !cancelling && (
               <>
                 <p className="span2" role="status">
                   Do not book again while this outcome is unresolved. An empty
@@ -262,18 +268,43 @@ export default function ShipmentEditor({
                 ["confirmed", "manually_recorded"].includes(bookingState)) && (
                 <button
                   type="button"
-                  disabled={!verified || reconcileReason.trim().length < 8}
+                  disabled={reconcileReason.trim().length < 8}
                   onClick={() =>
                     command(
                       safety?.legacyReference
-                        ? "legacy_cancel_verified"
-                        : "cancel_verified",
+                        ? "legacy_cancel_prepare"
+                        : "cancel_prepare",
                     )
                   }
                 >
-                  Record verified external cancellation
+                  Pause dispatch for external cancellation
                 </button>
               )}
+            {cancelling && (
+              <p className="span2" role="status">
+                Dispatch paused for cancellation review. Only a supervisor can
+                verify cancellation or verify the existing booking remains
+                active.
+              </p>
+            )}
+            {supervisor && cancelling && (
+              <>
+                <button
+                  type="button"
+                  disabled={!verified || reconcileReason.trim().length < 8}
+                  onClick={() => command("cancel_verified")}
+                >
+                  Record verified external cancellation
+                </button>
+                <button
+                  type="button"
+                  disabled={!verified || reconcileReason.trim().length < 8}
+                  onClick={() => command("cancel_resume")}
+                >
+                  Verify booking remains active
+                </button>
+              </>
+            )}
           </>
         )}
       </fieldset>

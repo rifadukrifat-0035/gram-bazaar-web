@@ -422,10 +422,21 @@ test("R7C recovery: manual intent, unknown, explicit evidence and cancellation p
       ),
     /Forbidden/,
   );
-  const c = await reconcileCourierBooking(
+  const pause = await reconcileCourierBooking(
     {
       orderId: o.id,
       expectedRevision: confirmed.reviewRevision,
+      action: "cancel_prepare",
+      bookingId: b.id,
+      expectedShipment: row.shipment,
+      reason: "Pause warehouse dispatch before external cancellation",
+    },
+    "owner",
+  );
+  const c = await reconcileCourierBooking(
+    {
+      orderId: o.id,
+      expectedRevision: pause.reviewRevision,
       action: "cancel_verified",
       bookingId: b.id,
       outcomeVerified: true,
@@ -598,4 +609,262 @@ test("R7C recovery: receipt replays require current role and payload/actor ident
     () => updateOrder(o.id, "shipped", "orders", confirmed.reviewRevision),
     /incompatible/,
   );
+});
+
+test("R7C recovery: ordinary reference confirmation cannot clear an inherited cancellation fence", async () => {
+  const o = await fixture();
+  const start = await initiateCourierBooking(
+    { ...request(o.id), mode: "manual" },
+    "orders",
+  );
+  await query(
+    "UPDATE courier_bookings SET booking_state='cancel_requested' WHERE id=$1",
+    [start.bookingId],
+  );
+  await assert.rejects(() =>
+    reconcileCourierBooking(
+      {
+        orderId: o.id,
+        expectedRevision: start.reviewRevision,
+        action: "confirm",
+        reference: "MUST-NOT-REOPEN",
+        outcomeVerified: true,
+        expectedShipment: {},
+      },
+      "orders",
+    ),
+  );
+  assert.equal(
+    (await getLatestBooking({ query }, o.id)).booking_state,
+    "cancel_requested",
+  );
+  const legacy = await fixture();
+  const original = {
+    provider: "unverified-legacy",
+    courier: "External legacy carrier",
+    reference: "LEGACY-CANCEL-REF",
+    cost: 0,
+  };
+  await query("UPDATE orders SET shipment=$1 WHERE id=$2", [
+    JSON.stringify(original),
+    legacy.id,
+  ]);
+  const pause = await reconcileCourierBooking(
+    {
+      orderId: legacy.id,
+      expectedRevision: 3,
+      action: "legacy_cancel_prepare",
+      expectedShipment: original,
+      reason: "Pause dispatch before verifying old external booking",
+    },
+    "owner",
+  );
+  assert.equal(pause.bookingState, "cancel_requested");
+  const booking = await getLatestBooking({ query }, legacy.id);
+  await assert.rejects(
+    () =>
+      reconcileCourierBooking(
+        {
+          orderId: legacy.id,
+          expectedRevision: pause.reviewRevision,
+          action: "cancel_resume",
+          bookingId: booking.id,
+          expectedShipment: original,
+          outcomeVerified: true,
+          reason: "Ordinary staff cannot remove supervisor pause",
+        },
+        "orders",
+      ),
+    /Forbidden/,
+  );
+  const resumed = await reconcileCourierBooking(
+    {
+      orderId: legacy.id,
+      expectedRevision: pause.reviewRevision,
+      action: "cancel_resume",
+      bookingId: booking.id,
+      expectedShipment: original,
+      outcomeVerified: true,
+      reason:
+        "Supervisor independently verified existing booking remains active",
+    },
+    "owner",
+  );
+  assert.equal(resumed.bookingState, "manually_recorded");
+  assert.deepEqual(
+    (await query("SELECT shipment FROM orders WHERE id=$1", [legacy.id]))
+      .rows[0].shipment,
+    original,
+  );
+});
+
+test("R7C recovery: typed rejection permits only deliberate retry; duplicate and server failures stay unknown", async () => {
+  for (const mode of [
+    "validation_error",
+    "duplicate",
+    "server_error",
+  ] as const) {
+    const o = await fixture(),
+      v = request(o.id);
+    await assert.rejects(() =>
+      initiateCourierBooking(v, "orders", {
+        customAdapter: new MockCourierAdapter({ mode }),
+      }),
+    );
+    const b = await getLatestBooking({ query }, o.id);
+    assert.equal(
+      b.booking_state,
+      mode === "validation_error" ? "known_rejected" : "outcome_unknown",
+    );
+    const state = (
+      await query("SELECT status,payment FROM orders WHERE id=$1", [o.id])
+    ).rows[0];
+    assert.equal(state.status, "ready");
+    assert.equal(state.payment, "pending");
+    const retry = { ...v, idempotencyKey: randomUUID(), expectedRevision: 4 };
+    if (mode === "validation_error")
+      assert.equal(
+        (
+          await initiateCourierBooking(retry, "orders", {
+            customAdapter: new MockCourierAdapter(),
+          })
+        ).bookingState,
+        "confirmed",
+      );
+    else
+      await assert.rejects(() =>
+        initiateCourierBooking(retry, "orders", {
+          customAdapter: new MockCourierAdapter(),
+        }),
+      );
+  }
+});
+test("R7C recovery: cancellation-pause/dispatch and manual-intent/Hold races each have one revision winner", async () => {
+  const o = await fixture();
+  const book = await initiateCourierBooking(
+    { ...request(o.id), mode: "manual" },
+    "orders",
+  );
+  const confirm = await reconcileCourierBooking(
+    {
+      orderId: o.id,
+      expectedRevision: book.reviewRevision,
+      action: "confirm",
+      reference: "RACE-REFERENCE",
+      expectedShipment: {},
+      outcomeVerified: true,
+    },
+    "orders",
+  );
+  const b = await getLatestBooking({ query }, o.id),
+    shipment = (await query("SELECT shipment FROM orders WHERE id=$1", [o.id]))
+      .rows[0].shipment;
+  const before = (
+    await query("SELECT stock,reserved FROM products WHERE id=$1", [o.product])
+  ).rows[0];
+  const raced = await Promise.allSettled([
+    reconcileCourierBooking(
+      {
+        orderId: o.id,
+        expectedRevision: confirm.reviewRevision,
+        action: "cancel_prepare",
+        bookingId: b.id,
+        expectedShipment: shipment,
+        reason: "Pause before externally attempting cancellation",
+      },
+      "owner",
+    ),
+    updateOrder(o.id, "shipped", "orders", confirm.reviewRevision),
+  ]);
+  assert.equal(raced.filter((r) => r.status === "fulfilled").length, 1);
+  const after = (
+    await query("SELECT stock,reserved FROM products WHERE id=$1", [o.product])
+  ).rows[0];
+  const row = (await query("SELECT status FROM orders WHERE id=$1", [o.id]))
+    .rows[0];
+  assert.equal(
+    after.stock,
+    before.stock - (row.status === "shipped" ? 500 : 0),
+  );
+  assert.equal(
+    after.reserved,
+    before.reserved - (row.status === "shipped" ? 500 : 0),
+  );
+  const other = await fixture();
+  const outcomes = await Promise.allSettled([
+    initiateCourierBooking({ ...request(other.id), mode: "manual" }, "orders"),
+    reviewOrder(
+      other.id,
+      {
+        action: "hold",
+        expectedRevision: 3,
+        reason: "Concurrent hold must serialize with booking",
+      },
+      "orders",
+    ),
+  ]);
+  assert.equal(outcomes.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(
+    (await query("SELECT reserved FROM products WHERE id=$1", [other.product]))
+      .rows[0].reserved,
+    500,
+  );
+});
+test("R7C recovery: late legacy reference reconciliation preserves already-recorded pickup evidence", async () => {
+  const o = await fixture();
+  const book = await initiateCourierBooking(
+    { ...request(o.id), mode: "manual" },
+    "orders",
+  );
+  const confirm = await reconcileCourierBooking(
+    {
+      orderId: o.id,
+      expectedRevision: book.reviewRevision,
+      action: "confirm",
+      reference: "EARLY-REFERENCE",
+      expectedShipment: {},
+      outcomeVerified: true,
+    },
+    "orders",
+  );
+  await updateOrder(o.id, "shipped", "orders", confirm.reviewRevision);
+  let row = (await query("SELECT * FROM orders WHERE id=$1", [o.id])).rows[0];
+  await transactionFixture(async (db) => {
+    await recordFixtureShipment(
+      db,
+      row,
+      {
+        ...row.shipment,
+        status: "dispatched",
+        dispatched_at: "2026-01-01T00:00:00.000Z",
+      },
+      "orders",
+    );
+  });
+  row = (await query("SELECT * FROM orders WHERE id=$1", [o.id])).rows[0];
+  await query(
+    "UPDATE courier_bookings SET booking_state='reconciliation_required' WHERE id=$1",
+    [book.bookingId],
+  );
+  const result = await reconcileCourierBooking(
+    {
+      orderId: o.id,
+      expectedRevision: row.review_revision,
+      action: "confirm",
+      reference: "LATE-VERIFIED-REFERENCE",
+      expectedShipment: row.shipment,
+      outcomeVerified: true,
+    },
+    "owner",
+  );
+  assert.equal(result.bookingState, "manually_recorded");
+  const saved = (
+    await query("SELECT shipment,status,payment FROM orders WHERE id=$1", [
+      o.id,
+    ])
+  ).rows[0];
+  assert.equal(saved.shipment.status, "dispatched");
+  assert.equal(saved.shipment.dispatched_at, "2026-01-01T00:00:00.000Z");
+  assert.equal(saved.status, "shipped");
+  assert.equal(saved.payment, "pending");
 });

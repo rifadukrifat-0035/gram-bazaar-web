@@ -541,10 +541,22 @@ try {
     const currentShipment = (
       await query("SELECT shipment FROM orders WHERE id=$1", [courierOrder.id])
     ).rows[0].shipment;
-    const cancelled = await reconcileCourierBooking(
+    const paused = await reconcileCourierBooking(
       {
         orderId: courierOrder.id,
         expectedRevision: 4,
+        idempotencyKey: randomUUID(),
+        action: "cancel_prepare",
+        bookingId: recorded.id,
+        expectedShipment: currentShipment,
+        reason: "Native fixture pause before external cancellation",
+      },
+      "test-admin",
+    );
+    const cancelled = await reconcileCourierBooking(
+      {
+        orderId: courierOrder.id,
+        expectedRevision: paused.reviewRevision,
         idempotencyKey: randomUUID(),
         action: "cancel_verified",
         bookingId: recorded.id,
@@ -566,6 +578,69 @@ try {
     );
     console.log(
       "PASS R7C actual pg.Pool: identical-key concurrency invokes one fixture call; conflicting replay and cancelled-reference dispatch blocked",
+    );
+
+    const racingOrder = await readyCourierOrder();
+    const racingBooking = await initiateCourierBooking(
+      {
+        orderId: racingOrder.id,
+        provider: "steadfast",
+        expectedRevision: 3,
+        idempotencyKey: randomUUID(),
+      },
+      "test-admin",
+      {
+        customAdapter: new MockCourierAdapter({
+          trackingCode: "PG-CANCEL-RACE",
+        }),
+      },
+    );
+    const racingShipment = (
+      await query("SELECT shipment FROM orders WHERE id=$1", [racingOrder.id])
+    ).rows[0].shipment;
+    const racingStock = (
+      await query("SELECT stock,reserved FROM products WHERE id='b'")
+    ).rows[0];
+    const cancelRace = await Promise.allSettled([
+      reconcileCourierBooking(
+        {
+          orderId: racingOrder.id,
+          expectedRevision: racingBooking.reviewRevision,
+          idempotencyKey: randomUUID(),
+          action: "cancel_prepare",
+          bookingId: racingBooking.bookingId,
+          expectedShipment: racingShipment,
+          reason: "Pause before external cancellation in native race",
+        },
+        "test-admin",
+      ),
+      updateOrder(
+        racingOrder.id,
+        "shipped",
+        "test-admin",
+        racingBooking.reviewRevision,
+      ),
+    ]);
+    assert.equal(cancelRace.filter((r) => r.status === "fulfilled").length, 1);
+    const won = (
+      await query("SELECT status FROM orders WHERE id=$1", [racingOrder.id])
+    ).rows[0].status;
+    const afterRace = (
+      await query("SELECT stock,reserved FROM products WHERE id='b'")
+    ).rows[0];
+    const grams = (
+      await query("SELECT items FROM orders WHERE id=$1", [racingOrder.id])
+    ).rows[0].items.reduce((n: number, i: any) => n + i.weight * i.quantity, 0);
+    assert.equal(
+      afterRace.stock,
+      racingStock.stock - (won === "shipped" ? grams : 0),
+    );
+    assert.equal(
+      afterRace.reserved,
+      racingStock.reserved - (won === "shipped" ? grams : 0),
+    );
+    console.log(
+      "PASS R7C actual pg.Pool: cancellation-pause/dispatch race has one winner with consistent single stock consumption",
     );
 
     const unknownOrder = await readyCourierOrder();

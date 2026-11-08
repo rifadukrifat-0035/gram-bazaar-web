@@ -466,10 +466,21 @@ test("R7C-A: Failed delivery retry does NOT consume warehouse inventory a second
   const existingShipment = (
     await query("SELECT shipment FROM orders WHERE id=$1", [o.id])
   ).rows[0].shipment;
-  const closure = await reconcileCourierBooking(
+  const paused = await reconcileCourierBooking(
     {
       orderId: o.id,
       expectedRevision: 6,
+      action: "cancel_prepare",
+      bookingId: existingBooking.id,
+      expectedShipment: existingShipment,
+      reason: "Fixture supervisor paused dispatch before external cancellation",
+    },
+    "owner",
+  );
+  const closure = await reconcileCourierBooking(
+    {
+      orderId: o.id,
+      expectedRevision: paused.reviewRevision,
       action: "cancel_verified",
       bookingId: existingBooking.id,
       expectedShipment: existingShipment,

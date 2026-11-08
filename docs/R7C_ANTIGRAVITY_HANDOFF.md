@@ -201,3 +201,30 @@ preview, startup/security/audits, native identity and actual migration/backup/
 restore; fix evidence-supported failures, then final docs/normal checkpoint and
 exact-HEAD both CI jobs. No R7D, persistent migration, provider activation or
 production publication. See R7C_COURIER_OPERATIONS.md for commands and boundaries.
+
+### Recovery checkpoint3 — cancellation review fence and final acceptance rotation
+
+Checkpoint2 normal push/remote equality confirmed:
+`c722f9b33256aabb40939f7ea285281327c82778`.
+A separate cumulative-source pass reproduced ordinary confirmation clearing an
+inherited cancel_requested state (missing expected rejection). Corrected the
+service and UI: supervisor cancellation preparation pauses dispatch before any
+external cancellation; only verified supervisor cancellation or verified
+existing-booking resume can resolve that pause. Legacy references use an explicit
+snapshot-based pause without rewriting their original JSON. Actual pg.Pool
+pause/dispatch race has one revision winner, with zero/deduction-once stock as
+appropriate. Ordinary confirmation, absence claims and fixture lookups cannot
+undo cancellation review. No provider request/cancellation is sent.
+
+Added regression for known typed rejection vs duplicate/server ambiguity and
+for preserving already-recorded pickup evidence during late legacy reference
+reconciliation. Current focused35/0/0, retained/new desktop/mobile8/0/0,
+production build and actual R7B/R7C native concurrency/RLS PASS. The earlier full
+browser run was stopped after reproducing this defect; partial passes are not
+final acceptance. No skips, retries, limits or security rules were weakened.
+
+The next exact task is final complete regression on this corrected source,
+independent cumulative review, final report/ledger, normal checkpoint and both
+exact-HEAD CI jobs. Owner/provider activation and production remain prohibited.
+R7D is NOT STARTED. Runtime and test implementation is now frozen unless an
+actual failing gate identifies another material defect.

@@ -297,6 +297,26 @@ test("R7C supervisor retry/cancellation and stale confirmation preserve manual d
     .check();
   await region
     .getByRole("button", {
+      name: "Pause dispatch for external cancellation",
+      exact: true,
+    })
+    .click();
+  await expect(region.getByRole("status").first()).toContainText(
+    "cancel requested",
+  );
+  await expect(
+    page.getByRole("button", { name: "Move to shipped", exact: true }),
+  ).toBeDisabled();
+  await region
+    .getByLabel("Private booking evidence / reason", { exact: true })
+    .fill("Supervisor independently verified completed external cancellation");
+  await region
+    .getByLabel("I independently verified the external booking outcome", {
+      exact: true,
+    })
+    .check();
+  await region
+    .getByRole("button", {
       name: "Record verified external cancellation",
       exact: true,
     })
@@ -315,9 +335,7 @@ test("R7C supervisor retry/cancellation and stale confirmation preserve manual d
   );
   expect(after.status).toBe("ready");
   expect(after.payment).toBe("pending");
-  await region
-    .getByText("Recorded shipment history", { exact: true })
-    .click();
+  await region.getByText("Recorded shipment history", { exact: true }).click();
   await region.screenshot({
     path: captures + "/" + info.project.name + "-cancelled.png",
   });
