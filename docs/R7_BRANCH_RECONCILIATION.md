@@ -162,12 +162,25 @@ These harness fixes are included in the final reconciliation source and require 
 fresh exact-HEAD full workflow before final classification.
 
 
-A subsequent full run exposed a focused storefront timing ambiguity: the guest
+A subsequent full run exposed a focused storefront diagnostic gap: the guest
 checkout test clicked submit and immediately relied on Playwright's incidental
-five-second locator wait without first asserting the order API outcome. No server
-error was logged and the same checkout path had passed repeatedly on preceding
-exact-SHA runs. The test now waits for the exact `POST /api/orders` response,
-asserts HTTP 200, and only then checks the confirmation heading/private token.
-The UI expectation timeout itself is not increased; a real order failure is now
-reported at the network boundary instead of as a misleading missing-heading
-error.
+five-second locator wait without first asserting the order API outcome. The test
+was changed to wait for the exact `POST /api/orders` response. That diagnostic
+run proved the order was successfully created with HTTP `201 Created`, exactly
+matching the server handler contract, while the temporary assertion incorrectly
+expected 200. The assertion is now corrected to 201; the confirmation heading and
+private-token checks remain unchanged and their timeout was not increased. This
+was a test instrumentation defect, not a checkout runtime failure.
+
+
+## Final checkout-contract correction
+
+Exact-HEAD run 42545603784 on `1a9556a0de589f4f3a00bde2becf7a42b72a7052`
+reached the focused storefront checkout test after focused R7, Unit/API, types,
+lint, build, startup, owner-preview and MFA gates had passed; PostgreSQL was also
+SUCCESS. Its diagnostic assertion observed HTTP **201** from `POST /api/orders`
+while expecting 200. The runtime handler explicitly returns
+`json(await createOrder(...), 201)`, so the test assertion—not order creation—
+was wrong. Commit `0e407fbee51a09764093fe6608b581e2d0e7a78c` corrects the assertion
+to 201 without relaxing the confirmation/token checks. A fresh exact-HEAD full
+workflow is required before final classification.
