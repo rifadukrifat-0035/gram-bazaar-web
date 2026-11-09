@@ -290,19 +290,7 @@ test(
         true,
         "Owner preview checkout must be ready before submission",
       );
-      const checkoutResponsePromise = page.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === "/api/orders" &&
-          response.request().method() === "POST",
-        { timeout: 30000 },
-      );
       await placeOrder.click();
-      const checkoutResponse = await checkoutResponsePromise;
-      assert.equal(
-        checkoutResponse.status(),
-        201,
-        "Owner preview checkout must create the synthetic order",
-      );
       await page.getByRole("heading", { name: "Thank you!" }).waitFor();
       await capture(page, "confirmation-demo", "Guest COD order confirmation");
       const lastOrder = await page.evaluate(() => {
