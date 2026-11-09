@@ -18,6 +18,7 @@ test("product provenance recognizes only known local demos and media paths", () 
     "/granulated-demo.webp",
     "/chocolate-demo.webp",
     "/mango-demo.webp",
+    "/mustard-oil.svg",
   ]) {
     assert.equal(imageProvenance(path + "?v=2#image"), "demo");
   }
