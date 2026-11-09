@@ -79,6 +79,18 @@ test("R7EF English-first language switch preserves the current storefront slug",
   assert.ok(header.includes('{bn ? "EN" : "বাংলা"}'));
 });
 
+test("R7EF product detail and checkout keep Bengali presentation localized", async () => {
+  const product = await readFile("components/Product.tsx", "utf8");
+  const storefront = await readFile("components/Storefront.tsx", "utf8");
+  const checkout = await readFile("components/Checkout.tsx", "utf8");
+  assert.match(product, /categories\.find/);
+  assert.ok(storefront.includes("categories={data.categories}"));
+  for (const label of ["বরিশাল", "চট্টগ্রাম", "ঢাকা", "রাজশাহী", "সিলেট"])
+    assert.ok(checkout.includes(label), label);
+  assert.match(checkout, /value=\{value\}/);
+  assert.match(checkout, /t\(bnLabel, value\)/);
+});
+
 test("R7EF SEO keeps English x-default and development indexing closed", () => {
   const site = "https://shop.grambazaar.com";
   const en = localizedMetadata(["en", "shop"], null, site);
