@@ -11,6 +11,7 @@ import {
 } from "./order-review";
 import { assertProductDelivery } from "./shipping-rules";
 import { quantityAllowed } from "./purchase-rules";
+import { supportsCurrentWeightPricing } from "./product-package";
 import { randomUUID } from "node:crypto";
 import { transaction, DB } from "./db";
 import {
@@ -64,7 +65,12 @@ export async function createOrder(
       const p = (
         await db.query("SELECT * FROM products WHERE id=$1 FOR UPDATE", [id])
       ).rows[0];
-      if (!p || p.status !== "active" || p.stock - p.reserved < needed.get(id)!)
+      if (
+        !p ||
+        p.status !== "active" ||
+        !supportsCurrentWeightPricing(p.package_unit) ||
+        p.stock - p.reserved < needed.get(id)!
+      )
         throw new Error("Insufficient stock or product unavailable");
       products.set(id, p);
     }
