@@ -210,6 +210,83 @@ test("invalid variants and seasonal stock are blocked", async () => {
   await assert.rejects(() => createOrder(input()));
   await query("UPDATE products SET status='active' WHERE id='test'");
 });
+test("non-mass package metadata stays draft and cannot bypass weight-priced checkout", async () => {
+  const ownerId = randomUUID();
+  const ownerToken = randomUUID();
+  await query(
+    "INSERT INTO users(id,email,name,password,role) VALUES($1,$2,$3,$4,$5)",
+    [
+      ownerId,
+      `r7ef-owner-${ownerId}@example.test`,
+      "R7EF Owner",
+      passwordHash("r7ef-owner-password"),
+      "owner",
+    ],
+  );
+  await query(
+    "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '1 day')",
+    [hash(ownerToken), ownerId],
+  );
+  const cookie = "gram_session=" + ownerToken;
+  const volume = {
+    id: "r7ef-volume",
+    sku: "R7EF-VOLUME",
+    en: "Volume draft",
+    bn: "ভলিউম খসড়া",
+    description_en: "Development-only volume package.",
+    description_bn: "শুধু ডেভেলপমেন্টের জন্য ভলিউম প্যাকেজ।",
+    category: "jaggery",
+    price: 115000,
+    cost: 0,
+    stock: 0,
+    threshold: 0,
+    status: "active",
+    weights: [5000],
+    package_value: 5,
+    package_unit: "l",
+    shipping_weight_grams: null,
+    image: "/mustard-oil.svg",
+    featured: false,
+    gallery: [],
+    min_quantity: 1,
+    max_quantity: 50,
+    quantity_step: 1,
+    delivery_rules: {},
+  };
+  const rejected = await request("admin/product", volume, cookie);
+  assert.equal(rejected.status, 400);
+  assert.match((await rejected.json()).error, /Non-mass package pricing/);
+  assert.equal(
+    (await query("SELECT count(*)::int AS n FROM products WHERE id=$1", [volume.id])).rows[0].n,
+    0,
+  );
+
+  const draft = await request(
+    "admin/product",
+    { ...volume, status: "draft" },
+    cookie,
+  );
+  assert.equal(draft.status, 200);
+  const saved = (
+    await query(
+      "SELECT status,package_value,package_unit,shipping_weight_grams FROM products WHERE id=$1",
+      [volume.id],
+    )
+  ).rows[0];
+  assert.deepEqual(saved, {
+    status: "draft",
+    package_value: 5,
+    package_unit: "l",
+    shipping_weight_grams: null,
+  });
+
+  await query("UPDATE products SET package_unit='l' WHERE id='test'");
+  try {
+    await assert.rejects(() => createOrder(input()), /product unavailable/);
+  } finally {
+    await query("UPDATE products SET package_unit='kg' WHERE id='test'");
+  }
+});
 test("API denies unauthenticated admin access and cross-origin mutations", async () => {
   assert.equal((await request("admin/orders")).status, 403);
   assert.equal(
