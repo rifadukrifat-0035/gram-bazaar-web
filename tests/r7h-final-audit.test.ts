@@ -27,7 +27,7 @@ test("R7H final audit keeps the published migration ledger immutable and complet
 test("R7H CI gates the final branch, complete dependencies and retained R7 safety suites", async () => {
   const workflow = await readFile(".github/workflows/r6-verification.yml", "utf8");
   assert.match(workflow, /- feat\/r7h-\*/);
-  assert.match(workflow, /name: Full dependency advisory audit\s+run: npm audit/);
+  assert.match(workflow, /name: Full dependency advisory review\s+run: node scripts\/review-r7h-dependency-audit\.mjs/);
   assert.match(workflow, /tests\/r7h-final-audit\.test\.ts/);
   assert.match(workflow, /tests\/r7g-animation\.test\.ts/);
   assert.match(workflow, /tests\/r7d-tracking\.test\.ts/);
