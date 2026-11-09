@@ -27,7 +27,7 @@ test("R6C migration plan does not connect, seed or adopt inherited runtime datab
   const result = JSON.parse(r.stdout);
   assert.equal(result.mode, "plan");
   assert.equal(result.databaseConnected, false);
-  assert.equal(result.files.length, 15);
+  assert.equal(result.files.length, 16);
   assert(!r.stdout.includes("PRIVATE-CANARY"));
   const denied = spawnSync(
     process.execPath,
