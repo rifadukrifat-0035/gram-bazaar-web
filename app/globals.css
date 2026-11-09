@@ -2187,6 +2187,8 @@ td small {
   font-size: 12px;
 }
 .illustrative-preview > summary small {
+  color: var(--green);
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .08em;
   font-size: 8px;
