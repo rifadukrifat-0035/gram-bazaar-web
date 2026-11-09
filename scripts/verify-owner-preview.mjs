@@ -83,11 +83,41 @@ test(
       // Exercise actual scrolling so below-fold lazy assets are represented in
       // the review pack. A full-page screenshot alone does not load them.
       const scrollY = await page.evaluate(() => window.scrollY);
-      for (const image of await page.locator("img").all()) {
-        if (!(await image.isVisible())) continue;
-        await image.scrollIntoViewIfNeeded();
-        await image.evaluate((element) => element.decode());
+      // Resolve image locators by index on each attempt. Scrolling/lazy
+      // hydration can replace an image node between visibility and scroll;
+      // retry the whole pass rather than silently omitting review evidence.
+      let imagesStable = false;
+      for (let pass = 0; pass < 3 && !imagesStable; pass++) {
+        imagesStable = true;
+        const images = page.locator("img");
+        const count = await images.count();
+        for (let index = 0; index < count; index++) {
+          const image = images.nth(index);
+          try {
+            if (!(await image.isVisible())) continue;
+            await image.scrollIntoViewIfNeeded();
+            await image.evaluate(async (element) => {
+              if (!element.isConnected)
+                throw new Error("Preview image detached during capture");
+              await element.decode();
+            });
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            if (/not attached to the DOM|detached during capture/i.test(message)) {
+              imagesStable = false;
+              await page.waitForTimeout(50);
+              break;
+            }
+            throw error;
+          }
+        }
       }
+      assert.equal(
+        imagesStable,
+        true,
+        "Owner preview image DOM did not stabilize for accessible capture",
+      );
       await page.evaluate((y) => window.scrollTo(0, y), scrollY);
       await page.screenshot({
         path: path.join(artifacts, name + ".png"),

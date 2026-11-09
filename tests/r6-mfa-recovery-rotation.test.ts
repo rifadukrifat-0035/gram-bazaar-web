@@ -118,7 +118,10 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
   assert.equal(before.safe,false);
   assert.equal(before.factorsNeedingRekey,1);
   assert.equal(before.codesNeedingReissue,1);
-  const res=await post({password,code:totpCode(secret)},staffToken);
+  // Capture one exact TOTP value so the later replay assertion cannot
+  // accidentally cross a 30-second window and become a genuinely new code.
+  const rotationCode=totpCode(secret);
+  const res=await post({password,code:rotationCode},staffToken);
   assert.equal(res.status,200);
   const body=await res.json();
   assert.equal(body.otherSessionsRevoked,true);
@@ -166,7 +169,7 @@ test("R6B recovery regeneration replaces codes, revokes other sessions and pendi
   assert.equal(reAccess.status,200);
   assert.equal((await who(issuedToken(reAccess)))?.role,"owner");
   assert.equal((await post({password,code:totpCode(secret)},staffToken)).status,403);
-  assert.equal((await post({password,code:totpCode(secret)},rotated)).status,401); // TOTP step cannot replay
+  assert.equal((await post({password,code:rotationCode},rotated)).status,401); // exact consumed TOTP step cannot replay
   // A concurrent follow-up race cannot resurrect a revoked cookie. Simulate
   // the next valid TOTP time step in this disposable fixture only.
   await query("UPDATE staff_mfa SET last_step=-1 WHERE user_id=$1",[ownerId]);

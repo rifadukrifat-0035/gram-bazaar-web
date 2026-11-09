@@ -140,3 +140,23 @@ merge, production mutation or provider activation occurred. This report update
 is documentation-only. Its final delivery SHA and its own exact-HEAD Actions
 result are intentionally pinned outside the commit after GitHub evaluates it,
 because a commit cannot truthfully contain its own SHA before it exists.
+
+
+## Final-checkpoint CI nondeterminism review
+
+The first reports-only exact-HEAD run attempt exposed a pre-existing R6 MFA test
+flake: the test regenerated `totpCode(secret)` for a supposed replay assertion,
+so crossing a real 30-second TOTP boundary could produce a valid new code. That
+attempt observed 200 where the test expected 401. The test now captures the exact
+rotation code and reuses that consumed value for replay, strengthening the
+original security assertion without changing runtime MFA behavior.
+
+A same-SHA retry then passed Unit/API but exposed a separate owner-preview harness
+flake: lazy rendering detached an image node between visibility and
+`scrollIntoViewIfNeeded`. The capture helper now re-resolves indexed locators
+and performs a bounded three-pass retry; it still fails if the image DOM cannot
+stabilize and still requires all accessibility/screenshot evidence. No product
+assertion, timeout policy, security control or browser coverage was removed.
+
+These harness fixes are included in the final reconciliation source and require a
+fresh exact-HEAD full workflow before final classification.
