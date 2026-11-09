@@ -37,6 +37,10 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM gram_bazaar_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
   TO gram_bazaar_runtime;
 
+-- The application never owns or applies the migration ledger in hosted
+-- runtime. Keep it operator-only even though business-table DML is granted.
+REVOKE ALL ON TABLE schema_migrations FROM gram_bazaar_runtime;
+
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM gram_bazaar_runtime;
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public
   TO gram_bazaar_runtime;
