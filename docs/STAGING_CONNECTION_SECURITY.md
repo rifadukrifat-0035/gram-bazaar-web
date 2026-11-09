@@ -19,7 +19,8 @@ Required properties:
 - NOBYPASSRLS;
 - no schema CREATE;
 - no table/database ownership;
-- only required DML/sequence access;
+- required business-table DML/sequence access only;
+- no privilege on the operator-owned `schema_migrations` ledger;
 - RLS policy scoped to the runtime capability role;
 - serverless mode uses one application-side pooled connection per warm instance.
 
@@ -62,6 +63,8 @@ Application passes to `pg`:
 - `ssl.servername = DATABASE_URL.hostname`.
 
 This preserves both chain validation and hostname verification.
+
+For the shared Supabase transaction pooler, node-postgres callers must also avoid named prepared statements. Gram Bazaar's request-serving DB abstraction uses SQL text + values; the reviewed runtime source contains no named query definition path.
 
 Never set:
 - `NODE_TLS_REJECT_UNAUTHORIZED=0`;
