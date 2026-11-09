@@ -262,13 +262,21 @@ test(
         .fill("Synthetic review road, never deliver");
       await page.getByRole("checkbox").check();
       await capture(page, "checkout-demo");
+      await page.waitForLoadState("networkidle");
+      const placeOrder = page.getByRole("button", { name: "Place test order" });
+      await placeOrder.waitFor({ state: "visible" });
+      assert.equal(
+        await placeOrder.isEnabled(),
+        true,
+        "Owner preview checkout must be ready before submission",
+      );
       const checkoutResponsePromise = page.waitForResponse(
         (response) =>
           new URL(response.url()).pathname === "/api/orders" &&
           response.request().method() === "POST",
         { timeout: 30000 },
       );
-      await page.getByRole("button", { name: "Place test order" }).click();
+      await placeOrder.click();
       const checkoutResponse = await checkoutResponsePromise;
       assert.equal(
         checkoutResponse.status(),
