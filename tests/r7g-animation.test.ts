@@ -12,6 +12,8 @@ test("R7G keeps animation presentation-only and cart truth in Storefront", async
   assert.equal(motion.includes("@/lib/orders"), false);
   assert.equal(motion.includes("@/lib/courier"), false);
   assert.equal(motion.includes("api("), false);
+  assert.match(motion, /onError=/);
+  assert.match(motion, /\/jaggery\.svg/);
 });
 
 test("R7G uses reduced-motion and missing destination as safe no-flight paths", async () => {
