@@ -23,11 +23,20 @@ try {
     "-e","POSTGRES_HOST_AUTH_METHOD=trust",
     "postgres:17-bookworm"]);
   created = true;
+  let ready = false;
   for (let i=0;i<100;i++) {
-    try { docker(["exec",name,"pg_isready","-U","postgres"], { stdio:"ignore" }); break; }
-    catch { await new Promise(r=>setTimeout(r,200)); }
-    if (i===99) throw new Error("Disposable PostgreSQL failed to start");
+    try {
+      docker(["exec",name,"sh","-c",
+        'test "$(cat /proc/1/comm)" = postgres && pg_isready -U postgres >/dev/null'
+      ], { stdio:"ignore" });
+      psql("SELECT 1");
+      ready = true;
+      break;
+    } catch {
+      await new Promise(r=>setTimeout(r,200));
+    }
   }
+  if (!ready) throw new Error("Disposable PostgreSQL failed to start");
   psql(`
     CREATE ROLE gram_migrator NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
     CREATE ROLE gram_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
