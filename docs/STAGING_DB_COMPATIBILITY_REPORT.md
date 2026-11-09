@@ -164,12 +164,12 @@ The repository's request-serving DB abstraction accepts SQL text + values rather
 ## Verification evidence
 
 Accepted source checkpoint:
-- SHA: `f007aae65f8319c0c388a650a0ef49822b204748`
-- GitHub Actions run: `42605005515`
+- SHA: `995068bc0a99a390024b806f5dd93028d3a62407`
+- GitHub Actions run: `42622530722`
 - `quality`: SUCCESS
 - `disposable-postgres`: SUCCESS
 
-Fresh source-checkpoint evidence:
+Fresh exact-source evidence:
 - focused staging/R7 safety suite: **54/54 passed**;
 - full Unit/API: **278/278 passed**;
 - TypeScript, ESLint and production build: PASS;
@@ -185,12 +185,20 @@ Fresh source-checkpoint evidence:
 - full mobile: **87 passed / 3 intentional skips**;
 - native PostgreSQL migration/ledger/concurrency/backup-restore: PASS;
 - R7B/R7C native PostgreSQL concurrency/recovery: PASS;
-- dedicated staging runtime role/RLS/DDL-denial harness: PASS;
-- certificate-backed PostgreSQL TLS harness: trusted CA + matching hostname succeeds; hostname mismatch and untrusted CA reject.
+- staging runtime role/RLS/DDL/ledger-denial harness: PASS;
+- certificate-backed PostgreSQL TLS harness: trusted CA + matching hostname succeeds; hostname mismatch and untrusted CA reject;
+- production JS remains the accepted R7G delta: **+1,467 gzip bytes / +0.443%**, 12 chunks unchanged.
 
-A later documentation-tip full desktop run exposed a serious Axe color-contrast finding on the product-gallery provenance label (`.product-gallery > small`) at `/en/products/patali`. The finding was treated as a real accessibility defect, not suppressed: the label now receives the stronger existing `--color-ink` token.
+Owner-review artifact for the accepted source checkpoint:
+- ID: `13677291483`
+- Name: `r7h-owner-review-995068bc0a99a390024b806f5dd93028d3a62407`
+- Digest: `sha256:413a19258f0897430b48cbb251f41a37d37948264b6f4ee884e4178b82700a1a`
+- Size: 13,732,660 bytes
+- Source SHA: `995068bc0a99a390024b806f5dd93028d3a62407`
 
-A subsequent exact-head run, after the migration-ledger privilege correction, exposed the same class of serious contrast defect on the Bengali product-detail `.gallery-caption` and its child span at `/bn/products/patali`. That finding was also fixed rather than excluded: the caption now uses `--color-ink`. The full exact-HEAD suite must pass after both accessibility corrections.
+Independent full-suite review found two real Axe contrast defects during this milestone: first the product-gallery provenance label, then the Bengali product-detail gallery caption. Both were fixed with the stronger existing `--color-ink` token; no Axe rule was disabled or excluded. The final accepted source run passed both desktop and mobile accessibility coverage.
+
+Independent least-privilege review also found that the first runtime-role grant unintentionally included `schema_migrations`. The runtime capability now has zero ledger privilege, and native PostgreSQL tests prove SELECT/INSERT/DELETE denial.
 
 ## Remaining external validation
 
@@ -208,4 +216,4 @@ Still pending and intentionally not claimed:
 
 ## Classification
 
-The serverless/TLS/role implementation, accessibility correction and migration-ledger privilege correction are implemented. Final classification requires the final exact-HEAD CI run after these corrections. Real Vercel/Supabase provisioning and live-provider evidence remain external Gate C work and are not claimed.
+**STAGING SOURCE COMPATIBILITY VERIFIED** for the accepted source checkpoint above. Serverless pooling, explicit CA-backed TLS, runtime/operator separation, least-privilege role boundaries, staging validation and full isolated regression evidence are green. Real Vercel/Supabase provisioning, provider-issued certificate verification and live infrastructure evidence remain external Gate C work and are not claimed.
