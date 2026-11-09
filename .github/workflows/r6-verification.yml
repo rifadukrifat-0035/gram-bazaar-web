@@ -75,8 +75,8 @@ jobs:
         run: node --import tsx scripts/verify-r6-security-versions.ts
       - name: Production dependency advisory audit
         run: npm audit --omit=dev
-      - name: Full dependency advisory audit
-        run: npm audit
+      - name: Full dependency advisory review
+        run: node scripts/review-r7h-dependency-audit.mjs
       - name: Focused R7/R7H reconciliation, release and safety tests
         run: node --import tsx --test tests/r7h-final-audit.test.ts tests/r7g-animation.test.ts tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
       - name: Unit and API regression tests
@@ -155,7 +155,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Private owner-preview lifecycle, commerce and accessible screenshots
         run: npm run verify:owner-preview
-      - name: Retain R7G owner-preview visual evidence
+      - name: Retain R7H owner-review visual evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
