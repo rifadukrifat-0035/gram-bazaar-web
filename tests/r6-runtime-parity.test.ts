@@ -7,6 +7,14 @@ const names = [
   "NODE_ENV",
   "SITE_URL",
   "DATABASE_URL",
+  "DATABASE_RUNTIME_MODE",
+  "DATABASE_POOL_MAX",
+  "DATABASE_CA_CERT",
+  "DATABASE_CONNECT_TIMEOUT_MS",
+  "DATABASE_QUERY_TIMEOUT_MS",
+  "DATABASE_IDLE_TIMEOUT_MS",
+  "MIGRATION_DATABASE_URL",
+  "BACKUP_DATABASE_URL",
   "ALLOWED_ORIGINS",
   "DATA_DIR",
   "ALLOW_LOCAL_DB",
@@ -23,6 +31,10 @@ const valid = {
   SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org",
   DATABASE_URL:
     "postgresql://commerce_app:PRIVATE-CANARY-q7R9v2N8@127.0.0.1:1/not_used?sslmode=verify-full",
+  DATABASE_RUNTIME_MODE: "serverless-transaction-pooler",
+  DATABASE_POOL_MAX: "1",
+  DATABASE_CA_CERT:
+    "-----BEGIN CERTIFICATE-----\\nU1lOVEhFVElDLUNPTkZJRy1PTkxZ\\n-----END CERTIFICATE-----",
   MFA_ENCRYPTION_KEY: Array.from({ length: 32 }, (_, i) =>
     i.toString(16).padStart(2, "0"),
   ).join(""),
