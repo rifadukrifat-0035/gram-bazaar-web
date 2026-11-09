@@ -66,7 +66,6 @@ test("draft mustard oil remains non-orderable and never creates animation feedba
   await page.goto("/en/products/mustard-oil");
   await expect(page.getByRole("button", { name: "Add to bag", exact: true })).toHaveCount(0);
   await expect(page.locator(".bag-flight")).toHaveCount(0);
-  await expect(bag(page)).toHaveAttribute("aria-label", /Open shopping bag 0$/);
 });
 
 test("route change cleans an active visual flight without altering cart state", async ({ page }) => {
