@@ -234,9 +234,15 @@ test(
         .getByRole("button", { name: "Add to bag", exact: true })
         .waitFor();
       await capture(page, "product-desktop");
+      const motionFreeze = await page.addStyleTag({
+        content: ".bag-flight{animation-play-state:paused!important}",
+      });
       await page
         .getByRole("button", { name: "Add to bag", exact: true })
         .click();
+      await page.locator(".bag-flight").waitFor();
+      await capture(page, "product-add-motion-desktop");
+      await motionFreeze.evaluate((node) => node.remove());
       await page.goto(origin + "/en/cart");
       await page.getByRole("heading", { level: 1 }).waitFor();
       await capture(page, "bag-desktop");
@@ -366,6 +372,15 @@ test(
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       );
+      const mobileMotionFreeze = await small.addStyleTag({
+        content: ".bag-flight{animation-play-state:paused!important}",
+      });
+      await small
+        .getByRole("button", { name: "Add to bag", exact: true })
+        .click();
+      await small.locator(".bag-flight").waitFor();
+      await capture(small, "product-add-motion-mobile");
+      await mobileMotionFreeze.evaluate((node) => node.remove());
       assert.deepEqual(
         external,
         [],
