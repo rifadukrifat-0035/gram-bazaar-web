@@ -120,6 +120,14 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Private owner-preview lifecycle, commerce and accessible screenshots
         run: npm run verify:owner-preview
+      - name: Retain R7G owner-preview visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r7g-owner-preview-${{ github.sha }}
+          path: test-results/owner-preview
+          if-no-files-found: warn
+          retention-days: 7
       - name: Real privileged MFA browser enrollment, recovery and replay E2E
         env:
           R6_MFA_BROWSER_TEST: "true"
