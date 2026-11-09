@@ -70,11 +70,71 @@ Existing suites continue to cover unauthorized admin access, malicious/invalid
 image uploads, fallback image rendering, legacy kg cart/COD behavior, mobile
 responsive behavior, customer privacy, R7B approval, R7C dispatch and R7D tracking.
 
-## Current verification state
+## Verified implementation checkpoint
 
-Final exact-HEAD acceptance is pending a fresh GitHub Actions run on the final
-source. Historical baseline counts are provenance only and will not be presented
-as newly executed results.
+Implementation SHA: `00918aa6b359d63eb5a6ce65c24f8c175e31481f`.
+
+Exact-HEAD GitHub Actions run **42550240566** completed with both jobs
+**SUCCESS**.
+
+Fresh current results:
+
+- Focused R7E/R7F + inherited R7 reconciliation/tracking/courier/SEO:
+  **35 passed, 0 failed, 0 skipped**.
+- Full Unit/API: **259 passed, 0 failed, 0 skipped**.
+- TypeScript: PASS.
+- ESLint: PASS.
+- Safe production build: PASS.
+- Production startup-refusal gate: PASS.
+- Isolated HTTP login: PASS.
+- Owner-preview lifecycle/accessibility capture: **1 passed**.
+- Dedicated privileged MFA browser: **1 passed**.
+- Focused login/registration/checkout/admin E2E: **16 passed**.
+- Focused R7D customer tracking E2E: **4 passed**.
+- Full desktop E2E: **79 passed, 3 intentional skips**.
+- Full mobile E2E: **79 passed, 3 intentional skips**.
+- Offline committed-secret scan: PASS.
+- Known-security dependency floors: PASS.
+- Production dependency audit: **0 vulnerabilities**.
+- Disposable PostgreSQL MFA retirement/rotation/revocation: PASS.
+- Real PostgreSQL migration, ledger concurrency and backup/restore: PASS.
+- R7B review and commerce concurrency: PASS.
+
+Run URL:
+`https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/42550240566`.
+
+No historical baseline count is substituted for these fresh results.
+
+## Evidence-backed failures corrected during acceptance
+
+1. The first focused acceptance run exposed a syntax error in the newly added
+   language-switch regression itself. The test was rewritten as semantic source
+   assertions; runtime behavior was not changed to hide the failure.
+2. Independent review found the inherited `inventory` product-edit role could
+   mutate newly introduced package metadata. Package value/unit/shipping weight
+   are now fenced against inventory-only mutation while existing inventory
+   workflows remain compatible.
+3. Full Unit/API then proved the active non-mass package validator returned a
+   sanitized HTTP 500 because it threw a generic internal error. The server now
+   returns an explicit HTTP 400 validation error while checkout independently
+   remains fail-closed. The unchanged adversarial expectation subsequently passed.
+4. Bilingual review found a raw category identifier on Bengali product detail and
+   English-only division option labels in Bengali checkout. Both now reuse
+   localized data while preserving canonical stored values.
+
+## Independent final source review
+
+The cumulative R7E/R7F diff was reviewed after implementation. No migration was
+added or rewritten. R7B approval, R7C courier dispatch, R7D tracking, inventory
+reservation/COD logic, media security and production safety boundaries remain
+inherited rather than reimplemented. The new package guard deliberately blocks
+sale authorization for litre/ml/piece products until an owner-approved pricing
+model exists; it does not fabricate one.
+
+The final report commit that follows this implementation checkpoint is
+documentation-only. Its own exact SHA cannot be truthfully embedded inside
+itself; the final delivery SHA and its exact-HEAD Actions result are pinned in the
+milestone handoff after GitHub evaluates that report-only commit.
 
 ## Business-data uncertainties and external approvals
 
