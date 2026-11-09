@@ -78,7 +78,7 @@ test("selected product preview is clearly illustrative in both languages", async
     ["bn", "ইলাস্ট্রেটিভ প্রিভিউ দেখুন", "ইলাস্ট্রেশন · বাস্তব পণ্যের ছবি নয়"],
   ] as const;
   for (const [lang, summary, label] of cases) {
-    await page.goto("/" + lang + "/products/mango");
+    await page.goto("/" + lang + "/products/himsagar");
     const toggle = page.getByText(summary, { exact: true });
     await toggle.click();
     await expect(page.getByText(label, { exact: true })).toBeVisible();
