@@ -92,6 +92,17 @@ try {
       (error: unknown) => (error as { code?: string }).code === "42501",
     );
 
+    for (const sql of [
+      "SELECT filename FROM schema_migrations LIMIT 1",
+      "INSERT INTO schema_migrations(filename,checksum) VALUES('runtime-must-fail.sql','x')",
+      "DELETE FROM schema_migrations",
+    ]) {
+      await assert.rejects(
+        runtime.query(sql),
+        (error: unknown) => (error as { code?: string }).code === "42501",
+      );
+    }
+
     const hidden = await untrusted.query(
       "SELECT id FROM categories WHERE id='staging-role-fixture'",
     );
@@ -110,7 +121,7 @@ try {
     assert.notEqual(owner, runtimeLogin);
 
     console.log(
-      "PASS staging roles: NOBYPASSRLS runtime capability can required DML, cannot DDL/own tables, unauthorized role remains RLS-filtered",
+      "PASS staging roles: NOBYPASSRLS runtime can business DML, cannot DDL/own or read/write migration ledger, unauthorized role remains RLS-filtered",
     );
   } finally {
     await runtime.end();
