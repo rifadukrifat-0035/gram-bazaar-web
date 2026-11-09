@@ -251,7 +251,19 @@ test(
         .fill("Synthetic review road, never deliver");
       await page.getByRole("checkbox").check();
       await capture(page, "checkout-demo");
+      const checkoutResponsePromise = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/orders" &&
+          response.request().method() === "POST",
+        { timeout: 30000 },
+      );
       await page.getByRole("button", { name: "Place test order" }).click();
+      const checkoutResponse = await checkoutResponsePromise;
+      assert.equal(
+        checkoutResponse.status(),
+        201,
+        "Owner preview checkout must create the synthetic order",
+      );
       await page.getByRole("heading", { name: "Thank you!" }).waitFor();
       await capture(page, "confirmation-demo");
       phase = "customer account";
