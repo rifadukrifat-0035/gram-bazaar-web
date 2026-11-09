@@ -5,6 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { readMigrationFiles, migrationStatus } from "./migration-plan";
 import { validateStartupConfig } from "./startup-config";
+import { buildRuntimePoolConfig } from "./db-runtime-config";
 import {
   validateDatabaseUrl,
   validateE2EIsolation,
@@ -29,13 +30,7 @@ export async function database(): Promise<any> {
       }
       if (process.env.DATABASE_URL) {
         validateDatabaseUrl(process.env.DATABASE_URL);
-        return new Pool({
-          connectionString: process.env.DATABASE_URL,
-          max: 5,
-          connectionTimeoutMillis: 5000,
-          query_timeout: 10000,
-          idleTimeoutMillis: 30000,
-        });
+        return new Pool(buildRuntimePoolConfig(process.env));
       }
       if (
         process.env.NODE_ENV === "production" &&
