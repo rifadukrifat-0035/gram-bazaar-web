@@ -398,8 +398,11 @@ test(
       await page.getByLabel("Search orders").fill(lastOrder.id);
       await page.getByRole("button", { name: "Search orders" }).click();
       const orderRegion = page.getByRole("region", { name: "Filtered orders" });
-      await orderRegion.getByText(lastOrder.id, { exact: true }).waitFor();
-      await orderRegion.getByRole("button", { name: "Manage ↗" }).click();
+      const syntheticOrderRow = orderRegion.locator("tbody tr").filter({
+        hasText: lastOrder.id,
+      });
+      await syntheticOrderRow.waitFor();
+      await syntheticOrderRow.getByRole("button", { name: "Manage ↗" }).click();
       await page.getByRole("heading", { name: "Admin verification" }).waitFor();
       await page
         .getByRole("heading", { name: "Courier dispatch & booking" })
