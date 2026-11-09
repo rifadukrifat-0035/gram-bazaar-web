@@ -50,7 +50,34 @@ Existing SITE_URL/origin, MFA, public-secret, owner-preview, E2E-isolation and T
 
 ## Verification evidence
 
-Pending fresh exact-HEAD CI. This report will be updated with exact counts/run evidence only after GitHub Actions completes. No real Supabase or Vercel connection is claimed.
+Accepted source checkpoint:
+- SHA: `850a3fed9e4be2b109af6e520a024d6d83a0baad`
+- Actions run: `42640035177`
+- quality: SUCCESS
+- disposable-postgres: SUCCESS
+
+Fresh exact-source evidence:
+- focused R7/R7H: 45/45;
+- staging compatibility unit tests: 8/8;
+- synthetic TLS CA/hostname/untrusted-CA probe: PASS;
+- full Unit/API: 277/277;
+- TypeScript: PASS;
+- ESLint: PASS;
+- isolated production build: PASS;
+- production dependency audit: 0 vulnerabilities;
+- built startup refusal + valid no-DB liveness positive control: PASS;
+- private owner-preview/Axe lifecycle: 1/1;
+- privileged MFA browser: 1/1;
+- focused login/registration/checkout/admin: 16/16;
+- R7D tracking: 4/4;
+- R7G interaction: 8/8;
+- full desktop: 87 passed / 3 intentional skips;
+- full mobile: 87 passed / 3 intentional skips;
+- disposable PostgreSQL migration/ledger/real pg_dump+pg_restore: PASS;
+- R7B commerce/review concurrency: PASS;
+- disposable least-privilege runtime/migrator, RLS and DDL denial: PASS.
+
+No real Supabase or Vercel connection is claimed.
 
 ## Remaining external gates
 
@@ -65,4 +92,4 @@ Pending fresh exact-HEAD CI. This report will be updated with exact counts/run e
 
 ## Classification
 
-**ENGINEERING VERIFICATION INCOMPLETE** until the new exact-HEAD CI is green. No cloud resource has been created.
+**STAGING SOURCE COMPATIBILITY VERIFIED** — source implementation, disposable PostgreSQL/TLS tests and exact-source CI passed. Real Supabase/Vercel provisioning and hosted validation remain pending. No cloud resource has been created.
