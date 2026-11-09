@@ -154,7 +154,32 @@ Native PostgreSQL verification covers:
 
 ## Verification evidence
 
-Exact test counts and exact-HEAD GitHub Actions evidence are populated after the final branch tip completes CI.
+Accepted source checkpoint:
+- SHA: `f007aae65f8319c0c388a650a0ef49822b204748`
+- GitHub Actions run: `42605005515`
+- `quality`: SUCCESS
+- `disposable-postgres`: SUCCESS
+
+Fresh source-checkpoint evidence:
+- focused staging/R7 safety suite: **54/54 passed**;
+- full Unit/API: **278/278 passed**;
+- TypeScript, ESLint and production build: PASS;
+- production dependency audit: **0 vulnerabilities**;
+- secret scan and pinned security-floor checks: PASS;
+- startup refusal and synthetic positive-control readiness behavior: PASS;
+- owner-preview/Axe lifecycle: **1/1 passed**;
+- privileged MFA browser: **1/1 passed**;
+- login/registration/checkout/admin: **16/16 passed**;
+- R7D tracking: **4/4 passed**;
+- R7G interaction: **8/8 passed**;
+- full desktop: **87 passed / 3 intentional skips**;
+- full mobile: **87 passed / 3 intentional skips**;
+- native PostgreSQL migration/ledger/concurrency/backup-restore: PASS;
+- R7B/R7C native PostgreSQL concurrency/recovery: PASS;
+- dedicated staging runtime role/RLS/DDL-denial harness: PASS;
+- certificate-backed PostgreSQL TLS harness: trusted CA + matching hostname succeeds; hostname mismatch and untrusted CA reject.
+
+The final publication tip after documentation updates must also pass exact-HEAD CI. Documentation-only changes do not alter the accepted source checkpoint.
 
 ## Remaining external validation
 
@@ -172,4 +197,4 @@ Still pending and intentionally not claimed:
 
 ## Classification
 
-Source implementation is designed for **STAGING SOURCE COMPATIBILITY VERIFIED** once final exact-HEAD CI and the native PostgreSQL/TLS harness are green. Until then the final classification remains pending.
+The accepted source checkpoint satisfies the implementation and disposable verification requirements for **STAGING SOURCE COMPATIBILITY VERIFIED**. Real Vercel/Supabase provisioning and live-provider evidence remain external Gate C work and are not claimed. Final publication still requires a green exact-HEAD documentation-tip CI run.
