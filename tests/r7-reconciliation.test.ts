@@ -4,6 +4,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { seedDemo } from "../lib/seed";
 import { productSchema } from "../lib/domain";
+import { localizedMetadata } from "../lib/seo";
 
 async function migrate(db: PGlite) {
   for (const file of (await readdir("migrations"))
@@ -20,9 +21,11 @@ test("R7 reconciliation keeps the five-litre oil fixture truthful and non-ordera
     await seedDemo(db as any);
     const row = (
       await db.query<any>(
-        "SELECT price,stock,status,weights,package_value,package_unit,shipping_weight_grams,featured FROM products WHERE id='mustard-oil'",
+        "SELECT en,bn,price,stock,status,weights,package_value,package_unit,shipping_weight_grams,featured FROM products WHERE id='mustard-oil'",
       )
     ).rows[0];
+    assert.equal(row.en, "Mustard Oil — Draft");
+    assert.equal(row.bn, "সরিষার তেল — খসড়া");
     assert.equal(row.price, 115000);
     assert.equal(row.stock, 0);
     assert.equal(row.status, "draft");
@@ -88,4 +91,8 @@ test("R7 reconciliation keeps English root default and the R7D tracking implemen
   const tracking = await readFile("lib/tracking.ts", "utf8");
   assert.match(page, /redirect\("\/en"\)/);
   assert.match(tracking, /timeline|tracking/i);
+  assert.equal(
+    localizedMetadata(["en"]).description,
+    "Browse Gram Bazaar’s bilingual seasonal collection.",
+  );
 });
