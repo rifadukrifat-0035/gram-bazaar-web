@@ -42,7 +42,7 @@ Use `.env.staging.example` only as a names/shape reference.
 6. Run `scripts/staging-runtime-role.sql` with the operator identity.
 7. Create a separate runtime LOGIN with no elevated attributes.
 8. Grant membership in `gram_bazaar_runtime`.
-9. Verify runtime role DML + RLS behavior and DDL denial.
+9. Verify runtime business-table DML + RLS behavior, DDL denial, and zero access to `schema_migrations`.
 10. Configure application runtime to use the transaction pooler, `DATABASE_RUNTIME_MODE=serverless`, pool max 1 and the approved CA.
 11. Do **not** provide `MIGRATION_DATABASE_URL` to the application deployment.
 12. Keep live courier/payment/email/SMS integrations disabled.
