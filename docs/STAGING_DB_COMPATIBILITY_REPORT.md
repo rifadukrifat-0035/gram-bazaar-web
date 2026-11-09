@@ -28,6 +28,7 @@ Source/security:
 - `lib/db-runtime-config.ts`
 - `lib/db.ts`
 - `lib/startup-config.ts`
+- `app/editorial.css` (accessibility defect found by final independent full-suite review)
 
 Operator-controlled database templates/verifiers:
 - `scripts/staging-runtime-role.sql`
@@ -39,6 +40,7 @@ Tests/CI:
 - `tests/staging-db-compatibility.test.ts`
 - `tests/r6-startup.test.ts`
 - `tests/r6-runtime-parity.test.ts`
+- `tests/e2e/r7a-loading-recovery.spec.ts`
 - `scripts/verify-r6-startup.mjs`
 - `.github/workflows/r6-verification.yml`
 
@@ -179,7 +181,7 @@ Fresh source-checkpoint evidence:
 - dedicated staging runtime role/RLS/DDL-denial harness: PASS;
 - certificate-backed PostgreSQL TLS harness: trusted CA + matching hostname succeeds; hostname mismatch and untrusted CA reject.
 
-The final publication tip after documentation updates must also pass exact-HEAD CI. Documentation-only changes do not alter the accepted source checkpoint.
+A later documentation-tip full desktop run exposed a serious Axe color-contrast finding on the product-gallery provenance label (`.product-gallery > small`) at `/en/products/patali`. The finding was treated as a real accessibility defect, not suppressed: the label now receives the stronger existing `--color-ink` token. The full exact-HEAD suite must pass again after this correction.
 
 ## Remaining external validation
 
@@ -197,4 +199,4 @@ Still pending and intentionally not claimed:
 
 ## Classification
 
-The accepted source checkpoint satisfies the implementation and disposable verification requirements for **STAGING SOURCE COMPATIBILITY VERIFIED**. Real Vercel/Supabase provisioning and live-provider evidence remain external Gate C work and are not claimed. Final publication still requires a green exact-HEAD documentation-tip CI run.
+The serverless/TLS/role implementation has passed its focused and native PostgreSQL checks. Final classification remains pending until the accessibility correction and all full exact-HEAD CI gates pass. Real Vercel/Supabase provisioning and live-provider evidence remain external Gate C work and are not claimed.
