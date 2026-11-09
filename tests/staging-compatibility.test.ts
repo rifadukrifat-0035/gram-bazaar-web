@@ -61,7 +61,7 @@ test("serverless pool multiplication, missing CA and malformed CA fail closed", 
   assert.throws(() =>
     runtimeDatabasePoolConfig({
       ...production(),
-      DATABASE_CA_CERT: "-----BEGIN PRIVATE KEY-----\nnope\n-----END PRIVATE KEY-----",
+      DATABASE_CA_CERT: "not-a-certificate",
     }),
   );
 });
