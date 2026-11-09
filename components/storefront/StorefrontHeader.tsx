@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import type { RefObject } from "react";
 import Link from "next/link";
 import { Leaf, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import type { Language, Translator } from "../types/storefront";
@@ -17,6 +18,8 @@ interface StorefrontHeaderProps {
   href: (slug?: string) => string;
   announcement?: string;
   categories?: { id: string; en: string; bn: string }[];
+  bagRef?: RefObject<HTMLButtonElement | null>;
+  bagReaction?: number;
 }
 
 export default function StorefrontHeader({
@@ -31,10 +34,24 @@ export default function StorefrontHeader({
   href,
   announcement,
   categories = [],
+  bagRef,
+  bagReaction = 0,
 }: StorefrontHeaderProps) {
   const menuId = useId();
   const menu = useRef<HTMLElement>(null);
+  const [bagReacting, setBagReacting] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!bagReaction) return;
+    setBagReacting(false);
+    const frame = requestAnimationFrame(() => setBagReacting(true));
+    const timer = window.setTimeout(() => setBagReacting(false), 680);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [bagReaction]);
+
   useEffect(() => {
     if (!nav) return;
     menu.current?.querySelector<HTMLAnchorElement>("a")?.focus();
@@ -128,7 +145,9 @@ export default function StorefrontHeader({
           </Link>
           <button
             aria-label={`${t("ব্যাগ খুলুন", "Open shopping bag")} ${count}`}
-            className="bag-button"
+            ref={bagRef}
+            className={"bag-button " + (bagReacting ? "bag-reacting" : "")}
+            data-bag-destination
             onClick={() => setDrawer(true)}
           >
             <ShoppingBag size={19} />
