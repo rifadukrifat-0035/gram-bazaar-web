@@ -21,7 +21,7 @@ This milestone uses isolated branch `feat/r7h-staging-db-compatibility-20261109`
 
 ## Modified source
 
-- `lib/db-connection.ts` — bounded pool/TLS construction.
+- `lib/db-connection.ts` — bounded pool/TLS construction plus live role privilege/ownership verification.
 - `lib/db.ts` — uses the shared runtime pool configuration.
 - `lib/startup-config.ts` — fail-closed runtime mode, CA and operator-credential separation.
 - `tests/staging-compatibility.test.ts` — negative/adversarial source tests.
@@ -42,7 +42,7 @@ Production requires both `sslmode=verify-full` and an operator-supplied CA PEM. 
 
 ## Runtime versus migration identity
 
-Request runtime accepts only `DATABASE_URL`. Presence of `MIGRATION_DATABASE_URL` or `BACKUP_DATABASE_URL` causes production startup refusal. Disposable PostgreSQL tests exercise a NOSUPERUSER/NOCREATEDB/NOCREATEROLE runtime role, DDL denial, RLS denial and a separate object-owning migrator role.
+Request runtime accepts only `DATABASE_URL`. Presence of `MIGRATION_DATABASE_URL` or `BACKUP_DATABASE_URL` causes production startup refusal. On the first real production pool connection the application also queries PostgreSQL role flags and database/public-schema ownership and fails closed for a privileged or owner runtime identity. Disposable PostgreSQL tests exercise a NOSUPERUSER/NOCREATEDB/NOCREATEROLE runtime role, DDL denial, RLS denial and a separate object-owning migrator role.
 
 ## Configuration validation
 

@@ -4,7 +4,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { readMigrationFiles, migrationStatus } from "./migration-plan";
 import { validateStartupConfig } from "./startup-config";
-import { runtimeDatabasePoolConfig } from "./db-connection";
+import {
+  assertLeastPrivilegeRuntimeIdentity,
+  runtimeDatabasePoolConfig,
+} from "./db-connection";
 import {
   validateDatabaseUrl,
   validateE2EIsolation,
@@ -29,7 +32,16 @@ export async function database(): Promise<any> {
       }
       if (process.env.DATABASE_URL) {
         validateDatabaseUrl(process.env.DATABASE_URL);
-        return new Pool(runtimeDatabasePoolConfig(process.env));
+        const pool = new Pool(runtimeDatabasePoolConfig(process.env));
+        if (process.env.NODE_ENV === "production") {
+          try {
+            await assertLeastPrivilegeRuntimeIdentity(pool);
+          } catch (error) {
+            await pool.end().catch(() => undefined);
+            throw error;
+          }
+        }
+        return pool;
       }
       if (
         process.env.NODE_ENV === "production" &&

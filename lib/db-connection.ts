@@ -101,3 +101,39 @@ export function runtimeDatabasePoolConfig(
       : {}),
   };
 }
+
+
+export async function assertLeastPrivilegeRuntimeIdentity(
+  db: { query: (sql: string) => Promise<{ rows: any[] }> },
+): Promise<void> {
+  const result = await db.query(`
+    SELECT
+      r.rolsuper,
+      r.rolcreatedb,
+      r.rolcreaterole,
+      r.rolreplication,
+      EXISTS (
+        SELECT 1 FROM pg_database d
+        WHERE d.datname = current_database()
+          AND pg_get_userbyid(d.datdba) = current_user
+      ) AS owns_database,
+      EXISTS (
+        SELECT 1 FROM pg_namespace n
+        WHERE n.nspname = 'public'
+          AND pg_get_userbyid(n.nspowner) = current_user
+      ) AS owns_public_schema
+    FROM pg_roles r
+    WHERE r.rolname = current_user
+  `);
+  const row = result.rows[0];
+  if (
+    !row ||
+    row.rolsuper ||
+    row.rolcreatedb ||
+    row.rolcreaterole ||
+    row.rolreplication ||
+    row.owns_database ||
+    row.owns_public_schema
+  )
+    throw new Error("Runtime database identity is privileged or owns protected database objects");
+}

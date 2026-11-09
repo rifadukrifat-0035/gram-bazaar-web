@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Pool } from "pg";
-import { runtimeDatabasePoolConfig } from "../lib/db-connection";
+import {
+  assertLeastPrivilegeRuntimeIdentity,
+  runtimeDatabasePoolConfig,
+} from "../lib/db-connection";
 import { validateStartupConfig } from "../lib/startup-config";
 import { transaction } from "../lib/db";
 
@@ -119,5 +122,37 @@ test("connection refusal surfaces instead of leaking a pool client", async () =>
     await assert.rejects(pool.query("SELECT 1"));
   } finally {
     await pool.end();
+  }
+});
+
+
+test("runtime identity rejects superuser, role-admin and database/schema ownership", async () => {
+  const safe = {
+    rolsuper: false,
+    rolcreatedb: false,
+    rolcreaterole: false,
+    rolreplication: false,
+    owns_database: false,
+    owns_public_schema: false,
+  };
+  await assert.doesNotReject(
+    assertLeastPrivilegeRuntimeIdentity({
+      async query() { return { rows: [safe] }; },
+    }),
+  );
+  for (const flag of [
+    "rolsuper",
+    "rolcreatedb",
+    "rolcreaterole",
+    "rolreplication",
+    "owns_database",
+    "owns_public_schema",
+  ]) {
+    await assert.rejects(
+      assertLeastPrivilegeRuntimeIdentity({
+        async query() { return { rows: [{ ...safe, [flag]: true }] }; },
+      }),
+      /privileged/,
+    );
   }
 });
