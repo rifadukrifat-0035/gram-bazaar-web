@@ -147,3 +147,26 @@ projection, stale lookup guards and reproduced legacy-shipment/header-accessibil
 fixes implemented. Focused7 and browser8 pass; full Unit/API248 pass. Complete
 regression and exact-SHA CI pending; see R7D_REPORT.md and
 R7D_R7H_AUTONOMOUS_HANDOFF.md. R7E not started.
+
+
+## R7 branch reconciliation — 2026-11-09
+
+Authorized reconciliation branch: `feat/r7-reconciliation-20261109`.
+Source A `feat/r7d-r7h-final-development` began at
+`d561c5d0a0545ca1bcc0df205b7a47d0582e4d9f`; exact-HEAD Actions run
+42479779579 had quality and disposable-postgres SUCCESS. Source B
+`feat/r7e-r7h-final` is `8d18cb5044d5c20488e3278c649fe46fa40ed418`,
+diverging from `0309a9c9cf08ee0534b977db3bd174ce63be6dc1` and had no exact-SHA
+Actions run when reconciliation started.
+
+Source A/R7D is authoritative. Source B storefront, English-first SEO and package
+metadata are selectively ported. The conflicting Source B
+`015_product_package_metadata.sql` filename is rejected because R7C already owns
+immutable migration015; reconciled package metadata is migration016. R7D tracking,
+R7C dispatch/authorization/privacy and accessibility corrections remain intact.
+
+The five-litre mustard-oil fixture remains draft, zero stock, non-featured,
+non-orderable and has unknown shipping weight. Existing checkout price/weight
+math is unchanged; the stored BDT 1,150 draft value is not authorization to
+activate a volume product. Final current test/CI evidence is recorded in
+`R7_BRANCH_RECONCILIATION.md`.
