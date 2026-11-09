@@ -110,6 +110,10 @@ const valid = spawn(
       SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org",
       DATABASE_URL:
         "postgresql://commerce_app:PRIVATE-CANARY-q7R9v2N8@127.0.0.1:1/not_used?sslmode=verify-full",
+      DATABASE_RUNTIME_MODE: "serverless-transaction-pooler",
+      DATABASE_POOL_MAX: "1",
+      DATABASE_CA_CERT:
+        "-----BEGIN CERTIFICATE-----\\nU1lOVEhFVElDLUNPTkZJRy1PTkxZ\\n-----END CERTIFICATE-----",
       MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
     },
     stdio: ["ignore", "pipe", "pipe"],
