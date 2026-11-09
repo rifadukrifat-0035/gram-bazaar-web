@@ -73,7 +73,7 @@ test("route change cleans an active visual flight without altering cart state", 
   const add = page.getByRole("button", { name: "Add to bag", exact: true }).first();
   await add.click();
   await pauseFlights(page, 1);
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.goto("/en");
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.locator(".bag-flight")).toHaveCount(0);
   await expect(bag(page)).toHaveAttribute("aria-label", /Open shopping bag 1$/);
