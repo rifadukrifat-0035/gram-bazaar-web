@@ -72,8 +72,8 @@ export async function seedDemo(db: DB) {
     ],
     [
       "mustard-oil",
-      "Pure Mustard Oil",
-      "খাঁটি সরিষার তেল",
+      "Mustard Oil — Draft",
+      "সরিষার তেল — খসড়া",
       115000,
       0,
       "oil",
@@ -103,8 +103,8 @@ export async function seedDemo(db: DB) {
   await db.query(
     "UPDATE products SET en=$1,bn=$2,description_en=$3,description_bn=$4,category=$5,price=$6,cost=0,stock=0,status='draft',weights='[5000]',package_value=5,package_unit='l',shipping_weight_grams=NULL,image=$7,featured=false WHERE id=$8 AND sku=$9",
     [
-      "Pure Mustard Oil",
-      "খাঁটি সরিষার তেল",
+      "Mustard Oil — Draft",
+      "সরিষার তেল — খসড়া",
       "A five-litre package prepared for catalogue review. Product source, packaging, stock and shipping weight require owner confirmation before sale.",
       "পাঁচ লিটারের প্যাকেজটি ক্যাটালগ পর্যালোচনার জন্য প্রস্তুত। বিক্রির আগে উৎস, প্যাকেজিং, স্টক ও ডেলিভারি ওজন মালিককে নিশ্চিত করতে হবে।",
       "oil",

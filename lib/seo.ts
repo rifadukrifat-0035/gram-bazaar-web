@@ -68,7 +68,7 @@ export function localizedMetadata(
     names[section]?.[bn ? 0 : 1] ?? (bn ? "গ্রাম বাজার" : "Gram Bazaar");
   let text = bn
     ? "গ্রাম বাজারের দ্বিভাষিক মৌসুমি সংগ্রহ। উন্নয়ন সংস্করণ।"
-    : "Browse Gram Bazaar’s bilingual seasonal collection from trusted sources.";
+    : "Browse Gram Bazaar’s bilingual seasonal collection.";
   let isPublic = ["en", "bn"].includes(path[0]) && publicSections.has(section);
   if (path.length === 3 && ["products", "category"].includes(path[1])) {
     const row = (
