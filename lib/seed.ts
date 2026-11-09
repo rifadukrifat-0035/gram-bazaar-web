@@ -124,8 +124,8 @@ export async function seedDemo(db: DB) {
       hero_image: "/patali-demo.webp",
       mango_image: "/mango-demo.webp",
       story_image: "/liquid.svg",
-      announcement_en: "From Rajshahi, with the flavours of Bengal",
-      announcement_bn: "রাজশাহী থেকে, বাংলার চিরচেনা স্বাদ",
+      announcement_en: "Seasonal flavours, thoughtfully presented for Bangladesh",
+      announcement_bn: "বাংলার মৌসুমি স্বাদ, সারা দেশের ক্রেতাদের জন্য সাজানো",
       hero_en: "A little sweetness.\nA lot of home.",
       hero_bn: "একটু মিষ্টি।\nএকটুকরো আপন স্বাদ।",
       subtitle_en:
@@ -135,9 +135,9 @@ export async function seedDemo(db: DB) {
       phone: "+8801750960035",
       email: "rifadukrifat@gmail.com",
       about_en:
-        "Gram Bazaar is a Rajshahi-based seasonal agricultural and traditional food business.",
+        "Gram Bazaar is a seasonal agricultural and traditional food business serving customers in Bangladesh.",
       about_bn:
-        "গ্রাম বাজার রাজশাহিভিত্তিক মৌসুমি কৃষিপণ্য ও ঐতিহ্যবাহী খাবারের উদ্যোগ।",
+        "গ্রাম বাজার বাংলাদেশের ক্রেতাদের জন্য মৌসুমি কৃষিপণ্য ও ঐতিহ্যবাহী খাবারের উদ্যোগ।",
       faq_en:
         "How do I order? Choose a product, weight and quantity, then complete COD checkout. Delivery charges appear before confirmation.",
       faq_bn:
