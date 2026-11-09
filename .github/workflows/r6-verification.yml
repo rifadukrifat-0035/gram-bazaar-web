@@ -43,6 +43,8 @@ jobs:
 
       - name: Verify R7B review and commerce concurrency (offline container)
         run: node scripts/verify-r5-review-postgres.mjs
+      - name: Verify staging least-privilege roles and RLS (offline container)
+        run: node scripts/verify-staging-roles-postgres.mjs
 
   quality:
     runs-on: ubuntu-latest
@@ -79,6 +81,10 @@ jobs:
         run: node scripts/review-r7h-dependency-audit.mjs
       - name: Focused R7/R7H reconciliation, release and safety tests
         run: node --import tsx --test tests/r7h-final-audit.test.ts tests/r7g-animation.test.ts tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
+      - name: Staging DB compatibility and TLS negative tests
+        run: |
+          node --import tsx --test tests/staging-compatibility.test.ts
+          node scripts/verify-staging-tls.mjs
       - name: Unit and API regression tests
         run: npm test
       - name: TypeScript validation

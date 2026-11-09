@@ -10,6 +10,10 @@ const valid = () => ({
   SITE_URL: "https://shop.gram-bazaar.synthetic-domain.org",
   DATABASE_URL:
     "postgresql://commerce_app:synthetic-q7R9v2N8x6L4@db.synthetic-domain.org/store?sslmode=verify-full",
+  DATABASE_RUNTIME_MODE: "serverless-transaction-pooler",
+  DATABASE_POOL_MAX: "1",
+  DATABASE_CA_CERT:
+    "-----BEGIN CERTIFICATE-----\\nU1lOVEhFVElDLUNPTkZJRy1PTkxZ\\n-----END CERTIFICATE-----",
   MFA_ENCRYPTION_KEY: Array.from({ length: 32 }, (_, i) =>
     i.toString(16).padStart(2, "0"),
   ).join(""),
@@ -31,6 +35,11 @@ test("R6G startup refuses placeholders, TLS/role downgrade, public secrets, setu
     { DATABASE_URL: valid().DATABASE_URL + "&user=postgres" },
     { DATABASE_URL: valid().DATABASE_URL + "&host=attacker.invalid" },
     { DATABASE_URL: valid().DATABASE_URL + "&query_timeout=0" },
+    { DATABASE_URL: valid().DATABASE_URL + "&sslrootcert=/tmp/ca.pem" },
+    { DATABASE_RUNTIME_MODE: "serverless-transaction-pooler", DATABASE_POOL_MAX: "2" },
+    { DATABASE_CA_CERT: "" },
+    { MIGRATION_DATABASE_URL: "postgresql://operator:PRIVATE-CANARY@db.invalid/db" },
+    { BACKUP_DATABASE_URL: "postgresql://operator:PRIVATE-CANARY@db.invalid/db" },
     { NODE_TLS_REJECT_UNAUTHORIZED: "0" },
     {
       DATABASE_URL: valid().DATABASE_URL.replace(
