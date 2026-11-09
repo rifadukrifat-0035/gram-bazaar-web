@@ -105,9 +105,24 @@ Use the separately controlled migration/recovery path for `pg_dump`/restore. The
 
 ## Source verification status before cloud provisioning
 
-Source checkpoint `f007aae65f8319c0c388a650a0ef49822b204748` passed GitHub Actions run `42605005515` with both jobs successful. It included the focused staging compatibility suite, native role/RLS and TLS verification, full Unit/API, type/lint/build, startup checks, owner-preview/Axe, MFA/browser regressions, R7B/R7C/R7D/R7G coverage, native PostgreSQL migration/backup/restore, dependency audit and secret scan.
+Accepted source checkpoint `995068bc0a99a390024b806f5dd93028d3a62407` passed GitHub Actions run `42622530722` with both jobs successful.
 
-Cloud provisioning remains a separate owner-authorized Gate C action. The final documentation publication tip must also be green before handoff closure.
+Evidence includes:
+- focused staging/R7 safety: 54/54;
+- Unit/API: 278/278;
+- owner preview/Axe: 1/1;
+- privileged MFA browser: 1/1;
+- login/registration/checkout/admin: 16/16;
+- tracking: 4/4;
+- R7G interaction: 8/8;
+- desktop: 87 passed / 3 intentional skips;
+- mobile: 87 passed / 3 intentional skips;
+- native migration/backup/restore/concurrency;
+- runtime role DML/RLS + DDL and migration-ledger denial;
+- certificate-backed TLS hostname/trust rejection;
+- dependency/secret scans and production audit 0 vulnerabilities.
+
+Cloud provisioning remains a separate owner-authorized Gate C action. Documentation-only publication after this checkpoint must also retain green CI before handoff closure.
 
 ## Owner-controlled next step
 
