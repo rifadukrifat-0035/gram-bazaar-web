@@ -75,10 +75,8 @@ test("R7EF English-first language switch preserves the current storefront slug",
     "utf8",
   );
   assert.match(page, /redirect\("\/en"\)/);
-  assert.match(
-    header,
-    /href=\{\/"/ + \(bn \? "en" : "bn"\) \+ \(slug \? "\/" \+ slug : ""\)\}/,
-  );
+  assert.ok(header.includes('href={"/" + (bn ? "en" : "bn") + (slug ? "/" + slug : "")}'));
+  assert.ok(header.includes('{bn ? "EN" : "বাংলা"}'));
 });
 
 test("R7EF SEO keeps English x-default and development indexing closed", () => {
