@@ -33,6 +33,7 @@ interface ProductProps {
   t: Translator;
   lang: "bn" | "en";
   href: Href;
+  categories?: Array<{ id: string; en: string; bn: string }>;
 }
 
 export default function Product({
@@ -42,6 +43,7 @@ export default function Product({
   lang,
   href,
   related = [],
+  categories = [],
 }: ProductProps) {
   const router = useRouter();
   const [weight, setWeight] = useState(0),
@@ -75,7 +77,9 @@ export default function Product({
           <span>/</span>
           <span>{p[lang]}</span>
         </nav>
-        <p className="eyebrow">GRAM BAZAAR / {p.category}</p>
+        <p className="eyebrow">
+          GRAM BAZAAR / {categories.find((category) => category.id === p.category)?.[lang] ?? p.category}
+        </p>
         <h1>{p[lang]}</h1>
         <p className="lead">
           {p[lang === "bn" ? "description_bn" : "description_en"]}
