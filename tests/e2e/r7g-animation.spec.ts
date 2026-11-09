@@ -44,6 +44,14 @@ test("missing bag destination falls back to inline confirmation", async ({ page 
   await expect(page.getByRole("status").filter({ hasText: "Added to your bag" })).toBeVisible();
 });
 
+test("seasonal zero-stock product stays unavailable without false success", async ({ page }) => {
+  await page.goto("/en/products/himsagar");
+  const add = page.getByRole("button", { name: "Add to bag", exact: true });
+  await expect(add).toBeDisabled();
+  await expect(page.locator(".bag-flight")).toHaveCount(0);
+  await expect(bag(page)).toHaveAttribute("aria-label", /Open shopping bag 0$/);
+});
+
 test("draft mustard oil remains non-orderable and never creates animation feedback", async ({ page }) => {
   await page.goto("/en/products/mustard-oil");
   const add = page.getByRole("button", { name: "Add to bag", exact: true });
