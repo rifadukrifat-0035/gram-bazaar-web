@@ -160,3 +160,14 @@ assertion, timeout policy, security control or browser coverage was removed.
 
 These harness fixes are included in the final reconciliation source and require a
 fresh exact-HEAD full workflow before final classification.
+
+
+A subsequent full run exposed a focused storefront timing ambiguity: the guest
+checkout test clicked submit and immediately relied on Playwright's incidental
+five-second locator wait without first asserting the order API outcome. No server
+error was logged and the same checkout path had passed repeatedly on preceding
+exact-SHA runs. The test now waits for the exact `POST /api/orders` response,
+asserts HTTP 200, and only then checks the confirmation heading/private token.
+The UI expectation timeout itself is not increased; a real order failure is now
+reported at the network boundary instead of as a misleading missing-heading
+error.

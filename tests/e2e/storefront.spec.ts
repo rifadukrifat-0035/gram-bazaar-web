@@ -38,7 +38,14 @@ test("guest COD checkout produces a private order reference", async ({
     .getByLabel("House, street & neighbourhood")
     .fill("Test-only road, house 4");
   await page.getByRole("checkbox").check();
+  const orderResponsePromise = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/orders" &&
+      response.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Place test order" }).click();
+  const orderResponse = await orderResponsePromise;
+  expect(orderResponse.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
   await expect(page.locator(".token")).toHaveText(/.{40,}/);
 });
