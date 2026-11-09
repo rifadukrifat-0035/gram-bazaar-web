@@ -14,6 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import ProductGallery from "./ProductGallery";
+import ProductIllustrationPreview from "./presentation/ProductIllustrationPreview";
 import { isProductPurchaseEligible } from "./storefront-types";
 import { money } from "./client";
 import type {
@@ -29,6 +30,7 @@ interface ProductProps {
     product: ProductData,
     weight: number,
     quantity?: number,
+    source?: HTMLElement,
   ) => void | boolean;
   t: Translator;
   lang: "bn" | "en";
@@ -135,7 +137,7 @@ export default function Product({
         <button
           className="button full"
           disabled={p.status !== "active" || p.stock < w * q}
-          onClick={() => add(p, w, q)}
+          onClick={(event) => add(p, w, q, event.currentTarget)}
         >
           {t("ব্যাগে যোগ করুন", "Add to bag")}
           <ShoppingBag size={18} />
@@ -143,14 +145,16 @@ export default function Product({
         <button
           className="button secondary full buy-now"
           disabled={p.status !== "active" || p.stock < w * q}
-          onClick={() => {
-            if (add(p, w, q) !== false) router.push(href("checkout"));
+          onClick={(event) => {
+            if (add(p, w, q, event.currentTarget) !== false)
+              router.push(href("checkout"));
           }}
         >
           {t("এখনই কিনুন", "Buy now")}
           <ArrowRight size={17} />
         </button>
-        <div className="product-facts">
+        <ProductIllustrationPreview category={p.category} lang={lang} />
+                <div className="product-facts">
           <span>
             <Truck size={18} />
             {p.delivery_rules?.methods
