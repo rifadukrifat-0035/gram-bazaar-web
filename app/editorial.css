@@ -873,7 +873,7 @@ footer {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--color-accent);
+  color: var(--color-ink);
   font-size: 10px;
   letter-spacing: 0.12em;
   padding: 8px 0 16px;
