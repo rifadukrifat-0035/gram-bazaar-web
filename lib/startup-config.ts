@@ -5,6 +5,7 @@ import {
   validateProductionConfig,
   type EnvLike,
 } from "./config";
+import { runtimeDatabasePoolConfig } from "./db-connection";
 import { mfaKeyring } from "./mfa";
 
 function fail(): never {
@@ -27,8 +28,6 @@ function realOrigin(value: string) {
 // This validates shape/boundaries only; it does not connect or prove custody,
 // grant safety, domain ownership or entropy of an operator-provided secret.
 export function validateStartupConfig(env: EnvLike = process.env) {
-  // Call only from production paths or the explicit production-server phase.
-  // A mistyped/development NODE_ENV in that phase must not skip validation.
   if (env.NODE_ENV !== "production") fail();
   try {
     if (env.OWNER_PREVIEW === "true") fail();
@@ -39,7 +38,9 @@ export function validateStartupConfig(env: EnvLike = process.env) {
       env.ADMIN_EMAIL ||
       env.ADMIN_PASSWORD ||
       env.NODE_TLS_REJECT_UNAUTHORIZED === "0" ||
-      env.R6_MFA_BROWSER_TEST === "true"
+      env.R6_MFA_BROWSER_TEST === "true" ||
+      env.MIGRATION_DATABASE_URL ||
+      env.BACKUP_DATABASE_URL
     )
       fail();
     if (
@@ -52,14 +53,11 @@ export function validateStartupConfig(env: EnvLike = process.env) {
     const db = new URL(env.DATABASE_URL!);
     const connectionOptions = new Set([
       "sslmode",
-      "sslrootcert",
-      "sslcert",
-      "sslkey",
       "connect_timeout",
       "application_name",
     ]);
-    // pg-connection-string query parameters can override URL credentials/host
-    // and pool timeouts. Do not validate one identity then connect as another.
+    // Runtime TLS trust is supplied only through DATABASE_CA_CERT. Reject URL
+    // parameters that could override the identity, host, TLS material or pool.
     for (const name of db.searchParams.keys())
       if (
         !connectionOptions.has(name) ||
@@ -81,6 +79,9 @@ export function validateStartupConfig(env: EnvLike = process.env) {
       db.searchParams.has("uselibpqcompat")
     )
       fail();
+    // Builds the exact pg.Pool options and enforces bounded pooling, CA-backed
+    // verification and explicit runtime architecture before any connection.
+    runtimeDatabasePoolConfig(env);
     for (const [name, value] of Object.entries(env))
       if (
         value &&
@@ -98,7 +99,6 @@ export function validateStartupConfig(env: EnvLike = process.env) {
     )
       fail();
   } catch {
-    // Never propagate URL parsing, key material or operator-supplied values.
     fail();
   }
 }

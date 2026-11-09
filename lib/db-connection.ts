@@ -1,0 +1,103 @@
+import type { PoolConfig } from "pg";
+
+export type DatabaseRuntimeMode =
+  | "serverless-transaction-pooler"
+  | "long-lived";
+
+export type DatabaseEnv = Record<string, string | undefined>;
+
+function positiveInt(
+  value: string | undefined,
+  fallback: number,
+  name: string,
+): number {
+  if (value === undefined || value === "") return fallback;
+  if (!/^\d+$/.test(value)) throw new Error(`${name} must be a positive integer`);
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1)
+    throw new Error(`${name} must be a positive integer`);
+  return parsed;
+}
+
+function certificateFromEnv(env: DatabaseEnv): string | undefined {
+  const value = env.DATABASE_CA_CERT?.replace(/\\n/g, "\n").trim();
+  if (!value) return undefined;
+  if (
+    !value.startsWith("-----BEGIN CERTIFICATE-----") ||
+    !value.endsWith("-----END CERTIFICATE-----") ||
+    /PRIVATE KEY/.test(value)
+  )
+    throw new Error("DATABASE_CA_CERT must contain only a PEM CA certificate");
+  return value + "\n";
+}
+
+export function runtimeDatabasePoolConfig(
+  env: DatabaseEnv = process.env,
+): PoolConfig {
+  if (!env.DATABASE_URL) throw new Error("DATABASE_URL is required");
+  const url = new URL(env.DATABASE_URL);
+  const production = env.NODE_ENV === "production";
+  const mode = env.DATABASE_RUNTIME_MODE as DatabaseRuntimeMode | undefined;
+
+  if (
+    production &&
+    mode !== "serverless-transaction-pooler" &&
+    mode !== "long-lived"
+  )
+    throw new Error("DATABASE_RUNTIME_MODE must be explicit in production");
+
+  const serverless = mode === "serverless-transaction-pooler";
+  const max = positiveInt(
+    env.DATABASE_POOL_MAX,
+    serverless ? 1 : 5,
+    "DATABASE_POOL_MAX",
+  );
+  if (serverless && max !== 1)
+    throw new Error("Serverless transaction-pooler runtime requires DATABASE_POOL_MAX=1");
+  if (production && mode === "long-lived" && max > 10)
+    throw new Error("Long-lived production pool exceeds the approved bound");
+
+  const connectionTimeoutMillis = positiveInt(
+    env.DATABASE_CONNECT_TIMEOUT_MS,
+    5000,
+    "DATABASE_CONNECT_TIMEOUT_MS",
+  );
+  const queryTimeout = positiveInt(
+    env.DATABASE_QUERY_TIMEOUT_MS,
+    10000,
+    "DATABASE_QUERY_TIMEOUT_MS",
+  );
+  const idleTimeoutMillis = positiveInt(
+    env.DATABASE_IDLE_TIMEOUT_MS,
+    serverless ? 10000 : 30000,
+    "DATABASE_IDLE_TIMEOUT_MS",
+  );
+  if (production && connectionTimeoutMillis > 10000)
+    throw new Error("Production database connect timeout exceeds the approved bound");
+  if (production && queryTimeout > 30000)
+    throw new Error("Production query timeout exceeds the approved bound");
+  if (production && idleTimeoutMillis > 60000)
+    throw new Error("Production idle timeout exceeds the approved bound");
+
+  const ca = certificateFromEnv(env);
+  if (production && !ca)
+    throw new Error("DATABASE_CA_CERT is required in production");
+
+  return {
+    connectionString: env.DATABASE_URL,
+    max,
+    connectionTimeoutMillis,
+    query_timeout: queryTimeout,
+    idleTimeoutMillis,
+    ...(ca
+      ? {
+          ssl: {
+            ca,
+            rejectUnauthorized: true,
+            servername: url.hostname,
+            minVersion: "TLSv1.2",
+          },
+        }
+      : {}),
+  };
+}
