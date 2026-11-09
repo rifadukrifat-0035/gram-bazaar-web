@@ -103,21 +103,11 @@ Serverless runtime credentials are not backup credentials.
 
 Use the separately controlled migration/recovery path for `pg_dump`/restore. The disposable CI backup/restore evidence is engineering evidence only and does not prove a real Supabase backup exists.
 
-## Current blockers before cloud provisioning
+## Source verification status before cloud provisioning
 
-The source branch must first finish exact-HEAD CI with:
-- focused staging compatibility tests;
-- native disposable role/RLS verification;
-- native TLS certificate/hostname verification;
-- full Unit/API;
-- type/lint/build;
-- startup checks;
-- browser/MFA/owner-preview suites;
-- R7B/R7C/R7D/R7G regressions;
-- PostgreSQL migration/backup/restore;
-- dependency and secret scans.
+Source checkpoint `f007aae65f8319c0c388a650a0ef49822b204748` passed GitHub Actions run `42605005515` with both jobs successful. It included the focused staging compatibility suite, native role/RLS and TLS verification, full Unit/API, type/lint/build, startup checks, owner-preview/Axe, MFA/browser regressions, R7B/R7C/R7D/R7G coverage, native PostgreSQL migration/backup/restore, dependency audit and secret scan.
 
-After that, cloud provisioning remains a separate owner-authorized Gate C action.
+Cloud provisioning remains a separate owner-authorized Gate C action. The final documentation publication tip must also be green before handoff closure.
 
 ## Owner-controlled next step
 
