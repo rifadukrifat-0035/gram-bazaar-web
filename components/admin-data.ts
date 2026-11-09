@@ -92,6 +92,9 @@ export interface Product {
   threshold: number;
   status: string;
   weights: number[];
+  package_value?: number | null;
+  package_unit?: "kg" | "g" | "l" | "ml" | "piece";
+  shipping_weight_grams?: number | null;
   image: string;
   gallery?: GalleryImage[];
   featured: boolean;

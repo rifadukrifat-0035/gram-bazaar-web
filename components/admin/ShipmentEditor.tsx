@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import { api } from "../client";
-import { courierCapabilities } from "@/lib/couriers";
+import { courierCapabilities } from "@/lib/courier-capabilities";
 export default function ShipmentEditor({
   order,
   onSaved,
