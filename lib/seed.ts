@@ -3,6 +3,7 @@ export async function seedDemo(db: DB) {
   for (const [id, en, bn] of [
     ["jaggery", "Date palm jaggery", "খেজুরের গুড়"],
     ["mango", "Seasonal mangoes", "মৌসুমি আম"],
+    ["oil", "Cooking oils", "রান্নার তেল"],
   ])
     await db.query(
       "INSERT INTO categories(id,en,bn) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",
@@ -69,6 +70,16 @@ export async function seedDemo(db: DB) {
       "seasonal",
       "/mango-demo.webp",
     ],
+    [
+      "mustard-oil",
+      "Pure Mustard Oil",
+      "খাঁটি সরিষার তেল",
+      115000,
+      0,
+      "oil",
+      "draft",
+      "/mustard-oil.svg",
+    ],
   ];
   for (const [id, en, bn, price, cost, category, status, image] of rows)
     await db.query(
@@ -89,6 +100,20 @@ export async function seedDemo(db: DB) {
         true,
       ],
     );
+  await db.query(
+    "UPDATE products SET en=$1,bn=$2,description_en=$3,description_bn=$4,category=$5,price=$6,cost=0,stock=0,status='draft',weights='[5000]',package_value=5,package_unit='l',shipping_weight_grams=NULL,image=$7,featured=false WHERE id=$8 AND sku=$9",
+    [
+      "Pure Mustard Oil",
+      "খাঁটি সরিষার তেল",
+      "A five-litre package prepared for catalogue review. Product source, packaging, stock and shipping weight require owner confirmation before sale.",
+      "পাঁচ লিটারের প্যাকেজটি ক্যাটালগ পর্যালোচনার জন্য প্রস্তুত। বিক্রির আগে উৎস, প্যাকেজিং, স্টক ও ডেলিভারি ওজন মালিককে নিশ্চিত করতে হবে।",
+      "oil",
+      115000,
+      "/mustard-oil.svg",
+      "mustard-oil",
+      "GB-MUSTARD-OIL",
+    ],
+  );
   const settings: any = {
     shipping: {
       home: { enabled: true, base: 12000, outsideBase: 16000, extra: 0 },
