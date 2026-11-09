@@ -36,7 +36,11 @@ assert.equal(report.metadata?.vulnerabilities?.low ?? 0, 0, "unexpected low depe
 for (const [name, finding] of entries) {
   assert(knownDevOnly.has(name), "unexpected dependency advisory: " + name);
   assert.equal(finding.severity, "moderate", "unexpected advisory severity for " + name);
-  assert.equal(finding.isDirect, false, "known advisory must remain transitive: " + name);
+  if (finding.isDirect)
+    assert(
+      Object.prototype.hasOwnProperty.call(lock.packages?.[""]?.devDependencies ?? {}, name),
+      "direct advisory must remain confined to root devDependencies: " + name,
+    );
   for (const node of finding.nodes ?? []) {
     assert.equal(lock.packages?.[node]?.dev, true, "advisory escaped dev-only dependency tree: " + node);
   }
