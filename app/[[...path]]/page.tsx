@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: any) {
 export default async function Page({ params }: any) {
   ensureRuntimeConfig();
   const { path = [] } = await params;
-  if (!path.length) redirect("/bn");
+  if (!path.length) redirect("/en");
   if (path[0] === "admin") {
     if (path.length !== 1) notFound();
     return <Storefront />;
