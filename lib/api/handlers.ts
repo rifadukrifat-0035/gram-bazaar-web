@@ -993,6 +993,23 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         if (u.role === "inventory") v.cost = old.cost;
         if (
           u.role === "inventory" &&
+          old &&
+          [
+            ["package_value", v.package_value, old.package_value],
+            ["package_unit", v.package_unit, old.package_unit],
+            [
+              "shipping_weight_grams",
+              v.shipping_weight_grams,
+              old.shipping_weight_grams,
+            ],
+          ].some(
+            ([key, value, previous]) =>
+              Object.hasOwn(b, key as string) && value !== previous,
+          )
+        )
+          throw new Error("Forbidden");
+        if (
+          u.role === "inventory" &&
           v.delivery_rules !== undefined &&
           !isDeepStrictEqual(v.delivery_rules, old?.delivery_rules ?? {})
         )
