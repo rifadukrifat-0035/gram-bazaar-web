@@ -27,6 +27,7 @@ import AccessibleDrawer from "./presentation/AccessibleDrawer";
 import EditorialImage from "./presentation/EditorialImage";
 import HarvestOrnament from "./presentation/HarvestOrnament";
 import EditorialMotion from "./presentation/EditorialMotion";
+import BagMotionLayer, { type BagFlight } from "./presentation/BagMotionLayer";
 import dynamic from "next/dynamic";
 const Admin=dynamic(()=>import("./Admin"),{loading:()=> <p role="status">Loading workspace… / কর্মক্ষেত্র লোড হচ্ছে…</p>});
 import { randomId } from "@/lib/browser-id";
@@ -66,8 +67,11 @@ export default function Storefront({
     [sort, setSort] = useState("featured"),
     [available, setAvailable] = useState(false),
     [consent, setConsent] = useState<string | null>(null),
-    [wishlist, setWishlist] = useState<string[]>([]);
+    [wishlist, setWishlist] = useState<string[]>([]),
+    [bagReaction, setBagReaction] = useState(0),
+    [bagFlights, setBagFlights] = useState<BagFlight[]>([]);
   const authSequence = useRef(0);
+  const bagTargetRef = useRef<HTMLButtonElement>(null);
   const { cart, setCart, status: cartStatus, conflict: cartConflict, reload: reloadCart, legacy: legacyCart, restoreLegacy } = useShoppingCart(user);
   useEffect(() => {
     let active = true;
@@ -115,6 +119,7 @@ export default function Storefront({
     document.documentElement.lang = lang;
     setNav(false);
     setDrawer(false);
+    setBagFlights([]);
     if (ready) event("pageview");
   }, [pathname, ready]);
   useEffect(() => {
@@ -138,7 +143,50 @@ export default function Storefront({
     } catch {}
     api("events", { kind, session, path: pathname, source }).catch(() => {});
   }
-  function add(p: any, weight: number, quantity?: number) {
+  function launchBagMotion(source: HTMLElement, product: any) {
+    setBagReaction((reaction) => reaction + 1);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const destination = bagTargetRef.current;
+    const sourceRoot = source.closest(".product, .product-detail") ?? source;
+    const image = sourceRoot.querySelector<HTMLImageElement>("img");
+    if (!destination || !image) return;
+    const end = destination.getBoundingClientRect();
+    const start = image.getBoundingClientRect();
+    const visible =
+      end.width > 0 &&
+      end.height > 0 &&
+      end.bottom > 0 &&
+      end.top < innerHeight &&
+      end.right > 0 &&
+      end.left < innerWidth;
+    if (!visible || start.width <= 0 || start.height <= 0) return;
+    const startX = start.left + start.width / 2 - 28;
+    const startY = start.top + Math.min(start.height / 2, 90) - 28;
+    const endX = end.left + end.width / 2 - 28;
+    const endY = end.top + end.height / 2 - 28;
+    const id = randomId();
+    setBagFlights((current) => [
+      ...current.slice(-5),
+      {
+        id,
+        image: product.image || "/jaggery.svg",
+        label: product[lang] || "",
+        startX,
+        startY,
+        midX: (startX + endX) / 2,
+        midY: Math.min(startY, endY) - 54,
+        endX,
+        endY,
+      },
+    ]);
+  }
+
+  function add(
+    p: any,
+    weight: number,
+    quantity?: number,
+    source?: HTMLElement,
+  ) {
     const current = cart.find(i=>i.id===p.id&&i.weight===weight);
     const count = quantity ?? (current ? purchaseRules(p).quantity_step : purchaseRules(p).min_quantity);
     if(!quantityAllowed(p,(current?.quantity??0)+count)) {setToast(t("পণ্যের অনুমোদিত পরিমাণ অনুযায়ী ব্যাগ সংশোধন করুন।", "Choose a quantity within the product's minimum, maximum and step."));return false;}
@@ -154,6 +202,7 @@ export default function Storefront({
     });
     } catch { setToast(t("ব্যাগে সর্বোচ্চ ৩০টি প্যাকেট রাখা যাবে।", "A bag can contain at most 30 packages.")); return false; }
     setToast(t("ব্যাগে যোগ হয়েছে", "Added to your bag"));
+    if (source) launchBagMotion(source, p);
     event("cart");
     return true;
   }
@@ -340,6 +389,8 @@ export default function Storefront({
         t={t}
         href={href}
         announcement={content["announcement_" + lang]}
+        bagRef={bagTargetRef}
+        bagReaction={bagReaction}
       />
       <main id="main-content" tabIndex={-1}>
         {error ? (
@@ -993,7 +1044,13 @@ export default function Storefront({
           </div>
         </div>
       </footer>
-      {drawer && (
+      <BagMotionLayer
+        flights={bagFlights}
+        onComplete={(id) =>
+          setBagFlights((current) => current.filter((flight) => flight.id !== id))
+        }
+      />
+            {drawer && (
         <AccessibleDrawer label={t("কেনাকাটার ব্যাগ", "Shopping bag")} onClose={() => setDrawer(false)}>
           <aside className="drawer">
             <p className="eyebrow">{t("আপনার পছন্দের সংগ্রহ", "YOUR LITTLE HARVEST")}</p>
