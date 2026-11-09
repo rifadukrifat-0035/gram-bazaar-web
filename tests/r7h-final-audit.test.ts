@@ -63,16 +63,17 @@ test("R7H preserves private indexing and truthful release boundaries", async () 
   assert.match(robots, /disallow:\s*"\/"|disallow:\s*'\/'/);
   assert.match(seo, /robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/);
   assert.match(seo, /"x-default": localized\("en"\)/);
-  assert.match(seed, /id:\s*"mustard-oil"/);
-  assert.match(seed, /status:\s*"draft"/);
-  assert.match(seed, /stock:\s*0/);
-  assert.match(seed, /package_value:\s*5/);
-  assert.match(seed, /package_unit:\s*"l"/);
-  assert.match(seed, /shipping_weight_grams:\s*null/);
+  assert.match(seed, /"mustard-oil"/);
+  assert.match(seed, /"Mustard Oil — Draft"/);
+  assert.match(seed, /stock=0,status='draft'/);
+  assert.match(seed, /package_value=5,package_unit='l',shipping_weight_grams=NULL/);
+  assert.match(seed, /115000/);
+  assert.match(seed, /GB-MUSTARD-OIL/);
 });
 
 test("R7H keeps R7G presentation isolated from server commerce state", async () => {
   const motion = await readFile("components/presentation/BagMotionLayer.tsx", "utf8");
+  const css = await readFile("app/globals.css", "utf8");
   for (const forbidden of [
     "@/lib/orders",
     "@/lib/db",
@@ -80,5 +81,6 @@ test("R7H keeps R7G presentation isolated from server commerce state", async () 
     "@/lib/outbox",
     "postgres",
   ]) assert.equal(motion.includes(forbidden), false, "presentation import boundary regressed: " + forbidden);
-  assert.match(motion, /pointerEvents:\s*"none"|pointer-events:\s*none/);
+  assert.match(motion, /className="bag-motion-layer"/);
+  assert.match(css, /\.bag-motion-layer[\s\S]*?pointer-events:\s*none/);
 });
