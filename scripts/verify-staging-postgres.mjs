@@ -173,12 +173,15 @@ try {
       input:
         "ALTER SYSTEM SET ssl='on';\n" +
         "ALTER SYSTEM SET ssl_cert_file='server.crt';\n" +
-        "ALTER SYSTEM SET ssl_key_file='server.key';\n",
+        "ALTER SYSTEM SET ssl_key_file='server.key';\n" +
+        "SELECT pg_reload_conf();\n",
       stdio: ["pipe", "ignore", "inherit"],
     },
   );
 
-  docker(["restart", name], { stdio: "ignore" });
+  // SSL settings are SIGHUP-reloadable. Do not restart the Docker container:
+  // PGDATA is tmpfs by design, and a container restart would discard the
+  // owned database and generated certificate material.
   waitReady();
 
   const ca = docker([
