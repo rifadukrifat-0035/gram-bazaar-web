@@ -82,3 +82,61 @@ work, or R7D rewrite is part of this reconciliation. Real product photography,
 verified mustard-oil shipping weight/stock/pricing semantics, provider/merchant
 approval, staging/release approval, monitoring/domain decisions and manual
 accessibility/device review remain owner-controlled gates.
+
+
+## Verified implementation checkpoint
+
+Implementation SHA: `1acdc123cb5789f8787ed503f69303f4e4b8ab4f`.
+
+Exact-HEAD GitHub Actions run **42542715006** completed with both jobs
+**SUCCESS**:
+
+- `quality`: focused R7 reconciliation/tracking/courier/SEO tests **29/29**;
+  full Unit/API **252/252**; TypeScript, ESLint, production build, production
+  startup refusal, isolated HTTP login, committed-secret scan, security-version
+  floors and production dependency audit all passed. Owner-preview lifecycle
+  passed; dedicated MFA browser test **1/1**; retained focused login/registration/
+  checkout/admin E2E **16/16**; focused R7D tracking E2E **4/4**; full desktop
+  **79 passed + 3 intentional skips**; full mobile **79 passed + 3 intentional
+  skips**.
+- `disposable-postgres`: MFA retirement/rotation/revocation, real PostgreSQL
+  migration/ledger concurrency/backup-restore and retained R7B review/commerce
+  concurrency all passed.
+
+No historical test count was substituted for this evidence. Source B's committed
+checkpoint says 118 local tests, while the owner-provided publication note says
+218; because those historical figures conflict and Source B had no exact-SHA
+Actions run, neither is used as current acceptance evidence.
+
+## Independent reconciliation review
+
+The cumulative diff was reviewed separately after integration. Evidence-backed
+corrections made before the verified run:
+
+- removed the unsupported SEO statement that catalogue products came from
+  "trusted sources";
+- renamed the unverified `Pure Mustard Oil / খাঁটি সরিষার তেল` development
+  fixture to neutral draft wording rather than asserting purity before sourcing
+  evidence exists;
+- allowed an explicit NULL shipping weight to clear stale admin data;
+- scoped migration016 constraint discovery to the products relation;
+- preserved Source A's R7D accessibility semantics and R7C server/client courier
+  boundary rather than accepting older Source B versions wholesale.
+
+Server checkout was also reread: order creation still requires the current
+product row to be `status='active'` and have sufficient available stock under
+lock, so the zero-stock draft mustard-oil fixture cannot be made orderable by
+bypassing storefront filtering.
+
+Critical R7D/R7C source files and tests were compared by blob SHA against Source A
+and remained byte-for-byte unchanged, including tracking/query components,
+R7D focused/E2E tests, courier-dispatch/safety and immutable migration015.
+
+## Publication classification
+
+The verified implementation is published normally on
+`feat/r7-reconciliation-20261109`; no force push, source-branch rewrite, main
+merge, production mutation or provider activation occurred. This report update
+is documentation-only. Its final delivery SHA and its own exact-HEAD Actions
+result are intentionally pinned outside the commit after GitHub evaluates it,
+because a commit cannot truthfully contain its own SHA before it exists.

@@ -170,3 +170,15 @@ non-orderable and has unknown shipping weight. Existing checkout price/weight
 math is unchanged; the stored BDT 1,150 draft value is not authorization to
 activate a volume product. Final current test/CI evidence is recorded in
 `R7_BRANCH_RECONCILIATION.md`.
+
+
+## R7 reconciliation verified implementation — 2026-11-09
+
+Implementation `1acdc123cb5789f8787ed503f69303f4e4b8ab4f` passed exact-HEAD Actions run 42542715006: quality
+SUCCESS and disposable-postgres SUCCESS. Current evidence is 29 focused R7
+Unit/API, 252 full Unit/API, MFA1, retained focused browser16, focused R7D
+browser4, desktop79+3 intentional skips and mobile79+3 intentional skips, plus
+types/lint/build/startup/security and native PostgreSQL migration/concurrency/
+backup-restore. Independent review removed unsupported sourcing/purity claims and
+kept the oil fixture draft/zero-stock/unknown-weight. A reports-only final
+checkpoint follows; see `R7_BRANCH_RECONCILIATION.md`.
