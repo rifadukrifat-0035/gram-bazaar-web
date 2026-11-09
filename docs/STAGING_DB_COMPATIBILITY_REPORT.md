@@ -188,7 +188,9 @@ Fresh source-checkpoint evidence:
 - dedicated staging runtime role/RLS/DDL-denial harness: PASS;
 - certificate-backed PostgreSQL TLS harness: trusted CA + matching hostname succeeds; hostname mismatch and untrusted CA reject.
 
-A later documentation-tip full desktop run exposed a serious Axe color-contrast finding on the product-gallery provenance label (`.product-gallery > small`) at `/en/products/patali`. The finding was treated as a real accessibility defect, not suppressed: the label now receives the stronger existing `--color-ink` token. The full exact-HEAD suite must pass again after this correction.
+A later documentation-tip full desktop run exposed a serious Axe color-contrast finding on the product-gallery provenance label (`.product-gallery > small`) at `/en/products/patali`. The finding was treated as a real accessibility defect, not suppressed: the label now receives the stronger existing `--color-ink` token.
+
+A subsequent exact-head run, after the migration-ledger privilege correction, exposed the same class of serious contrast defect on the Bengali product-detail `.gallery-caption` and its child span at `/bn/products/patali`. That finding was also fixed rather than excluded: the caption now uses `--color-ink`. The full exact-HEAD suite must pass after both accessibility corrections.
 
 ## Remaining external validation
 
