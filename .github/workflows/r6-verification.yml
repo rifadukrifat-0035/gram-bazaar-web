@@ -99,9 +99,9 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
         run: |
           set -euo pipefail
-          ln -s "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/.r7g-baseline/node_modules"
           (
             cd "$GITHUB_WORKSPACE/.r7g-baseline"
+            npm ci
             npm run build
           )
           node scripts/report-r7g-js-size.mjs .next/static/chunks > /tmp/r7g-current-js.json
