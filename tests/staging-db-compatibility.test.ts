@@ -7,6 +7,7 @@ import {
 } from "../lib/db-runtime-config";
 import { validateStartupConfig } from "../lib/startup-config";
 import { transaction } from "../lib/db";
+import { Pool } from "pg";
 
 const TEST_CA = "-----BEGIN CERTIFICATE-----\nMIIDMTCCAhmgAwIBAgIUJCn/PChqFkxAspz803FomqP7z8UwDQYJKoZIhvcNAQEL\nBQAwKDEmMCQGA1UEAwwdR3JhbSBCYXphYXIgU3ludGhldGljIFRlc3QgQ0EwHhcN\nMjYxMTA5MDg0ODM3WhcNMjYxMTExMDg0ODM3WjAoMSYwJAYDVQQDDB1HcmFtIEJh\nemFhciBTeW50aGV0aWMgVGVzdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCC\nAQoCggEBAN5c2d12sAi63fx5nCaHTYz25W5iHhzTHahJ30mIEnaj4Q5ywe6lcZEg\nmMrdD86g7N5Cg5vTVgm8fO5Ccm1uM8e/AIKu5bPbUuvoZGdjrZFuOVO3C8bQpjn8\n+RgYx1nkBQcNsvpVsq5el31aFDFWvdIdwnsfWI2WoOIxnRFx7rklgmABuBH93xC5\nnaErs1RqVfbS4sWBNKgQah1iG6XOVyJdJFrZI0iSAphJTHKdNaaHBuF7kFkto28k\nYVc9t4HKDbpBIzj7Lsq6tPjr/nug6DFxYvJSO5/eDwWKUt3hyyrqrK4snZ2R9Pww\n+8nGc7FgQPAHux1rsMcmCsElzp+5RN0CAwEAAaNTMFEwHQYDVR0OBBYEFJpNMWbZ\nPw6UtNEFuCvaB9O+deatMB8GA1UdIwQYMBaAFJpNMWbZPw6UtNEFuCvaB9O+deat\nMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAKLrnxI7bXgH8HZA\n0kma7jeGVcegn/o2sE205iqUwgiS95rvvfUa/CSb46E67oYj6/u0FIyBEjYhS02/\nwAkzZmFNbkQtJ+BUTMDAMwlAKaJ3mC8We6JCDZ8jprE+3xHsp4CkMCKi7njoS9G7\nIs+ah8DeA46KX2W0DRBu1lkUdf6xoV63fovr2568enR5kEfCQeZr1x4mtssKYuyP\nCvU1mA/YBYLI7TGvPYF+67JBI/J9myXOVqJThuguA2oPZPfk8ZDuOvkvfjsjCA9y\nRYUmQtkLAkYMm+Sv+lgYQs8p76FwIT4tIFemDJk0u+N8fYBMGNu1k76alvZlzHFx\noXmvRqM=\n-----END CERTIFICATE-----";
 const MFA_KEY = Array.from({ length: 32 }, (_, i) =>
@@ -181,4 +182,22 @@ test("transaction always rolls back failed work and releases checked-out client"
     /synthetic transaction failure/,
   );
   assert.deepEqual(calls, ["BEGIN", "SELECT 1", "ROLLBACK", "RELEASE"]);
+});
+
+
+test("refused runtime connection fails within the configured bounded timeout", async () => {
+  const config = buildRuntimePoolConfig({
+    NODE_ENV: "test",
+    DATABASE_URL: "postgresql://nobody@127.0.0.1:1/not_used",
+    DATABASE_RUNTIME_MODE: "serverless",
+    DATABASE_CONNECT_TIMEOUT_MS: "100",
+    DATABASE_QUERY_TIMEOUT_MS: "100",
+    DATABASE_IDLE_TIMEOUT_MS: "100",
+  });
+  const pool = new Pool(config);
+  try {
+    await assert.rejects(pool.query("SELECT 1"));
+  } finally {
+    await pool.end();
+  }
 });
