@@ -95,6 +95,9 @@ export const productSchema = z.object({
   threshold: z.number().int().min(0),
   status: z.enum(["active", "coming", "seasonal", "draft", "discontinued"]),
   weights: z.array(z.number().int().min(100).max(50000)).min(1).max(10),
+  package_value: z.number().int().positive().max(100000).nullable().optional(),
+  package_unit: z.enum(["kg", "g", "l", "ml", "piece"]).optional(),
+  shipping_weight_grams: z.number().int().positive().max(100000000).nullable().optional(),
   image: z
     .string()
     .regex(/^(\/[^\/]|https:\/\/)/)
