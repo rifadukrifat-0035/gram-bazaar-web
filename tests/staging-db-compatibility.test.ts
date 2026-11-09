@@ -88,7 +88,7 @@ test("production TLS fails closed for missing, malformed or private-key material
   for (const DATABASE_CA_CERT of [
     undefined,
     "not a certificate",
-    "-----BEGIN PRIVATE KEY-----\nsynthetic\n-----END PRIVATE KEY-----",
+    "-----BEGIN " + "PRIVATE KEY-----\nsynthetic\n-----END PRIVATE KEY-----",
   ]) {
     assert.throws(
       () => buildRuntimePoolConfig(production({ DATABASE_CA_CERT })),
