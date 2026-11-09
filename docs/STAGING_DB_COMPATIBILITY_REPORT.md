@@ -146,13 +146,20 @@ Focused source tests cover:
 
 Native PostgreSQL verification covers:
 - NOBYPASSRLS runtime role attributes;
-- required DML success through capability-scoped RLS policy;
+- required business-table DML success through capability-scoped RLS policy;
 - runtime CREATE TABLE denial;
 - runtime ALTER TABLE denial;
+- runtime SELECT/INSERT/DELETE denial on the operator-owned `schema_migrations` ledger;
 - non-capability role RLS filtering;
 - runtime role not owning application tables;
 - real TLS hostname mismatch rejection;
 - real untrusted CA rejection.
+
+### Independent least-privilege review finding
+
+A later independent review found that the first runtime-role template used `GRANT ... ON ALL TABLES`, which unintentionally included the migration ledger. CI was green because the existing role harness tested DDL denial but not ledger DML. The template now explicitly revokes every privilege on `schema_migrations` from the runtime capability role, and the native PostgreSQL harness proves SELECT, INSERT and DELETE are denied with PostgreSQL privilege errors. No historical migration file was changed.
+
+The repository's request-serving DB abstraction accepts SQL text + values rather than named node-postgres query definitions, and source search found no `pool.query({ ... name: ... })` runtime use. This is compatible with Supabase shared transaction-pooler guidance, which requires node-postgres callers to omit named prepared statements.
 
 ## Verification evidence
 
@@ -199,4 +206,4 @@ Still pending and intentionally not claimed:
 
 ## Classification
 
-The serverless/TLS/role implementation has passed its focused and native PostgreSQL checks. Final classification remains pending until the accessibility correction and all full exact-HEAD CI gates pass. Real Vercel/Supabase provisioning and live-provider evidence remain external Gate C work and are not claimed.
+The serverless/TLS/role implementation, accessibility correction and migration-ledger privilege correction are implemented. Final classification requires the final exact-HEAD CI run after these corrections. Real Vercel/Supabase provisioning and live-provider evidence remain external Gate C work and are not claimed.
