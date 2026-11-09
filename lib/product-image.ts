@@ -10,6 +10,7 @@ const demoAssets = new Set([
   "/granulated-demo.webp",
   "/chocolate-demo.webp",
   "/mango-demo.webp",
+  "/mustard-oil.svg",
 ]);
 
 export function imageProvenance(
