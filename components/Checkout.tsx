@@ -25,6 +25,17 @@ interface CheckoutForm {
   [key: string]: string | undefined;
 }
 
+const divisions = [
+  ["Barishal", "বরিশাল"],
+  ["Chattogram", "চট্টগ্রাম"],
+  ["Dhaka", "ঢাকা"],
+  ["Khulna", "খুলনা"],
+  ["Mymensingh", "ময়মনসিংহ"],
+  ["Rajshahi", "রাজশাহী"],
+  ["Rangpur", "রংপুর"],
+  ["Sylhet", "সিলেট"],
+] as const;
+
 interface CheckoutProps {
   data: CheckoutData;
   lines: CartLine[];
@@ -246,17 +257,10 @@ export default function Checkout({
                   setForm({ ...form, division: e.target.value, district: "" })
                 }
               >
-                {[
-                  "Barishal",
-                  "Chattogram",
-                  "Dhaka",
-                  "Khulna",
-                  "Mymensingh",
-                  "Rajshahi",
-                  "Rangpur",
-                  "Sylhet",
-                ].map((d) => (
-                  <option key={d}>{d}</option>
+                {divisions.map(([value, bnLabel]) => (
+                  <option key={value} value={value}>
+                    {t(bnLabel, value)}
+                  </option>
                 ))}
               </select>
             </label>
