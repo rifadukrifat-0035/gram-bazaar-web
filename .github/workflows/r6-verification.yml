@@ -8,6 +8,7 @@ on:
       - feat/r7c-antigravity-20261108
       - feat/r7d-r7h-final-development
       - feat/r7-reconciliation-*
+      - feat/r7ef-*
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -73,7 +74,7 @@ jobs:
       - name: Production dependency advisory audit
         run: npm audit --omit=dev
       - name: Focused R7 reconciliation, tracking and courier tests
-        run: node --import tsx --test tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
+        run: node --import tsx --test tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
       - name: Unit and API regression tests
         run: npm test
       - name: TypeScript validation
