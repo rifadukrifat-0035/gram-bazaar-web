@@ -86,10 +86,17 @@ A source-level audit before final production measurement found approximately
 6.6 KB of additional UTF-8 client TS/TSX source across the six directly changed
 client components. This is **not** presented as bundle size.
 
-CI now performs a reproducible production comparison against verified baseline
-`c356d9b...`: it builds both sources with the same locked dependencies and
-reports raw and gzip byte totals for `.next/static/chunks/**/*.js`. Final
-production-JS delta will be pinned after a successful exact-head run.
+CI performs a reproducible production comparison against verified baseline
+`c356d9b65470d787d2c2e9e224034f2dd92b35c9`: both sources build from locked
+dependencies and `.next/static/chunks/**/*.js` are measured identically.
+
+Fresh implementation run `42559256522` measured:
+
+- baseline: 12 JS chunks, 1,182,375 raw bytes, 330,877 gzip bytes;
+- R7G: 12 JS chunks, 1,186,520 raw bytes, 332,344 gzip bytes;
+- R7G delta: **+4,145 raw bytes**, **+1,467 gzip bytes**, **+0.443% gzip**.
+
+No animation dependency was added to obtain this result.
 
 Layout shift is minimized by using fixed overlay flight imagery and
 transform/opacity-only motion; no DOM layout slot is inserted for the flying
@@ -139,7 +146,18 @@ The owner-preview harness captures genuine browser-rendered normal states plus:
 - `product-add-motion-mobile.png`
 
 The workflow retains `test-results/owner-preview` as a private seven-day GitHub
-Actions artifact. Generated concept artwork is not used as implementation proof.
+Actions artifact. Fresh implementation run `42559256522` produced artifact
+`r7g-owner-preview-6e7facbbecfcc4d063cff132dc86db6a9c3eb2e8`
+(ID `13648593448`, 13,246,283 bytes, SHA-256 digest
+`0950710cc19ac2cd4ba5931a37ec5d0c01cc2c46e01519dd5417c2396156e2e8`).
+
+The archive contains 16 genuine browser screenshots plus
+`review-evidence.json`, including both
+`product-add-motion-desktop.png` and `product-add-motion-mobile.png`.
+Every captured Axe scan records zero automated WCAG violations; some
+`aria-prohibited-attr` and `color-contrast` rules remain marked incomplete
+for manual review. The owner-preview recorded zero external browser requests.
+Generated concept artwork is not used as implementation proof.
 
 ## Independent review findings already corrected
 
@@ -154,15 +172,41 @@ weakening runtime policy:
 - owner-preview checkout now gates response observation on actual UI readiness;
 - motion screenshots remain real browser captures, not generated substitutes.
 
-## Verification state
+## Verified implementation checkpoint
 
-Final exact-head verification is pending on the final R7G source/report tip.
-Historical R7E/F counts are not substituted for fresh R7G acceptance.
+Implementation SHA: `6e7facbbecfcc4d063cff132dc86db6a9c3eb2e8`.
 
-Required final gates remain: focused R7G, full Unit/API, TypeScript, ESLint,
-production build/startup guards, owner-preview/Axe, dedicated MFA, focused
-checkout/admin, R7D tracking, full desktop/mobile E2E, secret/dependency gates,
-and disposable PostgreSQL migration/concurrency/backup-restore.
+Fresh exact-HEAD GitHub Actions run `42559256522` completed with both jobs
+**SUCCESS**.
+
+Fresh current results:
+
+- focused R7/R7G unit suite: **40 passed, 0 failed, 0 skipped**;
+- full Unit/API: **264 passed, 0 failed, 0 skipped**;
+- TypeScript: PASS;
+- ESLint: PASS;
+- safe isolated production build: PASS;
+- verified-baseline production-JS comparison: PASS;
+- production startup-refusal gate: PASS;
+- isolated HTTP login: PASS;
+- owner-preview lifecycle/Axe/real screenshot capture: **1 passed**;
+- dedicated privileged MFA browser: **1 passed**;
+- focused login/registration/checkout/admin E2E: **16 passed**;
+- focused R7D customer tracking E2E: **4 passed**;
+- focused R7G premium interaction E2E: **8 passed**;
+- full desktop E2E: **87 passed, 3 intentional skips**;
+- full mobile E2E: **87 passed, 3 intentional skips**;
+- offline committed-secret scan: PASS;
+- known-security dependency floors: PASS;
+- production dependency audit: **0 vulnerabilities**;
+- disposable PostgreSQL MFA retirement/rotation/revocation: PASS;
+- real PostgreSQL migration, ledger concurrency and backup/restore: PASS;
+- R7B review and commerce concurrency: PASS.
+
+No historical R7E/F test count is substituted for these fresh results.
+
+This document update is documentation-only. A final exact-HEAD Actions run on
+the report tip is required before R7G delivery classification.
 
 ## Optional asset-dependent follow-ups
 
