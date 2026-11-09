@@ -6,6 +6,10 @@ import {
   type EnvLike,
 } from "./config";
 import { mfaKeyring } from "./mfa";
+import {
+  buildRuntimePoolConfig,
+  validateOperatorConnectionSeparation,
+} from "./db-runtime-config";
 
 function fail(): never {
   throw new ConfigurationError(
@@ -34,6 +38,8 @@ export function validateStartupConfig(env: EnvLike = process.env) {
     if (env.OWNER_PREVIEW === "true") fail();
     validateProductionConfig(env);
     if (isVerifiedIsolatedE2EEnv(env)) return;
+    validateOperatorConnectionSeparation(env);
+    buildRuntimePoolConfig(env);
     if (
       env.DATA_DIR ||
       env.ADMIN_EMAIL ||
@@ -52,9 +58,6 @@ export function validateStartupConfig(env: EnvLike = process.env) {
     const db = new URL(env.DATABASE_URL!);
     const connectionOptions = new Set([
       "sslmode",
-      "sslrootcert",
-      "sslcert",
-      "sslkey",
       "connect_timeout",
       "application_name",
     ]);
