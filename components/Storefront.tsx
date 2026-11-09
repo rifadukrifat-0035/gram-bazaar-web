@@ -397,7 +397,7 @@ export default function Storefront({
                     <div className="hero-notes">
                       <span>
                         <MapPin size={15} />
-                        {t("রাজশাহী, বাংলাদেশ", "Rooted in Rajshahi")}
+                        {t("বাংলাদেশের জন্য", "For Bangladesh")}
                       </span>
                       <span>
                         <Package size={15} />
@@ -406,7 +406,7 @@ export default function Storefront({
                     </div>
                   </div>
                   <div className="hero-art">
-                    <div className="hero-edition" aria-hidden="true">01 — {t("রাজশাহীর ঋতু", "THE RAJSHAHI EDIT")}</div>
+                    <div className="hero-edition" aria-hidden="true">01 — {t("বাংলার ঋতু", "THE BENGAL EDIT")}</div>
                     <EditorialImage key={heroImage} eager lang={lang}
                       src={heroImage}
                       alt={imageAlt(
@@ -423,7 +423,7 @@ export default function Storefront({
                       <br />
                       <b>{t("মাটির কাছে", "by nature")}</b>
                       <br />
-                      RAJSHAHI
+                      BANGLADESH
                     </div>
                     <div className="art-caption">
                       <span>
@@ -438,7 +438,7 @@ export default function Storefront({
                 <div className="trust-strip">
                   {[
                     [Leaf, t("ঋতুভিত্তিক সংগ্রহ", "Seasonal selections")],
-                    [MapPin, t("রাজশাহীভিত্তিক উদ্যোগ", "From Rajshahi")],
+                    [MapPin, t("বাংলার মৌসুমি আয়োজন", "A Bengali seasonal pantry")],
                     [Truck, t("হোম ও হাব ডেলিভারি", "Home & hub delivery")],
                     [ShieldCheck, t("ক্যাশ অন ডেলিভারি", "Cash on delivery")],
                   ].map(([Icon, label]: any, i) => (
@@ -857,7 +857,7 @@ export default function Storefront({
                     <p>
                       <a href={"mailto:" + content.email}>{content.email}</a>
                     </p>
-                    <p>Rajshahi, Bangladesh</p>
+                    <p>{t("বাংলাদেশ", "Bangladesh")}</p>
                   </>
                 ) : (
                   <p>{content[slug + "_" + lang]}</p>
@@ -923,8 +923,8 @@ export default function Storefront({
             </Link>
             <p>
               {t(
-                "ঋতুর সাথে, মাটির কাছে।\nরাজশাহী থেকে বাংলার আপন স্বাদ।",
-                "Seasonal by nature. Bengali at heart.\nA taste of home, from Rajshahi.",
+                "ঋতুর সাথে, মাটির কাছে।\nবাংলার আপন স্বাদ।",
+                "Seasonal by nature. Bengali at heart.\nA taste of home for Bangladesh.",
               )}
             </p>
           </div>
@@ -958,7 +958,7 @@ export default function Storefront({
             <h4>{t("যোগাযোগ", "Stay in touch")}</h4>
             <a href={"tel:" + content.phone}>{content.phone}</a>
             <a href={"mailto:" + content.email}>{content.email}</a>
-            <span>Rajshahi, Bangladesh</span>
+            <span>{t("বাংলাদেশ", "Bangladesh")}</span>
             <Link href="/admin">{t("ব্যবস্থাপনা", "Owner dashboard")} ↗</Link>
           </div>
         </div>
