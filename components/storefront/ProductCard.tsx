@@ -19,7 +19,7 @@ interface ProductCardProps {
   categories: Array<{ id: string; en: string; bn: string }>;
   wished: boolean;
   onWish: (id: string) => void;
-  onAdd: (product: Product, weight: number) => void | boolean;
+  onAdd: (product: Product, weight: number, quantity?: number, source?: HTMLElement) => void | boolean;
 }
 
 export default function ProductCard({
@@ -41,7 +41,7 @@ export default function ProductCard({
   const [weight, setWeight] = useState(p.weights[0]);
   const live = isProductPurchaseEligible(p, weight * purchaseRules(p).min_quantity);
   return (
-    <article className="product">
+    <article className="product premium-product-card">
       <div className="product-visual">
         <Link href={href("products/" + p.id)}>
           <EditorialImage
@@ -71,6 +71,9 @@ export default function ProductCard({
         <Link href={href("products/" + p.id)}>
           <h3>{p[lang]}</h3>
         </Link>
+        <Link className="product-explore" href={href("products/" + p.id)}>
+          {t("পণ্যটি দেখুন", "Explore product")}
+        </Link>
         <p className="product-description">
           {p[lang === "bn" ? "description_bn" : "description_en"]}
         </p>
@@ -93,8 +96,9 @@ export default function ProductCard({
         <button
           className="add"
           disabled={!live}
-          onClick={() => {
-            if (onAdd(p, weight) !== false) setAdded(true);
+          onClick={(event) => {
+            if (onAdd(p, weight, undefined, event.currentTarget) !== false)
+              setAdded(true);
           }}
         >
           {live
