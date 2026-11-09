@@ -46,7 +46,7 @@ import {
   recordProductStockEdit,
 } from "@/lib/inventory";
 import { purchaseRulesSchema } from "@/lib/purchase-rules";
-import { assertCurrentWeightPricingSupported } from "@/lib/product-package";
+import { supportsCurrentWeightPricing } from "@/lib/product-package";
 import { readCart, writeCart, reorderDraft } from "@/lib/cart";
 import { galleryError } from "@/lib/gallery";
 import {
@@ -979,7 +979,14 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       const v = productSchema.parse(
         u.role === "inventory" ? { ...b, cost: 0 } : b,
       );
-      if (v.status === "active") assertCurrentWeightPricingSupported(v.package_unit);
+      if (
+        v.status === "active" &&
+        !supportsCurrentWeightPricing(v.package_unit)
+      )
+        throw new ApiError(
+          "Non-mass package pricing is not supported for sale yet",
+          400,
+        );
       await transaction(async (db) => {
         const old = (
           await db.query("SELECT * FROM products WHERE id=$1 FOR UPDATE", [
