@@ -34,14 +34,21 @@ test("staging pool is one warm-instance connection with bounded timeouts", () =>
   assert.equal(config.idleTimeoutMillis, 10000);
 });
 
-test("staging TLS options pin CA verification and expected database hostname", () => {
+test("staging TLS options reach the pg driver with CA verification and expected hostname", async () => {
   const config = runtimeDatabasePoolConfig(production());
-  assert.deepEqual(config.ssl, {
+  const expected = {
     ca: ca + "\n",
     rejectUnauthorized: true,
     servername: "pooler.synthetic-domain.org",
     minVersion: "TLSv1.2",
-  });
+  };
+  assert.deepEqual(config.ssl, expected);
+  const pool = new Pool(config);
+  try {
+    assert.deepEqual((pool as any).options.ssl, expected);
+  } finally {
+    await pool.end();
+  }
 });
 
 test("serverless pool multiplication, missing CA and malformed CA fail closed", () => {
