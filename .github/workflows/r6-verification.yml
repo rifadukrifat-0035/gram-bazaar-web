@@ -10,6 +10,7 @@ on:
       - feat/r7-reconciliation-*
       - feat/r7ef-*
       - feat/r7g-*
+      - feat/r7h-*
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -74,8 +75,10 @@ jobs:
         run: node --import tsx scripts/verify-r6-security-versions.ts
       - name: Production dependency advisory audit
         run: npm audit --omit=dev
-      - name: Focused R7 reconciliation, tracking and courier tests
-        run: node --import tsx --test tests/r7g-animation.test.ts tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
+      - name: Full dependency advisory audit
+        run: npm audit
+      - name: Focused R7/R7H reconciliation, release and safety tests
+        run: node --import tsx --test tests/r7h-final-audit.test.ts tests/r7g-animation.test.ts tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
       - name: Unit and API regression tests
         run: npm test
       - name: TypeScript validation
@@ -156,7 +159,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r7g-owner-preview-${{ github.sha }}
+          name: r7h-owner-review-${{ github.sha }}
           path: test-results/owner-preview
           if-no-files-found: warn
           retention-days: 7
