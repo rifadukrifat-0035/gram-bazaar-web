@@ -9,6 +9,7 @@ on:
       - feat/r7d-r7h-final-development
       - feat/r7-reconciliation-*
       - feat/r7ef-*
+      - feat/r7g-*
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -74,7 +75,7 @@ jobs:
       - name: Production dependency advisory audit
         run: npm audit --omit=dev
       - name: Focused R7 reconciliation, tracking and courier tests
-        run: node --import tsx --test tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
+        run: node --import tsx --test tests/r7g-animation.test.ts tests/r7ef-catalogue-language.test.ts tests/r7-reconciliation.test.ts tests/r7d-tracking.test.ts tests/r7c-courier-dispatch.test.ts tests/r7c-adapter-safety.test.ts tests/r6-seo.test.ts
       - name: Unit and API regression tests
         run: npm test
       - name: TypeScript validation
@@ -127,6 +128,8 @@ jobs:
         run: npm run test:e2e -- tests/e2e/r6-origin-regression.spec.ts tests/e2e/storefront.spec.ts --project=desktop
       - name: Focused R7D customer tracking E2E
         run: npm run test:e2e -- tests/e2e/r7d-tracking.spec.ts --project=desktop
+      - name: Focused R7G premium interaction E2E
+        run: npm run test:e2e -- tests/e2e/r7g-animation.spec.ts --project=desktop
       # Run each project against a separately seeded, marker-owned PGlite DB.
       # This avoids cross-project login counters/order state while retaining
       # all test cases and production authentication limits.
