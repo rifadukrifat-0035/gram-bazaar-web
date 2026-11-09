@@ -87,6 +87,38 @@ jobs:
           SITE_URL: https://ci-preview.example.invalid
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
         run: npm run build
+      - name: Checkout verified R7E/F baseline for production JS comparison
+        uses: actions/checkout@v4
+        with:
+          ref: c356d9b65470d787d2c2e9e224034f2dd92b35c9
+          path: .r7g-baseline
+          persist-credentials: false
+      - name: Measure added R7G production JavaScript
+        env:
+          SITE_URL: https://ci-preview.example.invalid
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/isolated_build_no_server
+        run: |
+          set -euo pipefail
+          ln -s "$GITHUB_WORKSPACE/node_modules" "$GITHUB_WORKSPACE/.r7g-baseline/node_modules"
+          (
+            cd "$GITHUB_WORKSPACE/.r7g-baseline"
+            npm run build
+          )
+          node scripts/report-r7g-js-size.mjs .next/static/chunks > /tmp/r7g-current-js.json
+          node scripts/report-r7g-js-size.mjs .r7g-baseline/.next/static/chunks > /tmp/r7g-baseline-js.json
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const baseline=JSON.parse(fs.readFileSync("/tmp/r7g-baseline-js.json","utf8"));
+          const current=JSON.parse(fs.readFileSync("/tmp/r7g-current-js.json","utf8"));
+          const result={
+            baseline,
+            current,
+            deltaRawBytes:current.rawBytes-baseline.rawBytes,
+            deltaGzipBytes:current.gzipBytes-baseline.gzipBytes,
+            deltaGzipPercent:Number((((current.gzipBytes-baseline.gzipBytes)/baseline.gzipBytes)*100).toFixed(3))
+          };
+          console.log("R7G_PRODUCTION_JS_DELTA="+JSON.stringify(result));
+          JS
       - name: Verify built production startup refusal
         # Production-server config must refuse unsafe real-production bindings.
         # The existing owned, disposable E2E marker remains the only exception.
