@@ -159,6 +159,16 @@ test("product rule edits preserve old-client configuration and require audited s
     403,
   );
   assert.equal(
+    (
+      await request(
+        "admin/product",
+        { ...inventoryBody, package_unit: "g" },
+        "inventory",
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
     (await request("admin/product", { ...body, stock: 11000 })).status,
     400,
   );
