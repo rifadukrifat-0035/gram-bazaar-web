@@ -787,6 +787,7 @@ export default function Storefront({
                 t={t}
                 lang={lang}
                 href={href}
+                categories={data.categories}
               />
             )}
             {slug === "cart" && (
