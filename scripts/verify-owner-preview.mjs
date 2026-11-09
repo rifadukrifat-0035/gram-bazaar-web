@@ -77,8 +77,16 @@ test(
     }, 170000);
     const scans = [],
       screenshots = [],
+      reviewManifest = [],
       external = [];
-    async function capture(page, name) {
+    const sourceGitSha = process.env.GITHUB_SHA ?? null;
+    if (process.env.GITHUB_ACTIONS === "true")
+      assert.match(
+        sourceGitSha ?? "",
+        /^[a-f0-9]{40}$/,
+        "CI owner-review evidence must identify the exact Git source SHA",
+      );
+    async function capture(page, name, scenario = name) {
       await page.evaluate(() => document.fonts.ready);
       // Exercise actual scrolling so below-fold lazy assets are represented in
       // the review pack. A full-page screenshot alone does not load them.
@@ -132,10 +140,22 @@ test(
         impact: v.impact,
         targets: v.nodes.map((n) => n.target),
       }));
+      const incompleteRules = result.incomplete.map((v) => v.id);
       scans.push({
         view: name,
         violations,
-        incompleteRules: result.incomplete.map((v) => v.id),
+        incompleteRules,
+      });
+      const viewport = page.viewportSize();
+      reviewManifest.push({
+        scenario,
+        file: name + ".png",
+        path: new URL(page.url()).pathname,
+        viewport,
+        accessibility: {
+          automatedAxeViolations: violations.length,
+          incompleteRules,
+        },
       });
       assert.deepEqual(violations, [], "Unexcluded WCAG findings at " + name);
     }
@@ -284,7 +304,24 @@ test(
         "Owner preview checkout must create the synthetic order",
       );
       await page.getByRole("heading", { name: "Thank you!" }).waitFor();
-      await capture(page, "confirmation-demo");
+      await capture(page, "confirmation-demo", "Guest COD order confirmation");
+      const lastOrder = await page.evaluate(() => {
+        try {
+          return JSON.parse(sessionStorage.getItem("gram-last-order") || "null");
+        } catch {
+          return null;
+        }
+      });
+      assert.match(lastOrder?.id ?? "", /^GB-[A-Z0-9]{8}$/);
+      assert.equal(typeof lastOrder?.token, "string");
+      assert(lastOrder.token.length >= 16);
+      phase = "customer tracking";
+      await page.goto(origin + "/en/tracking");
+      await page.getByRole("button", { name: "Find my order" }).click();
+      await page
+        .getByRole("region", { name: "Recorded order progress" })
+        .waitFor();
+      await capture(page, "customer-order-tracking", "Private customer order tracking");
       phase = "customer account";
       await page.goto(origin + "/en/login");
       await page
@@ -346,12 +383,32 @@ test(
       await page
         .getByRole("button", { name: "Products", exact: true })
         .waitFor();
-      await capture(page, "admin-dashboard");
+      await capture(page, "admin-dashboard", "Owner administration overview");
       await page.getByRole("button", { name: "Products", exact: true }).click();
       await page
         .getByRole("button", { name: "Add product", exact: true })
         .waitFor();
-      await capture(page, "admin-products");
+      await capture(page, "admin-products", "Admin product catalogue and stock summary");
+      await page.getByRole("button", { name: "Inventory", exact: true }).click();
+      await page
+        .getByRole("heading", { name: "Inventory", exact: true })
+        .waitFor();
+      await capture(page, "admin-inventory", "Admin inventory management");
+      await page.getByRole("button", { name: "Orders", exact: true }).click();
+      await page.getByLabel("Search orders").fill(lastOrder.id);
+      await page.getByRole("button", { name: "Search orders" }).click();
+      const orderRegion = page.getByRole("region", { name: "Filtered orders" });
+      await orderRegion.getByText(lastOrder.id, { exact: true }).waitFor();
+      await orderRegion.getByRole("button", { name: "Manage ↗" }).click();
+      await page.getByRole("heading", { name: "Admin verification" }).waitFor();
+      await page
+        .getByRole("heading", { name: "Courier dispatch & booking" })
+        .waitFor();
+      await capture(
+        page,
+        "admin-order-review-dispatch",
+        "Admin order verification and manual courier dispatch boundaries",
+      );
       const notifications = await (
         await page.request.get(origin + "/api/admin/notifications")
       ).json();
@@ -409,8 +466,10 @@ test(
         path.join(artifacts, "review-evidence.json"),
         JSON.stringify(
           {
+            sourceGitSha,
             runtimeSourceSHA256: sourceHash,
             screenshots,
+            reviewManifest,
             scans,
             externalRequests: external,
             profile:
