@@ -13,6 +13,7 @@ on:
       - feat/r7h-*
       - feat/step-3-2b-secure-backup-workflow-20261117
       - feat/step-3-2d7-backup-transport-hardening-20261117
+      - feat/step-3-2d9-legacy-recovery-reconciliation-20261117
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -45,6 +46,11 @@ jobs:
 
       - name: Verify manual backup source with synthetic archive (offline container)
         run: node scripts/verify-backup-postgres.mjs
+
+      - name: Verify source-only legacy recovery and catalog manifest (offline container)
+        run: |
+          node scripts/reconcile-legacy.mjs --check
+          node scripts/verify-recovery-postgres.mjs
 
       - name: Verify R7B review and commerce concurrency (offline container)
         run: node scripts/verify-r5-review-postgres.mjs

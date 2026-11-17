@@ -1,0 +1,4531 @@
+{
+  "formatVersion": 1,
+  "historicalEvidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit",
+  "currentRowCount": {
+    "status": "unknown",
+    "value": null
+  },
+  "aggregate": {
+    "tables": {
+      "status": "verified-difference",
+      "expected": 23,
+      "historical": 15,
+      "evidence": "Complete historical table-name inventory versus executed source target"
+    },
+    "columns": {
+      "status": "verified-difference",
+      "expected": 182,
+      "historical": 88,
+      "evidence": "Aggregate only; no column identities inferred"
+    },
+    "primaryKeys": {
+      "status": "verified-difference",
+      "expected": 23,
+      "historical": 15,
+      "evidence": "Aggregate counts only"
+    },
+    "foreignKeys": {
+      "status": "verified-difference",
+      "expected": 19,
+      "historical": 9,
+      "evidence": "Aggregate counts and nine source-column/target-table relationships supplied"
+    },
+    "indexes": {
+      "status": "verified-difference",
+      "expected": 52,
+      "historical": 22,
+      "evidence": "Aggregate only; no legacy index definitions supplied"
+    },
+    "policies": {
+      "status": "verified-match",
+      "expected": 0,
+      "historical": 0,
+      "evidence": "Executed target and historical audit both have zero public policies"
+    },
+    "triggers": {
+      "status": "verified-match",
+      "expected": 0,
+      "historical": 0,
+      "evidence": "User-defined public table triggers only"
+    }
+  },
+  "tables": [
+    {
+      "table": "audit",
+      "expectedManifestPointer": "expected.tables[name=audit]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "actor",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "action",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "detail",
+            "type": "jsonb",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "audit_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "audit_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX audit_pkey ON public.audit USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "carts",
+      "expectedManifestPointer": "expected.tables[name=carts]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "items",
+            "type": "jsonb",
+            "default": "'[]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "carts_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (user_id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "carts_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ],
+        "historical": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "carts_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX carts_pkey ON public.carts USING btree (user_id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "categories",
+      "expectedManifestPointer": "expected.tables[name=categories]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "en",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "bn",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "categories_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "categories_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "courier_booking_commands",
+      "expectedManifestPointer": "expected.tables[name=courier_booking_commands]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "key",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "booking_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "actor",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "request_hash",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "courier_booking_commands_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (key)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "courier_booking_commands_booking_id_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (booking_id, order_id) REFERENCES courier_bookings(id, order_id)"
+          },
+          {
+            "kind": "f",
+            "name": "courier_booking_commands_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "courier_booking_commands_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX courier_booking_commands_pkey ON public.courier_booking_commands USING btree (key)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "courier_bookings",
+      "expectedManifestPointer": "expected.tables[name=courier_bookings]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "provider",
+            "type": "text",
+            "default": "'manual'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "booking_state",
+            "type": "text",
+            "default": "'not_booked'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "idempotency_key",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "request_hash",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "courier_reference",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "tracking_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "consignment_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "cod_amount",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "recipient_snapshot",
+            "type": "jsonb",
+            "default": "'{}'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "error_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "error_message",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "reconciliation_reason",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "actor",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "revision",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "mode",
+            "type": "text",
+            "default": "'legacy'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "history",
+            "type": "jsonb",
+            "default": "'[]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "lease_token",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "lease_expires_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "courier_bookings_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "courier_bookings_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "courier_booking_identity",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX courier_booking_identity ON public.courier_bookings USING btree (id, order_id)"
+          },
+          {
+            "name": "courier_booking_one_active",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX courier_booking_one_active ON public.courier_bookings USING btree (order_id) WHERE (booking_state = ANY (ARRAY['booking_requested'::text, 'processing'::text, 'confirmed'::text, 'outcome_unknown'::text, 'reconciliation_required'::text, 'manually_recorded'::text, 'cancel_requested'::text, 'cancel_failed'::text, 'cancel_unknown'::text]))"
+          },
+          {
+            "name": "courier_bookings_idempotency_key_key",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX courier_bookings_idempotency_key_key ON public.courier_bookings USING btree (idempotency_key)"
+          },
+          {
+            "name": "courier_bookings_order",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX courier_bookings_order ON public.courier_bookings USING btree (order_id, created_at DESC, id DESC)"
+          },
+          {
+            "name": "courier_bookings_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX courier_bookings_pkey ON public.courier_bookings USING btree (id)"
+          },
+          {
+            "name": "courier_bookings_state",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX courier_bookings_state ON public.courier_bookings USING btree (booking_state) WHERE (booking_state = ANY (ARRAY['booking_requested'::text, 'processing'::text, 'outcome_unknown'::text, 'reconciliation_required'::text]))"
+          },
+          {
+            "name": "courier_bookings_tracking",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX courier_bookings_tracking ON public.courier_bookings USING btree (tracking_code) WHERE (tracking_code IS NOT NULL)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "c",
+            "name": "courier_bookings_booking_state_check",
+            "validated": true,
+            "definition": "CHECK ((booking_state = ANY (ARRAY['not_booked'::text, 'booking_requested'::text, 'processing'::text, 'confirmed'::text, 'known_rejected'::text, 'outcome_unknown'::text, 'reconciliation_required'::text, 'manually_recorded'::text, 'cancel_requested'::text, 'cancel_confirmed'::text, 'cancel_failed'::text, 'cancel_unknown'::text])))"
+          },
+          {
+            "kind": "c",
+            "name": "courier_bookings_cod_amount_check",
+            "validated": true,
+            "definition": "CHECK ((cod_amount >= 0))"
+          },
+          {
+            "kind": "u",
+            "name": "courier_bookings_idempotency_key_key",
+            "validated": true,
+            "definition": "UNIQUE (idempotency_key)"
+          },
+          {
+            "kind": "c",
+            "name": "courier_bookings_mode_check",
+            "validated": true,
+            "definition": "CHECK ((mode = ANY (ARRAY['legacy'::text, 'manual'::text, 'fixture'::text])))"
+          },
+          {
+            "kind": "c",
+            "name": "courier_bookings_provider_check",
+            "validated": true,
+            "definition": "CHECK ((provider = ANY (ARRAY['manual'::text, 'steadfast'::text, 'pathao'::text])))"
+          },
+          {
+            "kind": "c",
+            "name": "courier_bookings_revision_check",
+            "validated": true,
+            "definition": "CHECK ((revision >= 0))"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "customer_notes",
+      "expectedManifestPointer": "expected.tables[name=customer_notes]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "phone",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "note",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "customer_notes_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (phone)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "customer_notes_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX customer_notes_pkey ON public.customer_notes USING btree (phone)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "events",
+      "expectedManifestPointer": "expected.tables[name=events]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "session",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "path",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "source",
+            "type": "text",
+            "default": "'direct'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "events_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "events_date",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX events_date ON public.events USING btree (created_at)"
+          },
+          {
+            "name": "events_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "inventory",
+      "expectedManifestPointer": "expected.tables[name=inventory]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "product_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "delta",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "actor",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "reason",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "quarantine_delta",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "balance_stock",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "balance_quarantined",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "request_hash",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "inventory_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "inventory_product_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+          }
+        ],
+        "historical": [
+          {
+            "column": "product_id",
+            "target": "products"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "inventory_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX inventory_pkey ON public.inventory USING btree (id)"
+          },
+          {
+            "name": "inventory_product_date",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX inventory_product_date ON public.inventory USING btree (product_id, created_at DESC, id DESC)"
+          },
+          {
+            "name": "inventory_return_order",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX inventory_return_order ON public.inventory USING btree (order_id, product_id, kind)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "media",
+      "expectedManifestPointer": "expected.tables[name=media]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "mime",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "data",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "media_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "media_created_id_idx",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX media_created_id_idx ON public.media USING btree (COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+          },
+          {
+            "name": "media_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX media_pkey ON public.media USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "mfa_challenges",
+      "expectedManifestPointer": "expected.tables[name=mfa_challenges]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "token_hash",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "expires_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "attempts",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "mfa_challenges_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (token_hash)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "mfa_challenges_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "mfa_challenges_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX mfa_challenges_pkey ON public.mfa_challenges USING btree (token_hash)"
+          },
+          {
+            "name": "mfa_challenges_user_id_idx",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX mfa_challenges_user_id_idx ON public.mfa_challenges USING btree (user_id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "mfa_recovery_codes",
+      "expectedManifestPointer": "expected.tables[name=mfa_recovery_codes]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "code_hash",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "mfa_recovery_codes_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (user_id, code_hash)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "mfa_recovery_codes_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "mfa_recovery_codes_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX mfa_recovery_codes_pkey ON public.mfa_recovery_codes USING btree (user_id, code_hash)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "notification_outbox",
+      "expectedManifestPointer": "expected.tables[name=notification_outbox]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "event_key",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "product_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "channel",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "locale",
+            "type": "text",
+            "default": "'bn'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "attempts",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "next_attempt_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "lease_token",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "lease_until",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "failure_category",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "external_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "acknowledged_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "acknowledged_by",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "notification_outbox_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "notification_outbox_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+          },
+          {
+            "kind": "f",
+            "name": "notification_outbox_product_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "notification_outbox_event_key_channel_key",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX notification_outbox_event_key_channel_key ON public.notification_outbox USING btree (event_key, channel)"
+          },
+          {
+            "name": "notification_outbox_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX notification_outbox_pkey ON public.notification_outbox USING btree (id)"
+          },
+          {
+            "name": "outbox_chronology",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX outbox_chronology ON public.notification_outbox USING btree (created_at DESC, id DESC)"
+          },
+          {
+            "name": "outbox_order",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX outbox_order ON public.notification_outbox USING btree (order_id)"
+          },
+          {
+            "name": "outbox_pending",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX outbox_pending ON public.notification_outbox USING btree (next_attempt_at, created_at, id) WHERE (status = ANY (ARRAY['pending'::text, 'retry'::text]))"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "c",
+            "name": "notification_outbox_attempts_check",
+            "validated": true,
+            "definition": "CHECK (((attempts >= 0) AND (attempts <= 5)))"
+          },
+          {
+            "kind": "c",
+            "name": "notification_outbox_channel_check",
+            "validated": true,
+            "definition": "CHECK ((channel = ANY (ARRAY['internal'::text, 'email'::text, 'sms'::text])))"
+          },
+          {
+            "kind": "u",
+            "name": "notification_outbox_event_key_channel_key",
+            "validated": true,
+            "definition": "UNIQUE (event_key, channel)"
+          },
+          {
+            "kind": "c",
+            "name": "notification_outbox_locale_check",
+            "validated": true,
+            "definition": "CHECK ((locale = ANY (ARRAY['bn'::text, 'en'::text])))"
+          },
+          {
+            "kind": "c",
+            "name": "notification_outbox_status_check",
+            "validated": true,
+            "definition": "CHECK ((status = ANY (ARRAY['recorded'::text, 'disabled'::text, 'pending'::text, 'processing'::text, 'retry'::text, 'confirmed'::text, 'failed'::text, 'unknown'::text])))"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "orders",
+      "expectedManifestPointer": "expected.tables[name=orders]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "token_hash",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "request_key",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "request_hash",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "customer",
+            "type": "jsonb",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "items",
+            "type": "jsonb",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "subtotal",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "shipping",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "total",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "cost",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "default": "'awaiting'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "payment",
+            "type": "text",
+            "default": "'pending'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "method",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "shipment",
+            "type": "jsonb",
+            "default": "'{}'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "history",
+            "type": "jsonb",
+            "default": "'[]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "locale",
+            "type": "text",
+            "default": "'bn'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "cost_items",
+            "type": "jsonb",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "review_status",
+            "type": "text",
+            "default": "'pending'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "review_revision",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "review_history",
+            "type": "jsonb",
+            "default": "'[]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "orders_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "orders_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+          }
+        ],
+        "historical": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "orders_awaiting_age",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_awaiting_age ON public.orders USING btree (created_at, id) WHERE (status = 'awaiting'::text)"
+          },
+          {
+            "name": "orders_chronology_seek",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_chronology_seek ON public.orders USING btree (COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+          },
+          {
+            "name": "orders_customer_phone_seek",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_customer_phone_seek ON public.orders USING btree (((customer ->> 'phone'::text)), COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+          },
+          {
+            "name": "orders_date",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_date ON public.orders USING btree (created_at)"
+          },
+          {
+            "name": "orders_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+          },
+          {
+            "name": "orders_request_key_key",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX orders_request_key_key ON public.orders USING btree (request_key)"
+          },
+          {
+            "name": "orders_review_date",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_review_date ON public.orders USING btree (review_status, created_at DESC, id DESC) WHERE (status = ANY (ARRAY['awaiting'::text, 'confirmed'::text, 'packing'::text, 'ready'::text]))"
+          },
+          {
+            "name": "orders_user",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_user ON public.orders USING btree (user_id)"
+          },
+          {
+            "name": "orders_user_chronology_seek",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX orders_user_chronology_seek ON public.orders USING btree (user_id, COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "c",
+            "name": "orders_locale_check",
+            "validated": true,
+            "definition": "CHECK ((locale = ANY (ARRAY['bn'::text, 'en'::text])))"
+          },
+          {
+            "kind": "u",
+            "name": "orders_request_key_key",
+            "validated": true,
+            "definition": "UNIQUE (request_key)"
+          },
+          {
+            "kind": "c",
+            "name": "orders_review_revision_check",
+            "validated": true,
+            "definition": "CHECK ((review_revision >= 0))"
+          },
+          {
+            "kind": "c",
+            "name": "orders_review_status_check",
+            "validated": true,
+            "definition": "CHECK ((review_status = ANY (ARRAY['pending'::text, 'approved'::text, 'hold'::text, 'rejected'::text, 'legacy'::text])))"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "preferences",
+      "expectedManifestPointer": "expected.tables[name=preferences]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "language",
+            "type": "text",
+            "default": "'bn'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "preferences_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (user_id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "preferences_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ],
+        "historical": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "preferences_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX preferences_pkey ON public.preferences USING btree (user_id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "privacy_requests",
+      "expectedManifestPointer": "expected.tables[name=privacy_requests]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "kind",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "default": "'requested'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "reviewed_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "privacy_requests_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "privacy_requests_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "privacy_open_requests_unique",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX privacy_open_requests_unique ON public.privacy_requests USING btree (user_id, kind) WHERE (status = 'requested'::text)"
+          },
+          {
+            "name": "privacy_requests_created_idx",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX privacy_requests_created_idx ON public.privacy_requests USING btree (created_at DESC, id DESC)"
+          },
+          {
+            "name": "privacy_requests_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX privacy_requests_pkey ON public.privacy_requests USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "c",
+            "name": "privacy_requests_kind_check",
+            "validated": true,
+            "definition": "CHECK ((kind = ANY (ARRAY['delete_account'::text, 'correct_data'::text])))"
+          },
+          {
+            "kind": "c",
+            "name": "privacy_requests_status_check",
+            "validated": true,
+            "definition": "CHECK ((status = ANY (ARRAY['requested'::text, 'resolved'::text, 'rejected'::text])))"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "products",
+      "expectedManifestPointer": "expected.tables[name=products]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "sku",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "en",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "bn",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "description_en",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "description_bn",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "category",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "price",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "cost",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "stock",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "reserved",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "threshold",
+            "type": "integer",
+            "default": "5000",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "status",
+            "type": "text",
+            "default": "'active'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "weights",
+            "type": "jsonb",
+            "default": "'[500, 1000, 2000]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "image",
+            "type": "text",
+            "default": "'/jaggery.svg'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "featured",
+            "type": "boolean",
+            "default": "false",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "gallery",
+            "type": "jsonb",
+            "default": "'[]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "min_quantity",
+            "type": "integer",
+            "default": "1",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "max_quantity",
+            "type": "integer",
+            "default": "50",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "quantity_step",
+            "type": "integer",
+            "default": "1",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "quarantined",
+            "type": "integer",
+            "default": "0",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "delivery_rules",
+            "type": "jsonb",
+            "default": "'{}'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "package_value",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "package_unit",
+            "type": "text",
+            "default": "'kg'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "shipping_weight_grams",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "products_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "products_category_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (category) REFERENCES categories(id)"
+          }
+        ],
+        "historical": [
+          {
+            "column": "category",
+            "target": "categories"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "products_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)"
+          },
+          {
+            "name": "products_sku_key",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX products_sku_key ON public.products USING btree (sku)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "c",
+            "name": "products_check",
+            "validated": true,
+            "definition": "CHECK (((reserved >= 0) AND (reserved <= stock)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_cost_check",
+            "validated": true,
+            "definition": "CHECK ((cost >= 0))"
+          },
+          {
+            "kind": "c",
+            "name": "products_max_quantity_check",
+            "validated": true,
+            "definition": "CHECK (((max_quantity >= 1) AND (max_quantity <= 50)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_min_quantity_check",
+            "validated": true,
+            "definition": "CHECK (((min_quantity >= 1) AND (min_quantity <= 50)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_package_unit",
+            "validated": true,
+            "definition": "CHECK ((package_unit = ANY (ARRAY['kg'::text, 'g'::text, 'l'::text, 'ml'::text, 'piece'::text])))"
+          },
+          {
+            "kind": "c",
+            "name": "products_package_value_positive",
+            "validated": true,
+            "definition": "CHECK (((package_value IS NULL) OR (package_value > 0)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_price_check",
+            "validated": true,
+            "definition": "CHECK ((price >= 0))"
+          },
+          {
+            "kind": "c",
+            "name": "products_quantity_rules",
+            "validated": true,
+            "definition": "CHECK (((min_quantity <= max_quantity) AND (((max_quantity - min_quantity) % quantity_step) = 0)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_quantity_step_check",
+            "validated": true,
+            "definition": "CHECK (((quantity_step >= 1) AND (quantity_step <= 50)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_quarantined_check",
+            "validated": true,
+            "definition": "CHECK (((quarantined >= 0) AND (quarantined <= 100000000)))"
+          },
+          {
+            "kind": "c",
+            "name": "products_shipping_weight_positive",
+            "validated": true,
+            "definition": "CHECK (((shipping_weight_grams IS NULL) OR (shipping_weight_grams > 0)))"
+          },
+          {
+            "kind": "u",
+            "name": "products_sku_key",
+            "validated": true,
+            "definition": "UNIQUE (sku)"
+          },
+          {
+            "kind": "c",
+            "name": "products_stock_check",
+            "validated": true,
+            "definition": "CHECK ((stock >= 0))"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "rate_limits",
+      "expectedManifestPointer": "expected.tables[name=rate_limits]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "key",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "count",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "expires_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "rate_limits_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (key)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "rate_limits_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX rate_limits_pkey ON public.rate_limits USING btree (key)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "reviews",
+      "expectedManifestPointer": "expected.tables[name=reviews]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "product_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "rating",
+            "type": "integer",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "message",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "moderation",
+            "type": "text",
+            "default": "'pending'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "reviews_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "reviews_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+          },
+          {
+            "kind": "f",
+            "name": "reviews_product_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+          },
+          {
+            "kind": "f",
+            "name": "reviews_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+          }
+        ],
+        "historical": [
+          {
+            "column": "order_id",
+            "target": "orders"
+          },
+          {
+            "column": "product_id",
+            "target": "products"
+          },
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "reviews_order_id_product_id_key",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX reviews_order_id_product_id_key ON public.reviews USING btree (order_id, product_id)"
+          },
+          {
+            "name": "reviews_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX reviews_pkey ON public.reviews USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "u",
+            "name": "reviews_order_id_product_id_key",
+            "validated": true,
+            "definition": "UNIQUE (order_id, product_id)"
+          },
+          {
+            "kind": "c",
+            "name": "reviews_rating_check",
+            "validated": true,
+            "definition": "CHECK (((rating >= 1) AND (rating <= 5)))"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "sessions",
+      "expectedManifestPointer": "expected.tables[name=sessions]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "token",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "expires_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "mfa_verified_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "sessions_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (token)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "sessions_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ],
+        "historical": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "sessions_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (token)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "settings",
+      "expectedManifestPointer": "expected.tables[name=settings]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "key",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "value",
+            "type": "jsonb",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "settings_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (key)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "settings_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX settings_pkey ON public.settings USING btree (key)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "shipment_events",
+      "expectedManifestPointer": "expected.tables[name=shipment_events]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "order_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "actor",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "detail",
+            "type": "jsonb",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "shipment_events_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "shipment_events_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "shipment_events_order",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE INDEX shipment_events_order ON public.shipment_events USING btree (order_id, created_at DESC, id DESC)"
+          },
+          {
+            "name": "shipment_events_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX shipment_events_pkey ON public.shipment_events USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "staff_mfa",
+      "expectedManifestPointer": "expected.tables[name=staff_mfa]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "user_id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "secret_ciphertext",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "enabled",
+            "type": "boolean",
+            "default": "false",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "last_step",
+            "type": "bigint",
+            "default": "'-1'::integer",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "pending_until",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "staff_mfa_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (user_id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "presenceStatus": "not-applicable"
+      },
+      "foreignKeys": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "kind": "f",
+            "name": "staff_mfa_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ],
+        "historical": null,
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable",
+        "expected": [
+          {
+            "name": "staff_mfa_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX staff_mfa_pkey ON public.staff_mfa USING btree (user_id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "uniquesAndChecks": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory"
+      },
+      "rls": {
+        "status": "not-applicable",
+        "expected": true,
+        "historical": null,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "not-applicable",
+        "expected": [],
+        "historical": null,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": null,
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "not-applicable",
+        "expected": null,
+        "historical": null,
+        "evidence": "Table absent from complete historical inventory",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    },
+    {
+      "table": "users",
+      "expectedManifestPointer": "expected.tables[name=users]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "columns": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "id",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "email",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "name",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "password",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "role",
+            "type": "text",
+            "default": "'customer'::text",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "addresses",
+            "type": "jsonb",
+            "default": "'[]'::jsonb",
+            "notNull": true,
+            "identity": "",
+            "generated": ""
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": "",
+            "generated": ""
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "verifiedLegacyColumns": null,
+        "provablyMissingColumns": null,
+        "provablyAdditionalColumns": null
+      },
+      "primaryKeys": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "p",
+            "name": "users_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ],
+        "historical": {
+          "count": 1,
+          "definition": null
+        },
+        "evidence": "No reliable legacy definitions supplied",
+        "presenceStatus": "verified-match"
+      },
+      "foreignKeys": {
+        "status": "unknown",
+        "expected": [],
+        "historical": [],
+        "evidence": "Only source column and target table match; target columns, actions, deferrability, validation and names remain unknown",
+        "relationshipStatus": "verified-match"
+      },
+      "indexes": {
+        "status": "unknown",
+        "expected": [
+          {
+            "name": "users_email_key",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX users_email_key ON public.users USING btree (email)"
+          },
+          {
+            "name": "users_pkey",
+            "ready": true,
+            "valid": true,
+            "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "uniquesAndChecks": {
+        "status": "unknown",
+        "expected": [
+          {
+            "kind": "u",
+            "name": "users_email_key",
+            "validated": true,
+            "definition": "UNIQUE (email)"
+          }
+        ],
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied"
+      },
+      "rls": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true,
+        "evidence": "Enabled status only; legacy FORCE RLS unknown"
+      },
+      "policies": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "triggers": {
+        "status": "verified-match",
+        "expected": [],
+        "historical": [],
+        "evidence": "Owner-provided read-only audit summary as of 2026-11-17; not a fresh audit"
+      },
+      "functions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "Source creates no functions; historical function inventory absent"
+      },
+      "extensions": {
+        "status": "unknown",
+        "expected": [],
+        "historical": null,
+        "evidence": "No migration CREATE EXTENSION or explicit extension object dependency; legacy expression/type dependencies unknown"
+      },
+      "ownership": {
+        "status": "inferred",
+        "expected": "postgres",
+        "historical": "postgres",
+        "evidence": "Historical table owner verified; expected owner depends on executing migration role, fixture uses postgres"
+      },
+      "privileges": {
+        "status": "unknown",
+        "expected": null,
+        "historical": null,
+        "evidence": "No reliable legacy definitions supplied",
+        "expectedEffectiveTableAcl": "{postgres=arwdDxtm/postgres}"
+      }
+    }
+  ],
+  "historicalExtensions": [
+    [
+      "plpgsql",
+      "1.0"
+    ],
+    [
+      "pgcrypto",
+      "1.3"
+    ],
+    [
+      "uuid-ossp",
+      "1.1"
+    ],
+    [
+      "pg_stat_statements",
+      "1.11"
+    ],
+    [
+      "supabase_vault",
+      "0.3.1"
+    ]
+  ],
+  "managedSchemas": {
+    "auth": {
+      "tables": 27,
+      "rlsEnabled": 16
+    },
+    "storage": {
+      "tables": 10,
+      "rlsEnabled": 10,
+      "buckets": 0,
+      "objects": 0,
+      "buckets_vectors": 0
+    },
+    "realtime": {
+      "tables": 3,
+      "rlsEnabled": 1
+    },
+    "vault": {
+      "tables": 1
+    },
+    "other": [
+      "extensions",
+      "graphql",
+      "graphql_public",
+      "pgbouncer"
+    ],
+    "status": "unknown",
+    "evidence": "Historical counts only; recovery excluded from public archive and requires provider-supported procedure"
+  },
+  "migrationHistory": {
+    "status": "unknown",
+    "expected": "001–016 source target without ledger",
+    "historical": "Empty Supabase listing; public.schema_migrations absent; managed histories separate",
+    "evidence": "No applied-version inference or adoption. Source target is not an existing migration history."
+  }
+}
