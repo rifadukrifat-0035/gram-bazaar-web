@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import {
   archiveSha256,
   authenticateArchive,
@@ -53,6 +53,9 @@ try {
     INSERT INTO products VALUES(1,7),(2,10);
     INSERT INTO orders VALUES(1,1,2),(2,2,1),(3,1,1);
     ALTER TABLE orders ENABLE ROW LEVEL SECURITY;`);
+  sql(`CREATE SCHEMA auth; CREATE TABLE auth.synthetic_users(id int); INSERT INTO auth.synthetic_users VALUES(1);
+    CREATE SCHEMA storage; CREATE TABLE storage.synthetic_objects(id int); INSERT INTO storage.synthetic_objects VALUES(1);
+    CREATE SCHEMA custom_fixture; CREATE TABLE custom_fixture.excluded(id int);`);
   const snapshot = (db: string) =>
     sql(
       `SELECT
@@ -69,7 +72,17 @@ try {
     database: "postgres",
     user: "backup_reader",
   };
-  const plan = dumpPlan(target, "/run/gram-backup/ca", "/run/gram-backup/pass");
+  const pem = await readFile("tests/fixtures/backup-synthetic-ca.pem", "utf8");
+  const plan = dumpPlan(
+    target,
+    {
+      file: "/run/gram-backup/ca",
+      pem,
+      sha256: createHash("sha256").update(pem).digest("hex"),
+      host: target.host,
+    },
+    "/run/gram-backup/pass",
+  );
   const readOnlyEnv = { ...env, PGOPTIONS: plan.env.PGOPTIONS };
   assert.throws(() =>
     run(
@@ -79,6 +92,14 @@ try {
     ),
   );
   run("pg_dump", [...plan.args, "--file=" + source], { env: readOnlyEnv });
+  sql(`CREATE ROLE synthetic_scope_reader; GRANT CONNECT ON DATABASE backup_fixture TO synthetic_scope_reader;
+    GRANT USAGE ON SCHEMA public TO synthetic_scope_reader;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO synthetic_scope_reader;`);
+  assert.throws(() =>
+    run("pg_dump", [...plan.args, "--file=" + dir + "/rls-denied.dump"], {
+      env: { ...readOnlyEnv, PGUSER: "synthetic_scope_reader" },
+    }),
+  );
   const plainHash = await archiveSha256(source);
   const encryptedHash = await sealArchive(source, sealed, key);
   await rm(source);
@@ -130,6 +151,7 @@ try {
     host: "owned-disposable",
   });
   run("createdb", ["--no-password", "backup_restore"]);
+  sql("DROP SCHEMA public", "backup_restore"); // Empty owned destination only; never source.
   run("pg_restore", [
     "--exit-on-error",
     "--single-transaction",
@@ -139,6 +161,14 @@ try {
     "backup_restore",
     restored,
   ]);
+  assert.equal(
+    sql(
+      "SELECT count(*) FROM pg_namespace WHERE nspname IN ('auth','storage','custom_fixture')",
+      "backup_restore",
+    ),
+    "0",
+  );
+  assert.equal(sql("SELECT count(*) FROM auth.synthetic_users"), "1");
   assert.equal(snapshot("backup_restore"), before);
   assert.equal(before, "2:3:5:5:true");
   for (const statement of [
@@ -150,7 +180,7 @@ try {
     assert.throws(() => sql(statement, "backup_restore"));
   assert.equal(snapshot("backup_restore"), before);
   console.log(
-    "PASS synthetic PostgreSQL 17: read-only custom dump; SHA256/GCM authentication; corruption/truncation/wrong-key refusal; separate restore; structure/counts/PK/FK/CHECK/RLS",
+    "PASS synthetic PostgreSQL 17: read-only custom dump; SHA256/GCM authentication; corruption/truncation/wrong-key refusal; public-only scope, managed/custom exclusion; separate restore; structure/counts/PK/FK/CHECK/RLS",
   );
 } finally {
   key.fill(0);

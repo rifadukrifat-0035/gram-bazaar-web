@@ -25,5 +25,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node --import tsx scripts/backup-operator.ts --plan
-      - run: node --import tsx --test tests/backup-policy.test.ts tests/r6-backup-file.test.ts
+      - run: node --import tsx --test tests/backup-policy.test.ts tests/backup-transport.test.ts tests/r6-backup-file.test.ts
       - run: node scripts/verify-backup-postgres.mjs

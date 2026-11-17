@@ -12,6 +12,7 @@ on:
       - feat/r7g-*
       - feat/r7h-*
       - feat/step-3-2b-secure-backup-workflow-20261117
+      - feat/step-3-2d7-backup-transport-hardening-20261117
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:

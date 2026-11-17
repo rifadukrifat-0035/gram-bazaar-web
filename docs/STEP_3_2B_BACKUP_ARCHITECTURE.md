@@ -1,5 +1,10 @@
 # Step 3.2B — manual backup source architecture
 
+Superseding source-only transport, public-only export scope, Google Drive and
+Bitwarden recovery contract: [Step 3.2D.7](STEP_3_2D7_BACKUP_TRANSPORT.md).
+The direct-only and implicit whole-database descriptions below record the original
+Step 3.2B design; Step 3.2D.7 defines the current proposed policy.
+
 Prepared 2026-11-17. Baseline: `feat/r7h-staging-db-compatibility-20261109`,
 `82ad8d77a914136bc9879634c4430468878d17e8`.
 Branch: `feat/step-3-2b-secure-backup-workflow-20261117`.

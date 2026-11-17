@@ -1,5 +1,5 @@
 // Maintenance-only policy. This module opens no connections and loads no .env.
-import { createHash } from "node:crypto";
+import { createHash, X509Certificate } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { decryptBackupFile, encryptBackupFile } from "./backup-file";
 
@@ -15,14 +15,28 @@ const refuse = (): never => {
   throw new BackupPolicyError();
 };
 export type BackupTarget = Readonly<{
+  mode?: "direct" | "session-pooler";
   project: string;
   host: string;
   database: string;
   user: string;
 }>;
 
-// Direct connections only; no pooler, URL query parameters or libpq conninfo.
-// The approval record must independently bind project/host/database/user.
+// Approval is an independent owner record, never inferred from the URL.
+function validTarget(t: BackupTarget) {
+  const mode = t.mode ?? "direct"; // Preserve legacy direct-only callers.
+  if (!/^[a-z]{20}$/.test(t.project) || t.database !== "postgres") return false;
+  if (mode === "direct")
+    return (
+      t.host === `db.${t.project}.supabase.co` &&
+      /^[a-z_][a-z0-9_]{0,62}$/.test(t.user)
+    );
+  return (
+    mode === "session-pooler" &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*\.pooler\.supabase\.com$/.test(t.host) &&
+    new RegExp(`^[a-z_][a-z0-9_]{0,62}\\.${t.project}$`).test(t.user)
+  );
+}
 export function validateBackupTarget(
   uri: string | undefined,
   approved: BackupTarget,
@@ -30,10 +44,9 @@ export function validateBackupTarget(
   try {
     if (
       !uri ||
-      !/^[a-z]{20}$/.test(approved.project) ||
-      approved.host !== `db.${approved.project}.supabase.co` ||
-      approved.database !== "postgres" ||
-      !/^[a-z_][a-z0-9_]{0,62}$/.test(approved.user)
+      !validTarget(approved) ||
+      /[\s\\]/.test(uri) ||
+      /%(?![a-fA-F0-9]{2})/.test(uri)
     )
       return refuse();
     const u = new URL(uri);
@@ -43,9 +56,9 @@ export function validateBackupTarget(
       u.pathname !== "/postgres" ||
       (u.port && u.port !== "5432") ||
       u.hash ||
-      decodeURIComponent(u.username) !== approved.user ||
+      u.username !== approved.user ||
       !u.password ||
-      /[\r\n\0]/.test(decodeURIComponent(u.password)) ||
+      /[\x00-\x20\x7f]/.test(decodeURIComponent(u.password)) ||
       [...u.searchParams].length !== 1 ||
       u.searchParams.get("sslmode") !== "verify-full"
     )
@@ -56,27 +69,46 @@ export function validateBackupTarget(
   }
 }
 
+export type ApprovedBackupCa = Readonly<{
+  file: string;
+  pem: string;
+  sha256: string; // Independently approved digest, never learned from this input.
+  host: string; // Approval must cover the endpoint for this connection mode.
+}>;
+
 // No password, URL, shell text, inherited environment or caller-supplied flags.
 // Future executor must create private 0600 passfile/CA files in owned tmpfs.
 export function dumpPlan(
   target: BackupTarget,
-  caFile: string,
+  ca: ApprovedBackupCa,
   passFile: string,
 ) {
   if (
-    target.host !== `db.${target.project}.supabase.co` ||
-    !/^[a-z]{20}$/.test(target.project) ||
-    target.database !== "postgres" ||
-    !/^[a-z_][a-z0-9_]{0,62}$/.test(target.user) ||
-    ![caFile, passFile].every((p) =>
+    !validTarget(target) ||
+    !ca ||
+    ca.host !== target.host ||
+    !/^[a-f0-9]{64}$/.test(ca.sha256) ||
+    createHash("sha256").update(ca.pem).digest("hex") !== ca.sha256 ||
+    ![ca.file, passFile].every((p) =>
       /^\/run\/gram-backup\/[a-z0-9-]+$/.test(p),
     ) ||
-    caFile === passFile
+    ca.file === passFile
   )
     return refuse();
+  try {
+    const certificate = new X509Certificate(ca.pem);
+    if (!certificate.ca) return refuse();
+  } catch {
+    return refuse();
+  }
   return {
     executable: "/usr/bin/pg_dump",
-    args: ["--format=custom", "--no-password", "--lock-wait-timeout=10s"],
+    args: [
+      "--format=custom",
+      "--no-password",
+      "--lock-wait-timeout=10s",
+      "--schema=public",
+    ],
     env: {
       PATH: "/usr/bin:/bin",
       HOME: "/run/gram-backup",
@@ -86,7 +118,7 @@ export function dumpPlan(
       PGUSER: target.user,
       PGPASSFILE: passFile,
       PGSSLMODE: "verify-full",
-      PGSSLROOTCERT: caFile,
+      PGSSLROOTCERT: ca.file,
       PGSSLMINPROTOCOLVERSION: "TLSv1.2",
       PGGSSENCMODE: "disable",
       PGCONNECT_TIMEOUT: "10",

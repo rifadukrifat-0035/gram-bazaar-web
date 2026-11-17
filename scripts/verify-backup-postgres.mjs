@@ -23,6 +23,7 @@ let created = false;
 try {
   const mounts = [
     "lib",
+    "tests/fixtures/backup-synthetic-ca.pem",
     "node_modules",
     "package.json",
     "scripts/verify-backup-postgres.ts",

@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFile, mkdtemp, writeFile, stat, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import {
   BackupPolicyError,
   validateBackupTarget,
@@ -23,6 +23,13 @@ const target = {
   host: `db.${project}.supabase.co`,
   database: "postgres",
   user: "backup_reader",
+};
+const caPem = await readFile("tests/fixtures/backup-synthetic-ca.pem", "utf8");
+const ca = {
+  file: "/run/gram-backup/ca",
+  pem: caPem,
+  sha256: createHash("sha256").update(caPem).digest("hex"),
+  host: target.host,
 };
 const secret = "SYNTHETIC_BACKUP_PASSWORD_SENTINEL";
 const uri = `postgresql://${target.user}:${secret}@${target.host}:5432/postgres?sslmode=verify-full`;
@@ -58,12 +65,13 @@ test("backup target requires credentials, approved project/database/user and exa
 });
 
 test("dump plan uses argument arrays, fixed read-only/TLS env and no inherited overrides or credentials", () => {
-  const plan = dumpPlan(target, "/run/gram-backup/ca", "/run/gram-backup/pass");
+  const plan = dumpPlan(target, ca, "/run/gram-backup/pass");
   assert.equal(plan.executable, "/usr/bin/pg_dump");
   assert.deepEqual(plan.args, [
     "--format=custom",
     "--no-password",
     "--lock-wait-timeout=10s",
+    "--schema=public",
   ]);
   assert.match(plan.env.PGOPTIONS, /default_transaction_read_only=on/);
   assert.equal(plan.env.PGSSLMODE, "verify-full");
@@ -80,11 +88,7 @@ test("dump plan uses argument arrays, fixed read-only/TLS env and no inherited o
   assert(!JSON.stringify(plan).includes(secret));
   for (const user of ["x;touch /tmp/injected", "--help", "x\n"])
     assert.throws(() =>
-      dumpPlan(
-        { ...target, user },
-        "/run/gram-backup/ca",
-        "/run/gram-backup/pass",
-      ),
+      dumpPlan({ ...target, user }, ca, "/run/gram-backup/pass"),
     );
   for (const file of [
     "/tmp/ca",
@@ -92,7 +96,9 @@ test("dump plan uses argument arrays, fixed read-only/TLS env and no inherited o
     "/run/gram-backup/../ca",
     "/run/gram-backup/pass",
   ])
-    assert.throws(() => dumpPlan(target, file, "/run/gram-backup/pass"));
+    assert.throws(() =>
+      dumpPlan(target, { ...ca, file }, "/run/gram-backup/pass"),
+    );
 });
 
 const policy: PrivateStoragePolicy = {
