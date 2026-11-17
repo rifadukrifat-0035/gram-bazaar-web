@@ -91,7 +91,7 @@ try {
   );
   sql(
     "postgres",
-    "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE recovery_intruder NOLOGIN;",
+    "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE recovery_intruder NOLOGIN; CREATE ROLE service_role NOLOGIN;",
   );
   create("recovery_source");
   apply("recovery_source");
@@ -133,7 +133,11 @@ try {
     INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,stock) VALUES('synthetic-product','fixture-sku','Synthetic','Synthetic','','','synthetic-category',100,10);
     INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,method,status)
       VALUES('synthetic-order','fixture-hash','fixture-request','fixture-hash','synthetic-user','{}','[]',100,0,100,'cod','delivered');
-    INSERT INTO inventory(id,product_id,order_id,delta,kind) VALUES('synthetic-inventory','synthetic-product','synthetic-order',-2,'sale');`,
+    INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,method,status)
+      VALUES('synthetic-pending','fixture-hash','fixture-pending','fixture-hash','synthetic-user','{}','[]',100,0,100,'cod','ready');
+    INSERT INTO inventory(id,product_id,order_id,delta,kind) VALUES('synthetic-inventory','synthetic-product','synthetic-order',-2,'sale');
+    UPDATE products SET reserved=3;
+    GRANT SELECT ON orders, products TO service_role;`,
   );
   const rows = (db: string) =>
     sql(
@@ -143,6 +147,78 @@ try {
     );
   const legacyRows = JSON.parse(rows("recovery_legacy"));
   const legacyCatalog = catalog("recovery_legacy");
+  const audit = JSON.parse(
+    await readFile("docs/STEP_3_2D10_CATALOG_EVIDENCE.json", "utf8"),
+  );
+  type Table = {
+    name: string;
+    acl: string;
+    rls: boolean;
+    forceRls: boolean;
+    columns: { name: string }[];
+    indexes: { name: string }[];
+    constraints: { name: string; kind: string }[];
+  };
+  const legacyTables: Table[] = legacyCatalog.tables;
+  const targetTables: Table[] = expected.tables;
+  const missingObjects = (group: "columns" | "constraints" | "indexes") =>
+    Object.fromEntries(
+      legacyTables.flatMap((table) => {
+        const target = targetTables.find(
+          (target) => target.name === table.name,
+        );
+        assert(target);
+        const missing = target[group]
+          .filter(
+            (entry) => !table[group].some((old) => old.name === entry.name),
+          )
+          .map((entry) => entry.name)
+          .sort();
+        return missing.length ? [[table.name, missing]] : [];
+      }),
+    );
+  check(
+    "synthetic legacy shape covers all historical gaps and aggregate counts",
+    () => {
+      const constraints = legacyTables.flatMap((table) => table.constraints);
+      assert.deepEqual(
+        {
+          tables: legacyTables.length,
+          columns: legacyTables.flatMap((table) => table.columns).length,
+          primaryKeys: constraints.filter((entry) => entry.kind === "p").length,
+          foreignKeys: constraints.filter((entry) => entry.kind === "f").length,
+          indexes: legacyTables.flatMap((table) => table.indexes).length,
+          constraints: constraints.length,
+        },
+        audit.counts,
+      );
+      assert.deepEqual(
+        targetTables
+          .filter(
+            (table) => !legacyTables.some((old) => old.name === table.name),
+          )
+          .map((table) => table.name),
+        audit.missingTables,
+      );
+      assert.deepEqual(missingObjects("columns"), audit.missingColumns);
+      assert.deepEqual(missingObjects("indexes"), audit.missingIndexes);
+      assert.deepEqual(missingObjects("constraints"), audit.missingConstraints);
+    },
+  );
+  // The fixture grant is representative. The audit did not supply a Supabase ACL baseline.
+  const transitioned = {
+    ...expected,
+    tables: targetTables.map((table) => ({
+      ...table,
+      acl:
+        legacyTables.find((old) => old.name === table.name)?.acl ?? table.acl,
+    })),
+  };
+  const advanceLegacyFixture = (db: string) => {
+    accept(catalog(db), legacyCatalog);
+    apply(db, 3);
+  };
+
   run("pg_dump", [
     "--no-password",
     "--format=custom",
@@ -230,8 +306,8 @@ try {
   check(
     "synthetic non-destructive dry-run preserves old fields and FK invariants without ledger",
     () => {
-      apply("recovery_restored", 3);
-      accept(catalog("recovery_restored"), expected);
+      advanceLegacyFixture("recovery_restored");
+      accept(catalog("recovery_restored"), transitioned);
       const after = JSON.parse(rows("recovery_restored"));
       for (const table of ["orders", "inventory", "products"])
         for (const old of legacyRows[table]) {
@@ -243,8 +319,11 @@ try {
             assert.deepEqual(current[field], value);
         }
       assert.equal(
-        sql("recovery_restored", "SELECT review_status FROM orders"),
-        "legacy",
+        sql(
+          "recovery_restored",
+          "SELECT id, review_status, review_revision, review_history FROM orders ORDER BY id",
+        ),
+        "synthetic-order|legacy|0|[]\nsynthetic-pending|pending|0|[]",
       );
       assert.equal(
         sql(
@@ -260,6 +339,105 @@ try {
         ),
         "t",
       );
+    },
+  );
+  check(
+    "transition refusal on repeat preserves rows, catalog and no ledger",
+    () => {
+      const before = rows("recovery_restored");
+      assert.throws(
+        () => advanceLegacyFixture("recovery_restored"),
+        /catalog mismatch/,
+      );
+      assert.equal(rows("recovery_restored"), before);
+      accept(catalog("recovery_restored"), transitioned);
+    },
+  );
+  check("raw SQL replay is stable for known synthetic rows", () => {
+    const before = rows("recovery_restored");
+    apply("recovery_restored", 3);
+    assert.equal(rows("recovery_restored"), before);
+    accept(catalog("recovery_restored"), transitioned);
+  });
+  check(
+    "new tables enforce identity, deduplication and foreign key integrity",
+    () => {
+      const db = "recovery_restored";
+      sql(
+        db,
+        `
+      INSERT INTO courier_bookings(id,order_id,idempotency_key,actor,booking_state)
+        VALUES('fixture-booking','synthetic-order','fixture-booking-key','fixture','confirmed');
+      INSERT INTO notification_outbox(id,event_key,kind,channel,status)
+        VALUES('fixture-event','fixture-key','fixture','internal','recorded');
+      INSERT INTO privacy_requests(id,user_id,kind) VALUES('fixture-privacy','synthetic-user','correct_data');
+      INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES('synthetic-user','fixture-code');
+    `,
+      );
+      for (const statement of [
+        "INSERT INTO courier_bookings(id,order_id,idempotency_key,actor) VALUES('other','synthetic-order','fixture-booking-key','fixture')",
+        "INSERT INTO courier_bookings(id,order_id,idempotency_key,actor,booking_state) VALUES('other','synthetic-order','other','fixture','confirmed')",
+        "INSERT INTO courier_booking_commands(key,order_id,booking_id,actor,request_hash) VALUES('00000000-0000-0000-0000-000000000001','synthetic-pending','fixture-booking','fixture','fixture')",
+        "INSERT INTO notification_outbox(id,event_key,kind,channel,status) VALUES('other','fixture-key','fixture','internal','recorded')",
+        "INSERT INTO privacy_requests(id,user_id,kind) VALUES('other','synthetic-user','correct_data')",
+        "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES('synthetic-user','fixture-code')",
+        "INSERT INTO mfa_recovery_codes(user_id,code_hash) VALUES('missing','fixture-code')",
+      ])
+        assert.throws(() => sql(db, statement));
+      for (const table of targetTables) {
+        assert(table.rls && !table.forceRls);
+        for (const role of ["anon", "authenticated", "recovery_intruder"])
+          assert.throws(() =>
+            sql(
+              db,
+              `SET ROLE ${role}; SELECT count(*) FROM public.${table.name}`,
+            ),
+          );
+      }
+      assert.equal(
+        sql(
+          db,
+          `SELECT has_table_privilege('service_role','orders','SELECT'),
+      has_table_privilege('service_role','products','SELECT'),
+      has_table_privilege('service_role','staff_mfa','SELECT')`,
+        ),
+        "t|t|f",
+      );
+    },
+  );
+  check(
+    "incompatible existing quantity or shipping weight rejects the migration atomically",
+    () => {
+      const db = "recovery_invalid";
+      create(db);
+      apply(db, 0, 6);
+      sql(
+        db,
+        `ALTER TABLE products ADD COLUMN min_quantity integer NOT NULL DEFAULT 45;
+      ALTER TABLE products ADD COLUMN max_quantity integer NOT NULL DEFAULT 1;
+      INSERT INTO products(id,sku,en,bn,description_en,description_bn,price,stock)
+      VALUES('fixture','fixture','','','','',100,10);`,
+      );
+      const invalidQuantity = catalog(db);
+      assert.throws(() => apply(db, 6, 7), /products_quantity_rules/);
+      accept(catalog(db), invalidQuantity);
+      assert.equal(
+        sql(db, "SELECT min_quantity,max_quantity FROM products"),
+        "45|1",
+      );
+      sql(
+        db,
+        "ALTER TABLE products DROP COLUMN min_quantity, DROP COLUMN max_quantity",
+      );
+      apply(db, 6, 15);
+      sql(
+        db,
+        "ALTER TABLE products ADD COLUMN shipping_weight_grams integer; UPDATE products SET shipping_weight_grams=0",
+      );
+      const invalidWeight = catalog(db);
+      assert.throws(() => apply(db, 15), /products_shipping_weight_positive/);
+      accept(catalog(db), invalidWeight);
+      assert.equal(sql(db, "SELECT shipping_weight_grams FROM products"), "0");
     },
   );
   check(
@@ -283,8 +461,15 @@ try {
         "recovery_target_restored",
         dir + "/target.dump",
       ]);
-      accept(catalog("recovery_target_restored"), expected);
+      accept(catalog("recovery_target_restored"), transitioned);
       assert.equal(rows("recovery_target_restored"), before);
+      assert.equal(
+        sql(
+          "recovery_target_restored",
+          "SELECT order_id,booking_state FROM courier_bookings",
+        ),
+        "synthetic-order|confirmed",
+      );
       assert.equal(rows("recovery_restored"), before);
     },
   );
@@ -327,7 +512,37 @@ try {
         accept(catalog("recovery_incomplete"), legacyCatalog),
       );
       sql("recovery_restored", "ALTER TABLE products DROP COLUMN gallery");
-      assert.throws(() => accept(catalog("recovery_restored"), expected));
+      assert.throws(() => accept(catalog("recovery_restored"), transitioned));
+    },
+  );
+  check(
+    "same-named index and constraint definition drift cannot pass acceptance",
+    () => {
+      const db = "recovery_target_restored";
+      sql(
+        db,
+        `DROP INDEX inventory_return_order;
+      CREATE INDEX inventory_return_order ON inventory(product_id,order_id,kind);`,
+      );
+      assert.throws(
+        () => accept(catalog(db), transitioned),
+        /catalog mismatch/,
+      );
+      sql(
+        db,
+        `DROP INDEX inventory_return_order;
+      CREATE INDEX inventory_return_order ON inventory(order_id,product_id,kind);`,
+      );
+      accept(catalog(db), transitioned);
+      sql(
+        db,
+        `ALTER TABLE products DROP CONSTRAINT products_shipping_weight_positive,
+      ADD CONSTRAINT products_shipping_weight_positive CHECK(shipping_weight_grams >= 0);`,
+      );
+      assert.throws(
+        () => accept(catalog(db), transitioned),
+        /catalog mismatch/,
+      );
     },
   );
   check("wrong ownership and privilege drift detected", () => {

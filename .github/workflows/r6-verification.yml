@@ -14,6 +14,7 @@ on:
       - feat/step-3-2b-secure-backup-workflow-20261117
       - feat/step-3-2d7-backup-transport-hardening-20261117
       - feat/step-3-2d9-legacy-recovery-reconciliation-20261117
+      - feat/step-3-2d11-reconciliation-continuity-20261118
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:

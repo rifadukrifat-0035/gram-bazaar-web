@@ -1,0 +1,2061 @@
+{
+  "formatVersion": 1,
+  "evidence": {
+    "catalog": "STEP_3_2D10_CATALOG_EVIDENCE.json",
+    "observedOn": "2026-11-18",
+    "catalogFormatVersion": 1,
+    "target": "STEP_3_2D9_MIGRATION_MANIFEST.json",
+    "earlierSummary": "STEP_3_2D9_RECONCILIATION_MATRIX.json"
+  },
+  "aggregate": {
+    "tables": {
+      "status": "verified-difference",
+      "expected": 23,
+      "historical": 15
+    },
+    "columns": {
+      "status": "verified-difference",
+      "expected": 182,
+      "historical": 88
+    },
+    "primaryKeys": {
+      "status": "verified-difference",
+      "expected": 23,
+      "historical": 15
+    },
+    "foreignKeys": {
+      "status": "verified-difference",
+      "expected": 19,
+      "historical": 9
+    },
+    "indexes": {
+      "status": "verified-difference",
+      "expected": 52,
+      "historical": 22
+    },
+    "constraints": {
+      "status": "verified-difference",
+      "expected": 75,
+      "historical": 33
+    },
+    "existingColumnTypeOrNullabilityMismatches": {
+      "status": "verified-match",
+      "expected": 0,
+      "historical": 0
+    }
+  },
+  "security": {
+    "rlsEnabledSharedTables": {
+      "status": "verified-match",
+      "expected": 15,
+      "historical": 15
+    },
+    "forceRlsEnabledSharedTables": {
+      "status": "verified-match",
+      "expected": 0,
+      "historical": 0
+    },
+    "policies": {
+      "status": "verified-match",
+      "expected": 0,
+      "historical": 0
+    },
+    "userDefinedSqlFunctions": {
+      "status": "verified-match",
+      "expected": 0,
+      "historical": 0
+    },
+    "sharedTableOwner": {
+      "status": "verified-match",
+      "expected": "postgres",
+      "historical": "postgres",
+      "appliesTo": "Executed fixture ownership. Future ownership depends on the migration role."
+    },
+    "explicitTablePrivilegeRolesObserved": [
+      "postgres",
+      "service_role"
+    ],
+    "exactAclComparison": {
+      "status": "unknown",
+      "reason": "Per-table ACL entries, grantors, grant options, memberships and default privileges unavailable. Fixture ACL is not a Supabase role baseline."
+    }
+  },
+  "tables": [
+    {
+      "table": "audit",
+      "targetManifestPointer": "expected.tables[name=audit]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "actor",
+            "action",
+            "detail",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "audit_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "audit_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "audit_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "carts",
+      "targetManifestPointer": "expected.tables[name=carts]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "revision",
+              "type": "integer",
+              "default": "0",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "updated_at",
+              "type": "timestamp with time zone",
+              "default": "now()",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "user_id",
+            "items"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "carts_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "carts_pkey",
+            "carts_user_id_fkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "carts_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (user_id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "carts_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ]
+      }
+    },
+    {
+      "table": "categories",
+      "targetManifestPointer": "expected.tables[name=categories]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "en",
+            "bn"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "categories_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "categories_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "categories_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "courier_booking_commands",
+      "targetManifestPointer": "expected.tables[name=courier_booking_commands]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "courier_bookings",
+      "targetManifestPointer": "expected.tables[name=courier_bookings]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "customer_notes",
+      "targetManifestPointer": "expected.tables[name=customer_notes]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "phone",
+            "note"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "customer_notes_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "customer_notes_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "customer_notes_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (phone)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "events",
+      "targetManifestPointer": "expected.tables[name=events]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "session",
+            "kind",
+            "path",
+            "source",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "events_date",
+            "events_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "events_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "events_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "inventory",
+      "targetManifestPointer": "expected.tables[name=inventory]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "reason",
+              "type": "text",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "quarantine_delta",
+              "type": "integer",
+              "default": "0",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "balance_stock",
+              "type": "integer",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "balance_quarantined",
+              "type": "integer",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "request_hash",
+              "type": "text",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "product_id",
+            "order_id",
+            "delta",
+            "kind",
+            "actor",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "inventory_product_date",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX inventory_product_date ON public.inventory USING btree (product_id, created_at DESC, id DESC)"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "inventory_return_order",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX inventory_return_order ON public.inventory USING btree (order_id, product_id, kind)"
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "inventory_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "inventory_pkey",
+            "inventory_product_id_fkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "inventory_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "product_id",
+            "target": "products"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "inventory_product_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+          }
+        ]
+      }
+    },
+    {
+      "table": "media",
+      "targetManifestPointer": "expected.tables[name=media]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "mime",
+            "data",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "media_created_id_idx",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX media_created_id_idx ON public.media USING btree (COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "media_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "media_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "media_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "mfa_challenges",
+      "targetManifestPointer": "expected.tables[name=mfa_challenges]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "mfa_recovery_codes",
+      "targetManifestPointer": "expected.tables[name=mfa_recovery_codes]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "notification_outbox",
+      "targetManifestPointer": "expected.tables[name=notification_outbox]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "orders",
+      "targetManifestPointer": "expected.tables[name=orders]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "locale",
+              "type": "text",
+              "default": "'bn'::text",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "cost_items",
+              "type": "jsonb",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "review_status",
+              "type": "text",
+              "default": "'pending'::text",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "review_revision",
+              "type": "integer",
+              "default": "0",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "review_history",
+              "type": "jsonb",
+              "default": "'[]'::jsonb",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "token_hash",
+            "request_key",
+            "request_hash",
+            "user_id",
+            "customer",
+            "items",
+            "subtotal",
+            "shipping",
+            "total",
+            "cost",
+            "status",
+            "payment",
+            "method",
+            "shipment",
+            "history",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "orders_awaiting_age",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX orders_awaiting_age ON public.orders USING btree (created_at, id) WHERE (status = 'awaiting'::text)"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "orders_chronology_seek",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX orders_chronology_seek ON public.orders USING btree (COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "orders_customer_phone_seek",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX orders_customer_phone_seek ON public.orders USING btree (((customer ->> 'phone'::text)), COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "orders_review_date",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX orders_review_date ON public.orders USING btree (review_status, created_at DESC, id DESC) WHERE (status = ANY (ARRAY['awaiting'::text, 'confirmed'::text, 'packing'::text, 'ready'::text]))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "orders_user_chronology_seek",
+              "ready": true,
+              "valid": true,
+              "definition": "CREATE INDEX orders_user_chronology_seek ON public.orders USING btree (user_id, COALESCE(created_at, '-infinity'::timestamp with time zone) DESC, id DESC)"
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "orders_date",
+            "orders_pkey",
+            "orders_request_key_key",
+            "orders_user"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "orders_locale_check",
+              "validated": true,
+              "definition": "CHECK ((locale = ANY (ARRAY['bn'::text, 'en'::text])))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "orders_review_revision_check",
+              "validated": true,
+              "definition": "CHECK ((review_revision >= 0))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "orders_review_status_check",
+              "validated": true,
+              "definition": "CHECK ((review_status = ANY (ARRAY['pending'::text, 'approved'::text, 'hold'::text, 'rejected'::text, 'legacy'::text])))"
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "orders_pkey",
+            "orders_request_key_key",
+            "orders_user_id_fkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "orders_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "orders_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+          }
+        ]
+      }
+    },
+    {
+      "table": "preferences",
+      "targetManifestPointer": "expected.tables[name=preferences]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "user_id",
+            "language"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "preferences_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "preferences_pkey",
+            "preferences_user_id_fkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "preferences_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (user_id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "preferences_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ]
+      }
+    },
+    {
+      "table": "privacy_requests",
+      "targetManifestPointer": "expected.tables[name=privacy_requests]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "products",
+      "targetManifestPointer": "expected.tables[name=products]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "gallery",
+              "type": "jsonb",
+              "default": "'[]'::jsonb",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "min_quantity",
+              "type": "integer",
+              "default": "1",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "max_quantity",
+              "type": "integer",
+              "default": "50",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "quantity_step",
+              "type": "integer",
+              "default": "1",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "quarantined",
+              "type": "integer",
+              "default": "0",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "delivery_rules",
+              "type": "jsonb",
+              "default": "'{}'::jsonb",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "package_value",
+              "type": "integer",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "package_unit",
+              "type": "text",
+              "default": "'kg'::text",
+              "notNull": true,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "shipping_weight_grams",
+              "type": "integer",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "sku",
+            "en",
+            "bn",
+            "description_en",
+            "description_bn",
+            "category",
+            "price",
+            "cost",
+            "stock",
+            "reserved",
+            "threshold",
+            "status",
+            "weights",
+            "image",
+            "featured",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "products_pkey",
+            "products_sku_key"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_max_quantity_check",
+              "validated": true,
+              "definition": "CHECK (((max_quantity >= 1) AND (max_quantity <= 50)))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_min_quantity_check",
+              "validated": true,
+              "definition": "CHECK (((min_quantity >= 1) AND (min_quantity <= 50)))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_package_unit",
+              "validated": true,
+              "definition": "CHECK ((package_unit = ANY (ARRAY['kg'::text, 'g'::text, 'l'::text, 'ml'::text, 'piece'::text])))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_package_value_positive",
+              "validated": true,
+              "definition": "CHECK (((package_value IS NULL) OR (package_value > 0)))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_quantity_rules",
+              "validated": true,
+              "definition": "CHECK (((min_quantity <= max_quantity) AND (((max_quantity - min_quantity) % quantity_step) = 0)))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_quantity_step_check",
+              "validated": true,
+              "definition": "CHECK (((quantity_step >= 1) AND (quantity_step <= 50)))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_quarantined_check",
+              "validated": true,
+              "definition": "CHECK (((quarantined >= 0) AND (quarantined <= 100000000)))"
+            },
+            "historical": "absent"
+          },
+          {
+            "status": "verified-difference",
+            "target": {
+              "kind": "c",
+              "name": "products_shipping_weight_positive",
+              "validated": true,
+              "definition": "CHECK (((shipping_weight_grams IS NULL) OR (shipping_weight_grams > 0)))"
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "products_category_fkey",
+            "products_check",
+            "products_cost_check",
+            "products_pkey",
+            "products_price_check",
+            "products_sku_key",
+            "products_stock_check"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "products_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "category",
+            "target": "categories"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "products_category_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (category) REFERENCES categories(id)"
+          }
+        ]
+      }
+    },
+    {
+      "table": "rate_limits",
+      "targetManifestPointer": "expected.tables[name=rate_limits]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "key",
+            "count",
+            "expires_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "rate_limits_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "rate_limits_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "rate_limits_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (key)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "reviews",
+      "targetManifestPointer": "expected.tables[name=reviews]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "order_id",
+            "user_id",
+            "product_id",
+            "rating",
+            "message",
+            "moderation",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "reviews_order_id_product_id_key",
+            "reviews_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "reviews_order_id_fkey",
+            "reviews_order_id_product_id_key",
+            "reviews_pkey",
+            "reviews_product_id_fkey",
+            "reviews_rating_check",
+            "reviews_user_id_fkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "reviews_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "order_id",
+            "target": "orders"
+          },
+          {
+            "column": "product_id",
+            "target": "products"
+          },
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "reviews_order_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (order_id) REFERENCES orders(id)"
+          },
+          {
+            "kind": "f",
+            "name": "reviews_product_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+          },
+          {
+            "kind": "f",
+            "name": "reviews_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+          }
+        ]
+      }
+    },
+    {
+      "table": "sessions",
+      "targetManifestPointer": "expected.tables[name=sessions]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [
+          {
+            "status": "verified-difference",
+            "target": {
+              "name": "mfa_verified_at",
+              "type": "timestamp with time zone",
+              "default": null,
+              "notNull": false,
+              "identity": "",
+              "generated": ""
+            },
+            "historical": "absent"
+          }
+        ],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "token",
+            "user_id",
+            "expires_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "sessions_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "sessions_pkey",
+            "sessions_user_id_fkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "sessions_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (token)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [
+          {
+            "column": "user_id",
+            "target": "users"
+          }
+        ],
+        "target": [
+          {
+            "kind": "f",
+            "name": "sessions_user_id_fkey",
+            "validated": true,
+            "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+          }
+        ]
+      }
+    },
+    {
+      "table": "settings",
+      "targetManifestPointer": "expected.tables[name=settings]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "key",
+            "value"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "settings_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "settings_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "settings_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (key)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    },
+    {
+      "table": "shipment_events",
+      "targetManifestPointer": "expected.tables[name=shipment_events]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "staff_mfa",
+      "targetManifestPointer": "expected.tables[name=staff_mfa]",
+      "existence": {
+        "status": "verified-difference",
+        "expected": true,
+        "historical": false
+      },
+      "columns": {
+        "status": "not-applicable"
+      },
+      "indexes": {
+        "status": "not-applicable"
+      },
+      "constraints": {
+        "status": "not-applicable"
+      },
+      "primaryKeyDefinitions": {
+        "status": "not-applicable"
+      },
+      "foreignKeyDefinitions": {
+        "status": "not-applicable"
+      }
+    },
+    {
+      "table": "users",
+      "targetManifestPointer": "expected.tables[name=users]",
+      "existence": {
+        "status": "verified-match",
+        "expected": true,
+        "historical": true
+      },
+      "columns": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "id",
+            "email",
+            "name",
+            "password",
+            "role",
+            "addresses",
+            "created_at"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "indexes": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "users_email_key",
+            "users_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "constraints": {
+        "observedMissing": [],
+        "remainingTargetCandidates": {
+          "status": "inferred",
+          "names": [
+            "users_email_key",
+            "users_pkey"
+          ],
+          "reason": "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects."
+        },
+        "exactExistingDefinitions": {
+          "status": "unknown"
+        },
+        "additionalLegacyObjects": {
+          "status": "unknown"
+        }
+      },
+      "primaryKeyDefinitions": {
+        "status": "unknown",
+        "earlierPresence": "verified-match",
+        "target": [
+          {
+            "kind": "p",
+            "name": "users_pkey",
+            "validated": true,
+            "definition": "PRIMARY KEY (id)"
+          }
+        ]
+      },
+      "foreignKeyDefinitions": {
+        "status": "unknown",
+        "earlierRelationships": [],
+        "target": []
+      }
+    }
+  ],
+  "migrationHistory": {
+    "status": "unknown",
+    "earlierObservation": "Empty Supabase listing; public.schema_migrations absent; managed histories separate",
+    "reason": "The catalog summary contains no version or checksum history. Object presence cannot establish applied versions."
+  },
+  "currentRowCounts": {
+    "status": "unknown"
+  }
+}

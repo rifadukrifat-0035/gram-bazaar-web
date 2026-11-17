@@ -38,6 +38,7 @@ try {
       "tests/fixtures/recovery",
       "node_modules",
       "package.json",
+      "docs/STEP_3_2D10_CATALOG_EVIDENCE.json",
       "scripts/verify-recovery-postgres.ts",
     ].flatMap((f) => [
       "--mount",

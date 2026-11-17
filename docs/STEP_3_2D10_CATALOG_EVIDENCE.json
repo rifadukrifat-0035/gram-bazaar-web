@@ -1,0 +1,91 @@
+{
+  "formatVersion": 1,
+  "source": "Owner-provided summary of a separately authorized read-only Supabase catalog audit",
+  "observedOn": "2026-11-18",
+  "schema": "public",
+  "counts": {
+    "tables": 15,
+    "columns": 88,
+    "primaryKeys": 15,
+    "foreignKeys": 9,
+    "indexes": 22,
+    "constraints": 33
+  },
+  "security": {
+    "rlsEnabledTables": 15,
+    "forceRlsEnabledTables": 0,
+    "policies": 0,
+    "userDefinedSqlFunctions": 0,
+    "tableOwner": "postgres",
+    "explicitTablePrivilegeRoles": ["postgres", "service_role"]
+  },
+  "existingColumnTypeOrNullabilityMismatchesReported": 0,
+  "missingTables": [
+    "courier_booking_commands",
+    "courier_bookings",
+    "mfa_challenges",
+    "mfa_recovery_codes",
+    "notification_outbox",
+    "privacy_requests",
+    "shipment_events",
+    "staff_mfa"
+  ],
+  "missingColumns": {
+    "carts": ["revision", "updated_at"],
+    "inventory": [
+      "balance_quarantined",
+      "balance_stock",
+      "quarantine_delta",
+      "reason",
+      "request_hash"
+    ],
+    "orders": [
+      "cost_items",
+      "locale",
+      "review_history",
+      "review_revision",
+      "review_status"
+    ],
+    "products": [
+      "delivery_rules",
+      "gallery",
+      "max_quantity",
+      "min_quantity",
+      "package_unit",
+      "package_value",
+      "quantity_step",
+      "quarantined",
+      "shipping_weight_grams"
+    ],
+    "sessions": ["mfa_verified_at"]
+  },
+  "missingIndexes": {
+    "inventory": ["inventory_product_date", "inventory_return_order"],
+    "media": ["media_created_id_idx"],
+    "orders": [
+      "orders_awaiting_age",
+      "orders_chronology_seek",
+      "orders_customer_phone_seek",
+      "orders_review_date",
+      "orders_user_chronology_seek"
+    ]
+  },
+  "missingConstraints": {
+    "orders": [
+      "orders_locale_check",
+      "orders_review_revision_check",
+      "orders_review_status_check"
+    ],
+    "products": [
+      "products_max_quantity_check",
+      "products_min_quantity_check",
+      "products_package_unit",
+      "products_package_value_positive",
+      "products_quantity_rules",
+      "products_quantity_step_check",
+      "products_quarantined_check",
+      "products_shipping_weight_positive"
+    ]
+  },
+  "applicationRowsInspected": false
+}

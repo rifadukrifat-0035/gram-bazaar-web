@@ -210,17 +210,201 @@ export function reconcile(manifest) {
     ),
   };
 }
+const catalogGroups = [
+  ["columns", "missingColumns"],
+  ["indexes", "missingIndexes"],
+  ["constraints", "missingConstraints"],
+];
+
+export function reconcileCatalog(manifest, audit) {
+  const { tables, functions } = manifest.expected;
+  assert.equal(audit.formatVersion, 1);
+  assert.equal(audit.schema, "public");
+  const missingTables = new Set(audit.missingTables);
+  assert.equal(missingTables.size, audit.missingTables.length);
+  for (const name of missingTables)
+    assert(
+      tables.some((table) => table.name === name),
+      `Unknown target table: ${name}`,
+    );
+  const shared = tables.filter((table) => !missingTables.has(table.name));
+  assert.equal(shared.length, audit.counts.tables);
+  for (const [group, field] of catalogGroups)
+    for (const [name, missing] of Object.entries(audit[field])) {
+      const table = shared.find((candidate) => candidate.name === name);
+      assert(table, `Expected an existing target table: ${name}`);
+      assert.equal(new Set(missing).size, missing.length);
+      for (const object of missing)
+        assert(
+          table[group].some((entry) => entry.name === object),
+          `Unknown target ${group} entry: ${name}.${object}`,
+        );
+    }
+
+  const count = (values, group, filter = () => true) =>
+    values.flatMap((table) => table[group]).filter(filter).length;
+  const compare = (expected, historical) => ({
+    status: expected === historical ? "verified-match" : "verified-difference",
+    expected,
+    historical,
+  });
+  const unknown = { status: "unknown" };
+  const historical = reconcile(manifest);
+  return {
+    formatVersion: 1,
+    evidence: {
+      catalog: "STEP_3_2D10_CATALOG_EVIDENCE.json",
+      observedOn: audit.observedOn,
+      catalogFormatVersion: audit.formatVersion,
+      target: "STEP_3_2D9_MIGRATION_MANIFEST.json",
+      earlierSummary: "STEP_3_2D9_RECONCILIATION_MATRIX.json",
+    },
+    aggregate: {
+      tables: compare(tables.length, audit.counts.tables),
+      columns: compare(count(tables, "columns"), audit.counts.columns),
+      primaryKeys: compare(
+        count(tables, "constraints", (c) => c.kind === "p"),
+        audit.counts.primaryKeys,
+      ),
+      foreignKeys: compare(
+        count(tables, "constraints", (c) => c.kind === "f"),
+        audit.counts.foreignKeys,
+      ),
+      indexes: compare(count(tables, "indexes"), audit.counts.indexes),
+      constraints: compare(
+        count(tables, "constraints"),
+        audit.counts.constraints,
+      ),
+      existingColumnTypeOrNullabilityMismatches: compare(
+        0,
+        audit.existingColumnTypeOrNullabilityMismatchesReported,
+      ),
+    },
+    security: {
+      rlsEnabledSharedTables: compare(
+        shared.filter((t) => t.rls).length,
+        audit.security.rlsEnabledTables,
+      ),
+      forceRlsEnabledSharedTables: compare(
+        shared.filter((t) => t.forceRls).length,
+        audit.security.forceRlsEnabledTables,
+      ),
+      policies: compare(count(tables, "policies"), audit.security.policies),
+      userDefinedSqlFunctions: compare(
+        functions.length,
+        audit.security.userDefinedSqlFunctions,
+      ),
+      sharedTableOwner: {
+        ...compare(
+          shared.every((t) => t.owner === audit.security.tableOwner)
+            ? audit.security.tableOwner
+            : null,
+          audit.security.tableOwner,
+        ),
+        appliesTo:
+          "Executed fixture ownership. Future ownership depends on the migration role.",
+      },
+      explicitTablePrivilegeRolesObserved:
+        audit.security.explicitTablePrivilegeRoles,
+      exactAclComparison: {
+        ...unknown,
+        reason:
+          "Per-table ACL entries, grantors, grant options, memberships and default privileges unavailable. Fixture ACL is not a Supabase role baseline.",
+      },
+    },
+    tables: tables.map((table) => {
+      const older = historical.tables.find(
+        (entry) => entry.table === table.name,
+      );
+      const absent = missingTables.has(table.name);
+      return {
+        table: table.name,
+        targetManifestPointer: `expected.tables[name=${table.name}]`,
+        existence: compare(true, !absent),
+        ...Object.fromEntries(
+          catalogGroups.map(([group, field]) => {
+            if (absent) return [group, { status: "not-applicable" }];
+            const missing = audit[field][table.name] ?? [];
+            return [
+              group,
+              {
+                observedMissing: table[group]
+                  .filter((entry) => missing.includes(entry.name))
+                  .map((target) => ({
+                    status: "verified-difference",
+                    target,
+                    historical: "absent",
+                  })),
+                remainingTargetCandidates: {
+                  status: "inferred",
+                  names: table[group]
+                    .filter((entry) => !missing.includes(entry.name))
+                    .map((entry) => entry.name),
+                  reason:
+                    "Target complement only. The audit summary supplies no individual observed definitions or evidence of absence of additional objects.",
+                },
+                exactExistingDefinitions: unknown,
+                additionalLegacyObjects: unknown,
+              },
+            ];
+          }),
+        ),
+        primaryKeyDefinitions: absent
+          ? { status: "not-applicable" }
+          : {
+              ...unknown,
+              earlierPresence: older.primaryKeys.presenceStatus,
+              target: older.primaryKeys.expected,
+            },
+        foreignKeyDefinitions: absent
+          ? { status: "not-applicable" }
+          : {
+              ...unknown,
+              earlierRelationships: older.foreignKeys.historical,
+              target: older.foreignKeys.expected,
+            },
+      };
+    }),
+    migrationHistory: {
+      ...unknown,
+      earlierObservation: historical.migrationHistory.historical,
+      reason:
+        "The catalog summary contains no version or checksum history. Object presence cannot establish applied versions.",
+    },
+    currentRowCounts: unknown,
+  };
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const result = reconcile(
-    JSON.parse(readFileSync("docs/STEP_3_2D9_MIGRATION_MANIFEST.json", "utf8")),
+  const read = (file) => JSON.parse(readFileSync(`docs/${file}.json`, "utf8"));
+  const manifest = read("STEP_3_2D9_MIGRATION_MANIFEST");
+  const previous = "STEP_3_2D9_RECONCILIATION_MATRIX";
+  const current = "STEP_3_2D11_RECONCILIATION";
+  const latest = () =>
+    reconcileCatalog(manifest, read("STEP_3_2D10_CATALOG_EVIDENCE"));
+  const write = (file, result) =>
+    writeFileSync(`docs/${file}.json`, JSON.stringify(result, null, 2) + "\n");
+
+  assert.equal(
+    process.argv.length,
+    3,
+    "Use --check, --write or --write-catalog",
   );
-  const file = "docs/STEP_3_2D9_RECONCILIATION_MATRIX.json";
-  if (process.argv[2] === "--write" && process.argv.length === 3)
-    writeFileSync(file, JSON.stringify(result, null, 2) + "\n");
-  else if (process.argv[2] === "--check" && process.argv.length === 3)
-    assert.deepEqual(result, JSON.parse(readFileSync(file, "utf8")));
-  else throw new Error("Use --write or --check");
+  switch (process.argv[2]) {
+    case "--check":
+      assert.deepEqual(reconcile(manifest), read(previous));
+      assert.deepEqual(latest(), read(current));
+      break;
+    case "--write":
+      write(previous, reconcile(manifest));
+      break;
+    case "--write-catalog":
+      write(current, latest());
+      break;
+    default:
+      throw new Error("Use --check, --write or --write-catalog");
+  }
 }

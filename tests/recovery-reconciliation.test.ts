@@ -8,6 +8,7 @@ import {
 } from "../lib/recovery-evidence";
 import {
   reconcile,
+  reconcileCatalog,
   observedTables,
   observedForeignKeys,
 } from "../scripts/reconcile-legacy.mjs";
@@ -61,6 +62,75 @@ test("historical comparison is reproducible and never invents missing legacy col
     );
   }
   assert.equal(matrix.migrationHistory.status, "unknown");
+});
+test("versioned catalog evidence pins only the supplied historical gaps and security facts", async () => {
+  const audit = JSON.parse(
+    await readFile("docs/STEP_3_2D10_CATALOG_EVIDENCE.json", "utf8"),
+  );
+  const report = JSON.parse(
+    await readFile("docs/STEP_3_2D11_RECONCILIATION.json", "utf8"),
+  );
+  assert.deepEqual(reconcileCatalog(manifest, audit), report);
+  assert.equal(report.evidence.observedOn, "2026-11-18");
+  assert.deepEqual(report.aggregate.columns, {
+    status: "verified-difference",
+    expected: 182,
+    historical: 88,
+  });
+  assert.equal(
+    report.aggregate.existingColumnTypeOrNullabilityMismatches.status,
+    "verified-match",
+  );
+  assert.equal(
+    report.security.forceRlsEnabledSharedTables.status,
+    "verified-match",
+  );
+  assert.equal(report.security.exactAclComparison.status, "unknown");
+  assert.equal(report.migrationHistory.status, "unknown");
+  assert.equal(report.currentRowCounts.status, "unknown");
+  const shared = report.tables.filter(
+    (table: (typeof report.tables)[number]) =>
+      table.existence.status === "verified-match",
+  );
+  assert.deepEqual(
+    shared.map((table: (typeof report.tables)[number]) => table.table),
+    observedTables,
+  );
+  assert.equal(report.tables.length - shared.length, 8);
+  for (const [group, count] of [
+    ["columns", 22],
+    ["indexes", 8],
+    ["constraints", 11],
+  ] as const) {
+    assert.equal(
+      shared.flatMap(
+        (table: (typeof report.tables)[number]) => table[group].observedMissing,
+      ).length,
+      count,
+    );
+    for (const table of shared) {
+      assert.equal(table[group].remainingTargetCandidates.status, "inferred");
+      assert.equal(table[group].exactExistingDefinitions.status, "unknown");
+      assert.equal(table[group].additionalLegacyObjects.status, "unknown");
+    }
+  }
+  assert.equal(
+    report.tables.find(
+      (table: (typeof report.tables)[number]) => table.table === "staff_mfa",
+    ).columns.status,
+    "not-applicable",
+  );
+});
+
+test("catalog reconciliation refuses missing-object claims that do not resolve in the manifest", async () => {
+  const audit = JSON.parse(
+    await readFile("docs/STEP_3_2D10_CATALOG_EVIDENCE.json", "utf8"),
+  );
+  audit.missingIndexes.orders.push("orders_does_not_exist");
+  assert.throws(
+    () => reconcileCatalog(manifest, audit),
+    /Unknown target indexes entry/,
+  );
 });
 test("offline evidence acceptance rejects scope, version, migration checksum, ownership and ACL drift", () => {
   const reference: SyntheticRecoveryEvidence = {

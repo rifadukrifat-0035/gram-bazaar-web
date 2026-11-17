@@ -1,0 +1,88 @@
+# Gram Bazaar project continuity
+
+This is the canonical handoff for future ChatGPT and Codex sessions. Read it
+before resuming Gram Bazaar work and update this same file after each verified
+milestone.
+
+## Project identity
+
+Gram Bazaar is a bilingual Bengali and English storefront for seasonal commerce,
+with catalog and package selection, transactional inventory, order placement and
+review, delivery and customer tracking, and secure staff operations. Its private
+GitHub repository is `rifadukrifat-0035/gram-bazaar-web`. The stack is Next.js 16,
+React 19, TypeScript and Supabase PostgreSQL. Use free services only. The owner
+controls staging, production deployment and the launch decision.
+[Business requirements](ORIGINAL_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md)
+
+## Verified engineering history
+
+- **R6** delivered security hardening, privileged MFA, migration and backup/restore
+  safety, privacy review, SEO and accessibility work, and release readiness
+  checks. Operational acceptance stays owner-gated. [R6 sign-off](R6_FINAL_SIGNOFF_REPORT.md)
+- **R7** completed storefront/reporting and order review work, courier booking
+  safeguards, tracking, bilingual catalog work, motion/accessibility and the
+  final engineering review. [R7 reconciliation](R7_BRANCH_RECONCILIATION.md) · [R7H audit](R7H_FINAL_ENGINEERING_AUDIT.md)
+- **Step 3.2B** introduced the manual-only encrypted backup source architecture,
+  operator preflight and synthetic archive verification. The real `--backup`
+  action refuses execution. [Backup architecture](STEP_3_2B_BACKUP_ARCHITECTURE.md)
+- **Step 3.2D.7** defined the source-only IPv4 transport, encrypted artifact
+  transport and storage/retention interfaces. [Transport and storage](STEP_3_2D7_BACKUP_TRANSPORT.md)
+- **Step 3.2D.8** was the separately authorized live read-only schema audit
+  reflected in the 17 November 2026 owner summary. It established the earlier
+  historical baseline. [Historical matrix](STEP_3_2D9_RECONCILIATION_MATRIX.json)
+- **Step 3.2D.9** created the immutable migration manifest and disposable
+  reconciliation and recovery contracts. The independently fetched branch
+  `feat/step-3-2d9-legacy-recovery-reconciliation-20261117` was at
+  `b51f028abbd5aabf280cc71c551c7295830eb8a6`. GitHub Actions run
+  `44124611060` showed success for quality and disposable-postgres.
+  [Recovery acceptance](STEP_3_2D9_RECOVERY_ACCEPTANCE.md) · [CI run](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44124611060)
+- **Step 3.2D.10** supplied the separate owner-provided 18 November 2026
+  catalog-only summary. It records 15 public tables, named missing objects and
+  security observations. Row counts, detailed definitions and applied migration
+  versions remain unknown. [Versioned evidence](STEP_3_2D10_CATALOG_EVIDENCE.json)
+- **Step 3.2D.11** integrates that evidence and adds synthetic transition checks,
+  the future migration design and this continuity protocol. Its work branch is
+  `feat/step-3-2d11-reconciliation-continuity-20261118`. The baseline above is
+  the last verified CI when this entry was authored. Verify the D11 branch tip
+  and GitHub run against the same SHA when resuming.
+  [Reconciliation](STEP_3_2D11_RECONCILIATION.json) · [Migration design](STEP_3_2D11_MIGRATION_DESIGN.md)
+
+## Security rules
+
+- Obtain explicit owner authorization before altering real Supabase or accessing
+  live data. Treat historical evidence as evidence only.
+- Verify a complete recoverable backup and isolated restore rehearsal before
+  any live migration. Keep backup activation under separate owner approval.
+- Minimize secret access and disclosure. The owner controls encryption key
+  custody and recovery. Keep sensitive material out of handoffs, logs and Git.
+- Keep changes on feature branches and leave merging into `main` to the owner.
+  Leave deployment and production configuration under owner control.
+
+## Current blockers and ordered roadmap
+
+1. Get owner approval of the complete backup and recovery scope, recovery
+   objectives and exclusions, including separate managed Supabase recovery paths.
+2. Implement and verify the production backup executor and provider adapters
+   under a separate authorization. Confirm Google Drive upload/read-back,
+   retention and deletion protection with the owner.
+3. Confirm owner-controlled encryption key custody and independently exercise
+   key recovery. Rehearse a real-data restore into an approved isolated
+   destination. Compare catalog, counts and integrity summaries, role access
+   and application behavior. Record achieved recovery objectives.
+4. With separate authorization, close the live catalog and migration-history
+   unknowns, validate legacy-data invariants, rehearse the reviewed transition
+   on the restore and obtain explicit live migration approval.
+5. Satisfy protected staging gates for access, least-privilege roles, TLS,
+   migrations and application workflows. Review the go/no-go matrix and obtain
+   the owner's production launch decision. [Staging readiness](PROTECTED_STAGING_READINESS.md) · [Production infrastructure gates](PRODUCTION_INFRASTRUCTURE_GATES.md) · [Go/no-go matrix](RELEASE_GO_NO_GO.md)
+
+## Update protocol
+
+1. Read this document at the start of each milestone.
+2. Verify the actual branch, commit and CI run. Match the workflow run to the
+   commit and inspect required job conclusions.
+3. Update this file in place after a successfully verified milestone. Use the
+   verified implementation SHA when a later documentation commit records it.
+4. Preserve prior important decisions and link the supporting audits.
+5. Record unresolved items and the next concrete owner or engineering action.
+6. Claim success only when verified. Report skipped or pending checks explicitly.
