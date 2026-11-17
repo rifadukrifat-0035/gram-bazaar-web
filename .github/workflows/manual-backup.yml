@@ -1,0 +1,29 @@
+name: Manual backup source verification
+
+# Source-only rehearsal. No real backup mode or environment secrets exist here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-backup-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: node --import tsx scripts/backup-operator.ts --plan
+      - run: node --import tsx --test tests/backup-policy.test.ts tests/r6-backup-file.test.ts
+      - run: node scripts/verify-backup-postgres.mjs

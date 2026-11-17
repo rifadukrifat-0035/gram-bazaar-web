@@ -11,6 +11,7 @@ on:
       - feat/r7ef-*
       - feat/r7g-*
       - feat/r7h-*
+      - feat/step-3-2b-secure-backup-workflow-20261117
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -40,6 +41,9 @@ jobs:
         run: node scripts/verify-r6-identity-postgres.mjs
       - name: Verify real PostgreSQL migration, ledger concurrency and backup/restore (offline container)
         run: node scripts/verify-r6-postgres.mjs
+
+      - name: Verify manual backup source with synthetic archive (offline container)
+        run: node scripts/verify-backup-postgres.mjs
 
       - name: Verify R7B review and commerce concurrency (offline container)
         run: node scripts/verify-r5-review-postgres.mjs
