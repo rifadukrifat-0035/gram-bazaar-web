@@ -21,7 +21,7 @@ engineering self-review, not third-party certification. Scope: baseline
 | Restore isolation | Same host or project rejected despite different role/database/case. Only internally generated disposable targets are executed; no arbitrary persistent restore URL supported. DNS aliases need independent review before any future persistent restore implementation. |
 | CI triggers | New operator workflow has workflow_dispatch only. Existing push workflow runs synthetic source tests; no backup credentials or live job added. |
 | Supply chain | Existing dependencies reused; new workflow actions pinned to commit SHAs. PostgreSQL rehearsal follows existing postgres:17-bookworm convention; production client/image pinning needs future provenance review. |
-| Application scope | No runtime, migration 001–016, staging/production infrastructure, credential or project changes. |
+| Application scope | No application source, migration 001–016, staging/production infrastructure, credential or project changes. Existing Next.js dependency patched to 16.4.5 for the inherited CI audit failure. |
 
 ## Required security cases
 
@@ -54,6 +54,13 @@ Review also removed a negative pg_restore invocation that named the synthetic
 source database even though its input file was absent. Negative cases now use
 offline archive inspection only; the sole executed restore names the separate
 disposable destination. All these checks were rerun after the fixes.
+
+The first pushed-head CI run passed every disposable PostgreSQL step but failed
+the existing production audit on Next.js 16.4.3 (GHSA-mfr8-8qww-v76h). The official
+advisory identifies 16.4.5 as patched; that exact minimum version and matching
+env/SWC lock entries were updated. No dependency was added, audit exception
+introduced or security gate weakened. Dependency audits, static checks and the
+unit/API suite are repeated; existing CI retains build/browser requirements.
 
 ## Residual gates
 

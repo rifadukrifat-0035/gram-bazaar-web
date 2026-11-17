@@ -20,10 +20,14 @@ counts are not assertions about current state or export completeness.
 | `scripts/verify-backup-postgres.ts` | Synthetic custom dump, authentication, negative cases and separate restore |
 | `tests/backup-policy.test.ts` | Target, TLS, redaction, storage, restore and workflow security gates |
 | `.github/workflows/r6-verification.yml` | Adds feature branch eligibility and synthetic verifier to existing CI |
+| `package.json`, `package-lock.json` | Minimum Next.js 16.4.5 security patch to clear an inherited production audit failure |
 | Three `docs/STEP_3_2B_*.md` files | Architecture, security review, operator evidence and remaining gates |
 
-Existing `lib/backup-file.ts`, migrations 001–016, application runtime and
-infrastructure files are unchanged. No dependencies added.
+Existing `lib/backup-file.ts`, migrations 001–016, application source and
+infrastructure files are unchanged. No dependencies added. The inherited
+Next.js 16.4.3 lock failed CI for GHSA-mfr8-8qww-v76h; pinning the official
+patched 16.4.5 release is the sole runtime dependency change, with its matching
+env/SWC lock entries. The audit gate was not relaxed.
 
 ## Execution boundary
 
@@ -120,3 +124,4 @@ References checked 2026-11-17:
 - https://supabase.com/docs/guides/platform/backups
 - https://www.postgresql.org/docs/17/app-pgdump.html
 - https://www.postgresql.org/docs/17/libpq-envars.html
+- https://github.com/advisories/GHSA-mfr8-8qww-v76h
