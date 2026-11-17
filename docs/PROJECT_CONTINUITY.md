@@ -42,10 +42,14 @@ controls staging, production deployment and the launch decision.
   versions remain unknown. [Versioned evidence](STEP_3_2D10_CATALOG_EVIDENCE.json)
 - **Step 3.2D.11** integrates that evidence and adds synthetic transition checks,
   the future migration design and this continuity protocol. Its work branch is
-  `feat/step-3-2d11-reconciliation-continuity-20261118`. The baseline above is
-  the last verified CI when this entry was authored. Verify the D11 branch tip
-  and GitHub run against the same SHA when resuming.
-  [Reconciliation](STEP_3_2D11_RECONCILIATION.json) · [Migration design](STEP_3_2D11_MIGRATION_DESIGN.md)
+  `feat/step-3-2d11-reconciliation-continuity-20261118`. Implementation commit
+  `da9d1fa3a25d604d418171cd8c16fe24d246376b` passed disposable-postgres in
+  run `44179902220`. Quality failed at the full dependency review after the
+  production audit passed. The unchanged development lockfile includes
+  picomatch versions covered by GHSA-fc5q-39xc-vjpf. At this review no patched
+  npm release was published. Keep the audit gate in place and rerun quality
+  when a compatible fix is available.
+  [Reconciliation](STEP_3_2D11_RECONCILIATION.json) · [Migration design](STEP_3_2D11_MIGRATION_DESIGN.md) · [CI run](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44179902220) · [Advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
 
 ## Security rules
 
