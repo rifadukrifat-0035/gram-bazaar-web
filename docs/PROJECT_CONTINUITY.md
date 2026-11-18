@@ -44,12 +44,25 @@ controls staging, production deployment and the launch decision.
   the future migration design and this continuity protocol. Its work branch is
   `feat/step-3-2d11-reconciliation-continuity-20261118`. Implementation commit
   `da9d1fa3a25d604d418171cd8c16fe24d246376b` passed disposable-postgres in
-  run `44179902220`. Quality failed at the full dependency review after the
-  production audit passed. The unchanged development lockfile includes
-  picomatch versions covered by GHSA-fc5q-39xc-vjpf. At this review no patched
-  npm release was published. Keep the audit gate in place and rerun quality
-  when a compatible fix is available.
+  run `44179902220`. The final Step 3.2D.11 SHA was independently verified as
+  `87d9d8845a38d8fd93afb2960410ec71c1577e7d`; its GitHub run
+  `44180437087` completed disposable-postgres SUCCESS, quality FAILURE at the
+  full dependency review. The unchanged development lockfile includes
+  picomatch affected by GHSA-fc5q-39xc-vjpf, and no patched npm release was
+  officially listed on 2026-11-18. Preserve the audit gate and do not claim
+  that the incomplete quality pipeline passed.
   [Reconciliation](STEP_3_2D11_RECONCILIATION.json) · [Migration design](STEP_3_2D11_MIGRATION_DESIGN.md) · [CI run](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44179902220) · [Advisory](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+
+- **Step 3.2D.12**: source-only advisory investigation and pending recovery
+  approval checklist, based on `87d9d8845a38d8fd93afb2960410ec71c1577e7d`.
+  New feature branch: `feat/step-3-2d12-dependency-security-recovery-20261118`.
+  Lockfile shows dev-marked `picomatch@2.3.2` via micromatch and
+  `picomatch@4.0.7` via tinyglobby/fdir. High advisory
+  `GHSA-fc5q-39xc-vjpf` remains **UNRESOLVED**. No compatible officially
+  patched release was verified, no dependency/source fix implemented, and no
+  tests or new-branch CI conclusion are claimed. See
+  [dependency investigation](STEP_3_2D12_DEPENDENCY_REVIEW.md) and
+  [scope approval checklist](STEP_3_2D12_RECOVERY_SCOPE_APPROVAL.md).
 
 ## Security rules
 
@@ -64,19 +77,20 @@ controls staging, production deployment and the launch decision.
 
 ## Current blockers and ordered roadmap
 
-1. Get owner approval of the complete backup and recovery scope, recovery
+1. Keep picomatch advisory blocking until independently verified remediation and complete security tests.
+2. Get owner approval of the complete backup and recovery scope, recovery
    objectives and exclusions, including separate managed Supabase recovery paths.
-2. Implement and verify the production backup executor and provider adapters
+3. Implement and verify the production backup executor and provider adapters
    under a separate authorization. Confirm Google Drive upload/read-back,
    retention and deletion protection with the owner.
-3. Confirm owner-controlled encryption key custody and independently exercise
+4. Confirm owner-controlled encryption key custody and independently exercise
    key recovery. Rehearse a real-data restore into an approved isolated
    destination. Compare catalog, counts and integrity summaries, role access
    and application behavior. Record achieved recovery objectives.
-4. With separate authorization, close the live catalog and migration-history
+5. With separate authorization, close the live catalog and migration-history
    unknowns, validate legacy-data invariants, rehearse the reviewed transition
    on the restore and obtain explicit live migration approval.
-5. Satisfy protected staging gates for access, least-privilege roles, TLS,
+6. Satisfy protected staging gates for access, least-privilege roles, TLS,
    migrations and application workflows. Review the go/no-go matrix and obtain
    the owner's production launch decision. [Staging readiness](PROTECTED_STAGING_READINESS.md) · [Production infrastructure gates](PRODUCTION_INFRASTRUCTURE_GATES.md) · [Go/no-go matrix](RELEASE_GO_NO_GO.md)
 
