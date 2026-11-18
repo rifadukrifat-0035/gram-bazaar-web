@@ -86,6 +86,22 @@ controls staging, production deployment and the launch decision.
   [Graph reporter](../scripts/report-picomatch-dependency.mjs) ·
   [Offline tests](../tests/picomatch-inventory.test.mjs).
 
+- **Step 3.2D.14**: source-only owner recovery-scope decision packet
+  prepared on `feat/step-3-2d14-recovery-scope-decisions-20261119`, from the verified baseline
+  `1f377f4864a8c7819ad8462d8a5b74e8bb06bcaf`.
+  Official Supabase Free-plan documentation reviewed 2026-11-19: no Free-plan
+  automatic daily or downloadable dashboard database backups; manual CLI
+  export/off-site copy required. Database dumps do not include Storage file
+  bytes. A decision matrix now enumerates public data, Auth, Storage, Realtime,
+  Vault, roles, provider/app settings, RPO, RTO, retention, cadence,
+  encryption/key custody, offsite copies and restore acceptance. **All owner
+  decisions remain PENDING**. Proposed numbers are examples only, not
+  approved or proven recoverable. No actual backup or production API
+  interaction occurred. The picomatch High advisory remains unresolved and
+  quality CI is not signed off.
+  [Decision packet](STEP_3_2D14_RECOVERY_SCOPE_DECISIONS.md) ·
+  [Prior detailed checklist](STEP_3_2D12_RECOVERY_SCOPE_APPROVAL.md).
+
 ## Security rules
 
 - Obtain explicit owner authorization before altering real Supabase or accessing
@@ -100,8 +116,9 @@ controls staging, production deployment and the launch decision.
 ## Current blockers and ordered roadmap
 
 1. Keep picomatch advisory blocking until independently verified remediation and complete security tests.
-2. Get owner approval of the complete backup and recovery scope, recovery
-   objectives and exclusions, including separate managed Supabase recovery paths.
+2. Obtain explicit owner decisions on the proposed Step 3.2D.14 recovery scope,
+   RPO, RTO, cadence, retention, free-only feasibility, and any exclusions;
+   record decisions in the canonical approval packet before engineering activation.
 3. Implement and verify the production backup executor and provider adapters
    under a separate authorization. Confirm Google Drive upload/read-back,
    retention and deletion protection with the owner.
