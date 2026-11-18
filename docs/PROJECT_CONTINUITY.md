@@ -76,7 +76,13 @@ controls staging, production deployment and the launch decision.
   before the original, **unchanged** full advisory audit. There is no dependency
   upgrade, vulnerability suppression or claimed remediation. This record
   must not be interpreted as green CI or production runtime safety. Final
-  commit SHA and exact CI outcomes must be independently verified later.
+  implementation commit SHA was independently fetched as
+  `8748e7e29473711dff7591a133c06501345a7748` on 2026-11-19.
+  GitHub combined-status and PR-workflow-run lookups returned no observed
+  results for that SHA; do not interpret missing results as CI success or
+  failure. The official GitHub advisory checked on 2026-11-19 still lists
+  affected versions <=4.0.7 and no patched version. Reconfirm installed
+  package tree and all actual CI conclusions before changing readiness status.
   [Graph reporter](../scripts/report-picomatch-dependency.mjs) ·
   [Offline tests](../tests/picomatch-inventory.test.mjs).
 
