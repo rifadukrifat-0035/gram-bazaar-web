@@ -15,6 +15,7 @@ on:
       - feat/step-3-2d7-backup-transport-hardening-20261117
       - feat/step-3-2d9-legacy-recovery-reconciliation-20261117
       - feat/step-3-2d11-reconciliation-continuity-20261118
+      - feat/step-3-2d13-picomatch-evidence-20261118
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -89,6 +90,10 @@ jobs:
         run: node --import tsx scripts/verify-r6-security-versions.ts
       - name: Production dependency advisory audit
         run: npm audit --omit=dev
+      - name: Offline picomatch dependency classification (not an audit exemption)
+        run: |
+          node scripts/report-picomatch-dependency.mjs
+          node --test tests/picomatch-inventory.test.mjs
       - name: Full dependency advisory review
         run: node scripts/review-r7h-dependency-audit.mjs
       - name: Focused R7/R7H reconciliation, release and safety tests
