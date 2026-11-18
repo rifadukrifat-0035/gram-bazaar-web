@@ -64,6 +64,22 @@ controls staging, production deployment and the launch decision.
   [dependency investigation](STEP_3_2D12_DEPENDENCY_REVIEW.md) and
   [scope approval checklist](STEP_3_2D12_RECOVERY_SCOPE_APPROVAL.md).
 
+- **Step 3.2D.13**: source-only evidence hardening on
+  `feat/step-3-2d13-picomatch-evidence-20261118`, derived from D.12 documentation SHA
+  `7e2c5a9238e5fa6f8d062b198f804eeda7020d52`.
+  Official GitHub advisory [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+  and npm registry checked 2026-11-18: 4.0.7 is still npm latest and no
+  officially patched version is listed. Lockfile still contains dev-marked
+  picomatch 2.3.2 and 4.0.7. A new offline source-only graph report and
+  regression tests expose the lockfile dependency classification and preserve
+  an explicit UNRESOLVED status; the quality workflow runs them immediately
+  before the original, **unchanged** full advisory audit. There is no dependency
+  upgrade, vulnerability suppression or claimed remediation. This record
+  must not be interpreted as green CI or production runtime safety. Final
+  commit SHA and exact CI outcomes must be independently verified later.
+  [Graph reporter](../scripts/report-picomatch-dependency.mjs) ·
+  [Offline tests](../tests/picomatch-inventory.test.mjs).
+
 ## Security rules
 
 - Obtain explicit owner authorization before altering real Supabase or accessing
