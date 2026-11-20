@@ -102,6 +102,21 @@ controls staging, production deployment and the launch decision.
   [Decision packet](STEP_3_2D14_RECOVERY_SCOPE_DECISIONS.md) ·
   [Prior detailed checklist](STEP_3_2D12_RECOVERY_SCOPE_APPROVAL.md).
 
+- **Step 3.2D.14 owner direction (2026-11-20):** owner explicitly requires
+  **zero cash cost, very-low-traffic prelaunch, manual-first and scalable
+  multipurpose recovery design**. Do not oversize for hypothetical traffic or
+  treat earlier candidate 24h RPO / 48h RTO / 7 daily + 4 weekly retention as
+  approved. Actual RPO, RTO, cadence, retention and backup provider activation
+  remain **UNSET**. Prioritize a separately authorized encrypted, independently
+  restorable pre-migration baseline before live schema change; subsequent
+  event-driven manual snapshots once the operator and full recovery have
+  been reviewed. Never treat Free-plan project pausing as a backup, and never
+  claim that a public-only database dump restores Auth or Storage bytes.
+  Scope scales on first real orders, customer data, recovery failures,
+  quota pressure or Free-plan availability impacts. No live access, backup,
+  migration, paid tier or secret access was authorized.
+  [Phased owner decision](STEP_3_2D14_RECOVERY_SCOPE_DECISIONS.md).
+
 ## Security rules
 
 - Obtain explicit owner authorization before altering real Supabase or accessing
@@ -116,9 +131,10 @@ controls staging, production deployment and the launch decision.
 ## Current blockers and ordered roadmap
 
 1. Keep picomatch advisory blocking until independently verified remediation and complete security tests.
-2. Obtain explicit owner decisions on the proposed Step 3.2D.14 recovery scope,
-   RPO, RTO, cadence, retention, free-only feasibility, and any exclusions;
-   record decisions in the canonical approval packet before engineering activation.
+2. Apply the owner's approved zero-cost manual-first prelaunch direction.
+   Numeric RPO/RTO, backup cadence/retention and full service-specific scope
+   still need informed decisions before activation; do not automatically choose
+   the superseded daily/weekly schedule.
 3. Implement and verify the production backup executor and provider adapters
    under a separate authorization. Confirm Google Drive upload/read-back,
    retention and deletion protection with the owner.
