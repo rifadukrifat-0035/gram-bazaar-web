@@ -6,7 +6,7 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then resolve the owner decision for exact-branch CI (W00-03) with all source-only limits in force.`
+**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then inspect exact-head push-triggered CI for W00-03 and continue scoped W00-04 TLS design review (no runtime patch without separate approval), with all source-only limits in force.`
 
 **Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
 The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
@@ -146,6 +146,21 @@ controls staging, production deployment and the launch decision.
 **Next bounded action:** Obtain the owner's decision on authorizing only the
 exact D.15 feature branch in the existing verification workflow's push filters
 (W00-03). Existing jobs and gates remain in force.
+
+- **W00 checkpoint after CI filter change (2026-11-20):**
+  On the D.15 branch, the owner-authorized exact push-filter addition was
+  committed as `b5250bebb2135785c23656cdb87edd03d9dfbded`, one YAML
+  line and no other files. GitHub combined-status had no entries, while
+  the available workflow-run lookup covers PR-triggered runs only;
+  push-run results were **NOT VERIFIED**. No quality or disposable-postgres
+  success is asserted. The deduplicated
+  [gap register](STEP_3_2D15_GAP_REGISTER.md) was corrected to mark W00-03
+  `TRIGGER_COMMITTED_CI_UNVERIFIED`. Next W02 candidate is W00-04,
+  driver-level SSL configuration handoff; the historical alternate branch
+  proposes validating the URL then stripping only the driver-overriding
+  `sslmode` from the connection string while retaining explicit verified
+  TLS options. This is a **design observation only**, not authorization
+  or implementation. W00 remains PARTIAL, W01 High advisory remains open.
 
 ## Security rules
 
