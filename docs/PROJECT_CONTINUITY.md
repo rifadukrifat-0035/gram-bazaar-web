@@ -6,9 +6,15 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar resume: open private GitHub repo rifadukrifat-0035/gram-bazaar-web; read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md from current verified branch feat/step-3-2d15-unified-execution-baseline-20261120; verify actual latest SHA/CI and prior branch divergence; continue W00 architecture source audit with read-only baseline first, no duplicate/unsolicited features, no live DB/backup/secrets/deploy/merge, ask before owner-gated operations.`
+**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then resolve the owner decision for exact-branch CI (W00-03) with all source-only limits in force.`
 
-**Latest documented handoff point:** 2026-11-20, W00 **INITIAL TRIAGE / NOT CLOSED**, last confirmed prior implementation SHA `e44d0231ceaaf8a3821de8e2238d932043446fbb`. Check GitHub for any newer commit before acting. The master W00-W07 roadmap and open items are in the D.15 document. Complex full-repo implementation/testing is a Codex candidate; routine source checks and continuity updates can be handled directly; Work is optional for multi-application or browser-dependent processes only after required permissions. Do not assume a job has run unless its actual CI evidence is verified.
+**Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
+The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
+W00 implementation and local test evidence are tied to
+[`1d8f000a6316262a0b121854d65259007f131adc`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/1d8f000a6316262a0b121854d65259007f131adc).
+Verify the feature branch's exact tip in GitHub. The R6 verification workflow's
+push filters exclude this branch. No exact-head quality or disposable-postgres
+Actions conclusion is available. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
 
 ## Project identity
 
@@ -123,33 +129,23 @@ controls staging, production deployment and the launch decision.
   migration, paid tier or secret access was authorized.
   [Phased owner decision](STEP_3_2D14_RECOVERY_SCOPE_DECISIONS.md).
 
-- **Step 3.2D.15 (initial execution control / ongoing audit):** owner requires
-  **one verified baseline, a dependency-ordered work plan, milestone acceptance
-  evidence, regular updates and explicit permission before external actions**.
-  Work branch `feat/step-3-2d15-unified-execution-baseline-20261120` starts from
-  `f39816132a2d1ba13d14294a953ae31afe1c9311`.
-  A consolidated [execution baseline](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md)
-  tracks W00 baseline control, W01 security CI, W02 runtime and scaling,
-  W03 recovery, W04 legacy migration, W05 staging, W06 business readiness,
-  W07 launch. Initial source inspection verifies `lib/db-connection.ts`
-  already enforces serverless pool max=1 and TLS CA configuration and
-  `lib/startup-config.ts` has explicit production fail-closed checks;
-  the old pooling=max5 finding must not be reused without fresh evidence.
-  Actual provider TLS/roles, complete source architecture, test execution,
-  security advisory, recovery rehearsal and owner sign-offs remain open.
-  **This is an INITIAL TRIAGE, NOT a completed full audit.** No live account
-  interaction, credential use, real backup, staging provision, migration,
-  deployment or merge occurred. Exact new branch CI remains unverified.
+- **Step 3.2D.15 / W00 (2026-11-20):** The source review and local checks are
+  recorded in the [architecture gap register](STEP_3_2D15_GAP_REGISTER.md).
+  The dependency audit wrapper now fails closed on incomplete npm reports. The
+  production audit returned zero vulnerabilities. The strict full review returned
+  only the known moderate chain in this run. GitHub still reports High
+  GHSA-fc5q-39xc-vjpf for the locked dev-only picomatch versions, with no patched
+  release listed. W01 stays blocked. The register records PostgreSQL CA handoff,
+  role validation and warm-worker recovery gaps, plus the analytics minimization
+  gap. The existing R6/R7 commerce source, migrations 001–016, backup refusal,
+  dependency tree and strict advisory policy were preserved. Production remains
+  NO-GO. Owner approvals for risky runtime changes, recovery scope/execution,
+  legacy reconciliation, merchant facts and protected staging remain open.
+  [Work order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md) · [Execution baseline](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md)
 
-**Next bounded task (Codex suitable):** Complete W00 full source review under
-[Step 3.2D.15 Codex W00 Work Order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md).
-Audit all listed boundaries before making changes; preserve code and migrations,
-report a single evidence-backed gap register, run isolated regressions, and
-keep the existing security audit blocker visible. This task has been **prepared
-in GitHub**, not automatically submitted to or completed by Codex. The owner
-can invoke Codex using that file and the latest verified branch SHA. Only
-small source checks and documentation were handled directly in this chat.
-`W00` remains `SOURCE_IN_PROGRESS`; W01–W07 are not silently advanced.
+**Next bounded action:** Obtain the owner's decision on authorizing only the
+exact D.15 feature branch in the existing verification workflow's push filters
+(W00-03). Existing jobs and gates remain in force.
 
 ## Security rules
 
