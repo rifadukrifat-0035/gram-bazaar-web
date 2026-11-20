@@ -23,7 +23,7 @@ This document is the **single plan-of-record** for dependency ordering, gate own
 | Evidence | Relevant verified observation | Limitation |
 | --- | --- | --- |
 | `docs/R7H_FINAL_ENGINEERING_AUDIT.md`, `docs/RELEASE_GO_NO_GO.md` | Extensive unit/API, browser and synthetic PostgreSQL engineering coverage in prior R7H; production decision expressly NO-GO | Historical SHA, not acceptance of current head or live providers |
-| `lib/db.ts` | Database boundary validates production config, selects a PostgreSQL pool via `runtimeDatabasePoolConfig`, checks least-privilege identity, uses explicit transactions and migration ledger validation | Exact runtime pool strategy and real connection not verified here; do not assume previous pool=max:5 finding remains current |
+| `lib/db.ts` | Database boundary validates production config, selects a PostgreSQL pool via `runtimeDatabasePoolConfig`, checks least-privilege identity, uses explicit transactions and migration ledger validation | The source delegates pooling to `lib/db-connection.ts`; real pooler and provider connection remain unverified |
 | `scripts/review-r7h-dependency-audit.mjs` | Strict full dependency audit rejects High/Critical; must not be weakened | Historical `picomatch` affected nodes; latest patched availability needs recheck |
 | `docs/STEP_3_2D11_MIGRATION_DESIGN.md` | 15 legacy tables / 23 target, source-only additive migration plan | Live catalog definitions and actual migration history not complete |
 | `docs/STEP_3_2D14_RECOVERY_SCOPE_DECISIONS.md` | Owner approved zero-cash, low-traffic, manual-first **design direction**, not RPO/RTO/retention or execution | Full provider-specific recovery procedures and real backup/restore remain absent |
@@ -46,6 +46,24 @@ Every workstream uses states `NOT_STARTED`, `SOURCE_IN_PROGRESS`, `SOURCE_VERIFI
 | W07 | Operational launch / go-no-go | W01,W02,W03,W04,W05,W06 | BLOCKED_EXTERNAL: NO-GO | All A/B/C gates, backup/restore proof, owner acceptance, final regression+manual accessibility/device review, incident runbook | Explicit production GO |
 
 **Parallelism rule:** W01, source-only W02 and documentation portions of W03/W06 can proceed in parallel as separate commits only after checking a shared base. W04 live work follows W03 recoverability; protected staging only after its applicable DB/security gates, and W07 follows every required gate. Do not treat `W03` design approval as authorization to run `W04`.
+
+## Focused D.15 source observation
+
+Directly inspected at this branch:
+- `lib/db-connection.ts` explicitly distinguishes `serverless-transaction-pooler` and `long-lived`. For serverless it defaults to `DATABASE_POOL_MAX=1` and rejects values other than 1. Production long-lived max is bounded at 10; connect/query/idle timeouts have explicit limits. CA-backed TLS configuration uses `rejectUnauthorized: true`, `servername`, and TLS 1.2 minimum.
+- `lib/startup-config.ts` requires an explicit production `DATABASE_RUNTIME_MODE`, validated CA, `sslmode=verify-full`, real HTTPS origins, and rejects migration/backup URLs in the app runtime; it also rejects unsafe development flags and weak-looking secrets.
+- These controls disprove the **obsolete source-level assumption** that runtime pooling is still hardcoded to max 5. They **do not** prove actual TLS chain/hostname trust, serverless transaction-pooler compatibility, deployed least-privilege grants, or live connectivity. Those remain owner-gated `UNVERIFIED` until a safe staging environment is approved.
+
+**Initial findings register**
+| ID | Classification | Evidence | Recommended next action | Status |
+| --- | --- | --- | --- | --- |
+| F-D15-01 | Verified implementation strength | `lib/db-connection.ts`: serverless max 1, timeouts, CA options | Retain controls; extend load/connection tests only if a concrete gap found | SOURCE_OBSERVED |
+| F-D15-02 | External verification gap (launch-blocking) | `lib/startup-config.ts` / `PRODUCTION_INFRASTRUCTURE_GATES.md` | Confirm exact CA, runtime pooler mode, real least-privilege grants in separately approved isolated staging | OWNER_PENDING |
+| F-D15-03 | High supply-chain blocker | `scripts/review-r7h-dependency-audit.mjs` and D.13 records | Supported fixed dependency and exact-head full quality CI; never bypass | BLOCKED_EXTERNAL |
+| F-D15-04 | High recoverability blocker | D.11 migration design, D.14 recovery scope | Define scope, implement/verify encrypted backup and full isolated restore before any live schema change | OWNER_PENDING |
+| F-D15-05 | Business launch blocker | `docs/BUSINESS_DATA_APPROVAL_MATRIX.md` | Real product claims/photos/prices/weight, COD & returns, courier terms, owner acceptance | OWNER_PENDING |
+
+This register is **initial and not exhaustive**: checkout and authorization paths, middleware, integrations, storage, logging, migration runtime, and complete CI must still be audited.
 
 ## Step 3.2D.15 — Architecture gap audit / controlled next action
 
