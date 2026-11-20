@@ -117,6 +117,24 @@ controls staging, production deployment and the launch decision.
   migration, paid tier or secret access was authorized.
   [Phased owner decision](STEP_3_2D14_RECOVERY_SCOPE_DECISIONS.md).
 
+- **Step 3.2D.15 (initial execution control / ongoing audit):** owner requires
+  **one verified baseline, a dependency-ordered work plan, milestone acceptance
+  evidence, regular updates and explicit permission before external actions**.
+  Work branch `feat/step-3-2d15-unified-execution-baseline-20261120` starts from
+  `f39816132a2d1ba13d14294a953ae31afe1c9311`.
+  A consolidated [execution baseline](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md)
+  tracks W00 baseline control, W01 security CI, W02 runtime and scaling,
+  W03 recovery, W04 legacy migration, W05 staging, W06 business readiness,
+  W07 launch. Initial source inspection verifies `lib/db-connection.ts`
+  already enforces serverless pool max=1 and TLS CA configuration and
+  `lib/startup-config.ts` has explicit production fail-closed checks;
+  the old pooling=max5 finding must not be reused without fresh evidence.
+  Actual provider TLS/roles, complete source architecture, test execution,
+  security advisory, recovery rehearsal and owner sign-offs remain open.
+  **This is an INITIAL TRIAGE, NOT a completed full audit.** No live account
+  interaction, credential use, real backup, staging provision, migration,
+  deployment or merge occurred. Exact new branch CI remains unverified.
+
 ## Security rules
 
 - Obtain explicit owner authorization before altering real Supabase or accessing
@@ -129,6 +147,8 @@ controls staging, production deployment and the launch decision.
   Leave deployment and production configuration under owner control.
 
 ## Current blockers and ordered roadmap
+
+Consult [the unified W00–W07 plan](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) as the source of truth for execution order, dependency gates, owner approvals and evidence. The items below are the historical high-level recovery track, not a separate competing task list.
 
 1. Keep picomatch advisory blocking until independently verified remediation and complete security tests.
 2. Apply the owner's approved zero-cost manual-first prelaunch direction.
