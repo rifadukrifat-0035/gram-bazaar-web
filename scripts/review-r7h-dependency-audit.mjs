@@ -14,25 +14,44 @@ const knownDevOnly = new Set([
 ]);
 const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
 let stdout = "";
+let auditFailed = false;
 try {
   stdout = execFileSync("npm", ["audit", "--json"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   });
 } catch (error) {
+  auditFailed = true;
   stdout = error.stdout?.toString?.() ?? "";
 }
 assert(stdout, "npm audit did not return JSON");
 const report = JSON.parse(stdout);
-const vulnerabilities = report.vulnerabilities ?? {};
+assert(
+  report && !report.error && report.auditReportVersion === 2,
+  "npm audit did not return a completed report",
+);
+const vulnerabilities = report.vulnerabilities;
+const counts = report.metadata?.vulnerabilities;
+assert(
+  vulnerabilities && typeof vulnerabilities === "object" && !Array.isArray(vulnerabilities),
+  "npm audit did not return advisory entries",
+);
 const entries = Object.entries(vulnerabilities);
+assert(
+  ["info", "low", "moderate", "high", "critical", "total"].every(
+    (severity) => Number.isSafeInteger(counts?.[severity]) && counts[severity] >= 0,
+  ) && counts.total === entries.length &&
+    counts.total === counts.info + counts.low + counts.moderate + counts.high + counts.critical,
+  "npm audit did not return consistent advisory counts",
+);
 if (!entries.length) {
+  assert(!auditFailed, "npm audit exited unsuccessfully without advisory entries");
   console.log("PASS full dependency audit: no advisories");
   process.exit(0);
 }
-assert.equal(report.metadata?.vulnerabilities?.critical ?? 0, 0, "critical dependency advisory present");
-assert.equal(report.metadata?.vulnerabilities?.high ?? 0, 0, "high dependency advisory present");
-assert.equal(report.metadata?.vulnerabilities?.low ?? 0, 0, "unexpected low dependency advisory present");
+assert.equal(counts.critical, 0, "critical dependency advisory present");
+assert.equal(counts.high, 0, "high dependency advisory present");
+assert.equal(counts.low, 0, "unexpected low dependency advisory present");
 for (const [name, finding] of entries) {
   assert(knownDevOnly.has(name), "unexpected dependency advisory: " + name);
   assert.equal(finding.severity, "moderate", "unexpected advisory severity for " + name);
