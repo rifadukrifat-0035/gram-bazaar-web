@@ -1,8 +1,8 @@
 # Gram Bazaar — Step 3.2D.14 recovery scope owner decisions
 
-**Status: DRAFT — NO OWNER APPROVAL.** Reviewed 2026-11-19. Source-only document. Branch `feat/step-3-2d14-recovery-scope-decisions-20261119` based on `1f377f4864a8c7819ad8462d8a5b74e8bb06bcaf`. Preserve `--backup` refusal; no live operations authorized.
+**Status: OWNER APPROVED MINIMAL-COST DESIGN DIRECTION; implementation-specific choices and execution remain pending.** Reviewed 2026-11-19. Source-only document. Branch `feat/step-3-2d14-recovery-scope-decisions-20261119` based on `1f377f4864a8c7819ad8462d8a5b74e8bb06bcaf`. Preserve `--backup` refusal; no live operations authorized.
 
-The preceding checklist [Step 3.2D.12](STEP_3_2D12_RECOVERY_SCOPE_APPROVAL.md) remains authoritative for detailed transport, key custody, and go/no-go controls. This record narrows the owner decisions and documents current provider feasibility. No owner choice has yet been received.
+The preceding checklist [Step 3.2D.12](STEP_3_2D12_RECOVERY_SCOPE_APPROVAL.md) remains authoritative for detailed transport, key custody, and go/no-go controls. This record narrows the owner decisions and documents current provider feasibility. Owner's 2026-11-20 zero-cost/manual-first design direction is recorded in the later addendum. Numerical objectives and execution approvals remain unset.
 
 ## Provider documentation checked 2026-11-19
 
@@ -65,3 +65,58 @@ Record replies only as choices, never infer from silence. Approval of these desi
 ## Verification and provenance
 
 For D.14 only: GitHub source file read, official public provider documentation review, and source documentation commits. No full CI/test run claimed. The D.13 High picomatch advisory remains unresolved and full quality CI remains unverified. No real backup, application runtime change, network access to Supabase account, credential or cloud mutation.
+
+## Owner direction received 2026-11-20 — zero-cost, prelaunch, low-traffic mode
+
+**APPROVED DESIGN PRINCIPLES ONLY:** Owner describes Gram Bazaar as prelaunch/very early stage, with possibly 5–7 visitors per week or fewer, no intention to invest in infrastructure now, and requests a multipurpose design that is minimal today and expandable later. This is **not** approval of a real export, backup, live connection, storage account access, migration, deadline, RPO/RTO or specific retention count. The earlier candidate 24h RPO, 48h RTO and 7 daily + 4 weekly copies are explicitly **not adopted**; do not assume daily backup is necessary or feasible. Low visits are not evidence of zero orders or no personally identifying records.
+
+### Phase A — NOW: free, manual-first, preserve irreplaceable data
+
+- Prioritize a **one-time pre-migration, owner-approved, verified encrypted baseline** before any live schema changes, with SHA-256 manifest, independently controlled key custody, off-device ciphertext copy, and a test restore to an approved isolated location. This remains future gated work; **not executed**.
+- Until operational backup readiness, **freeze destructive DB changes**, including migration 001–016 against the live legacy project. Continue source-only testing, synthetic PostgreSQL, and other free engineering.
+- Free tier pausing is an availability risk, not necessarily data loss. Official Supabase documentation states low-activity Free projects may pause after about a week; do not deploy artificial keep-alive, buy upgrades, or pretend a pause is equivalent to a backup. Owner can resume a paused project through dashboard under provider's current rules.
+- Record non-sensitive business setup/config in version control. Keep users/orders/Auth credentials, personal data, keys and secret values out of Git and generated docs.
+- No background schedules, automated live DB connections, Google Drive access, secret handling or additional paid/free cloud project setup is authorized.
+
+### Phase B — FIRST REAL ORDERS: event-driven manual snapshots
+
+- After backup implementation has separately passed the real restore gates, propose a **manual verified backup before each production migration, sensitive configuration change, or major import**, and at a cadence tied to **actual data-loss tolerance and real order volume**.
+- For very small order volumes, discuss weekly owner-supervised backup **as a candidate** only. If orders/customer data arrive between backups, a weekly snapshot can lose all intervening orders. Export/checkpoint immediately after material order batches **only after approved secure workflow exists**; never use a plaintext spreadsheet as an unsanctioned backup of customer records.
+- Choose modest generation retention once measured archive sizes and free storage caps are known. A suggested starting discussion is **two recent independently restorable encrypted generations** and one pre-change baseline; this is a capacity hypothesis, not an approved deletion/retention policy. Do not delete the only good copy.
+- Auth, Storage object bytes, Realtime/Vault/provider config are **not silently excluded**. Create a provider-compatible recovery procedure for every active service; if zero objects or no feature usage is independently confirmed later, mark scope `currently-inactive / recheck before launch`, never `permanently excluded`.
+
+### Phase C — SCALE TRIGGERS: upgrade only when measurable needs change
+
+Re-evaluate architecture when any trigger is observed:
+- First paid order or meaningful personal-data retention.
+- Repeated orders/fulfillment transactions or customer-support commitments.
+- Backup size approaches free quotas, manual restore is too slow, or recovery drill fails.
+- Customer impact from Supabase Free inactivity pausing.
+- Additional Storage objects, external integrations, staff accounts, or stricter legal obligations.
+- Security patch availability and quality CI security sign-off.
+
+At a trigger, re-negotiate RPO/RTO, frequency, retention, key custody and recovery capacity. Owner still decides on any nonzero spend; the current requirement is **zero cash cost**.
+
+### Recovery acceptance and current unfilled decisions
+
+Maintain fail-closed minimum: authenticated encrypted backups, read-back verification, isolated restore proof, database correctness and roles/RLS, plus Auth/Storage recovery for whichever services are active. Logical public-only backup is **partial** and cannot count as full recoverability.
+
+| ID | Decision | Current status |
+| --- | --- | --- |
+| P01 | Zero cash spend, low-traffic prelaunch, manual-first and future-scalable architecture | **OWNER-APPROVED DESIGN DIRECTION** |
+| P02 | No paid upgrades, no automatic live backup activations or destructive live changes | **OWNER-APPROVED BOUNDARY** |
+| P03 | Include all irreplaceable operational data and preserve Auth/Storage provider restore planning | **ENGINEERING SCOPE PROPOSAL; owner has not signed a full inventory** |
+| O01 | Numerical RPO | **UNSET** (24 hours not adopted) |
+| O02 | Numerical RTO | **UNSET** (48 hours not adopted) |
+| O03 | Frequency | **UNSET** (event-driven/manual proposed; weekly candidate only) |
+| O04 | Retention and deletion | **UNSET** (7+4 not adopted; avoid deletion until approved and verified) |
+| O06–O07 | Drive destination, second copy, encryption-key custody | **PENDING separate owner/system approvals** |
+| O09 | Approved exclusions | **NONE** |
+| Execution authorization | Real backup, Supabase connection, secrets, upload, restore or migration | **NONE** |
+
+This approved direction authorizes **source-only planning and design**, not real activation. Keep all detailed original checks in this file and in the D.12 checklist. Reassess free-plan limits against current primary docs before launch.
+
+Provider references checked 2026-11-20:
+- https://supabase.com/docs/guides/platform/free-project-pausing
+- https://supabase.com/docs/guides/platform/backups
+- https://supabase.com/docs/guides/platform/billing-on-supabase
