@@ -4,6 +4,12 @@ This is the canonical handoff for future ChatGPT and Codex sessions. Read it
 before resuming Gram Bazaar work and update this same file after each verified
 milestone.
 
+## One-line new-chat resume
+
+**Copy/paste:** `Gram Bazaar resume: open private GitHub repo rifadukrifat-0035/gram-bazaar-web; read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md from current verified branch feat/step-3-2d15-unified-execution-baseline-20261120; verify actual latest SHA/CI and prior branch divergence; continue W00 architecture source audit with read-only baseline first, no duplicate/unsolicited features, no live DB/backup/secrets/deploy/merge, ask before owner-gated operations.`
+
+**Latest documented handoff point:** 2026-11-20, W00 **INITIAL TRIAGE / NOT CLOSED**, last confirmed prior implementation SHA `e44d0231ceaaf8a3821de8e2238d932043446fbb`. Check GitHub for any newer commit before acting. The master W00-W07 roadmap and open items are in the D.15 document. Complex full-repo implementation/testing is a Codex candidate; routine source checks and continuity updates can be handled directly; Work is optional for multi-application or browser-dependent processes only after required permissions. Do not assume a job has run unless its actual CI evidence is verified.
+
 ## Project identity
 
 Gram Bazaar is a bilingual Bengali and English storefront for seasonal commerce,
