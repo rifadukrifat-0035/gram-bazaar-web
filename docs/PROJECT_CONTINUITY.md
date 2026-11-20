@@ -141,6 +141,16 @@ controls staging, production deployment and the launch decision.
   interaction, credential use, real backup, staging provision, migration,
   deployment or merge occurred. Exact new branch CI remains unverified.
 
+**Next bounded task (Codex suitable):** Complete W00 full source review under
+[Step 3.2D.15 Codex W00 Work Order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md).
+Audit all listed boundaries before making changes; preserve code and migrations,
+report a single evidence-backed gap register, run isolated regressions, and
+keep the existing security audit blocker visible. This task has been **prepared
+in GitHub**, not automatically submitted to or completed by Codex. The owner
+can invoke Codex using that file and the latest verified branch SHA. Only
+small source checks and documentation were handled directly in this chat.
+`W00` remains `SOURCE_IN_PROGRESS`; W01–W07 are not silently advanced.
+
 ## Security rules
 
 - Obtain explicit owner authorization before altering real Supabase or accessing
