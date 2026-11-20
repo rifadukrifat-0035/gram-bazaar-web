@@ -16,6 +16,7 @@ on:
       - feat/step-3-2d9-legacy-recovery-reconciliation-20261117
       - feat/step-3-2d11-reconciliation-continuity-20261118
       - feat/step-3-2d13-picomatch-evidence-20261118
+      - feat/step-3-2d15-unified-execution-baseline-20261120
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
