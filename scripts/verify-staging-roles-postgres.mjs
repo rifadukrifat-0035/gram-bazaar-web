@@ -56,10 +56,10 @@ import { serviceReady } from "./lib/readiness.ts";
 import { assertCourierVisibility, CourierVisibilityError, scopeCourierOperation } from "./lib/courier-safety.ts";
 
 const pools = [];
-const connect = (user) => {
+const connect = (user, max = 1) => {
   const pool = new Pool({
     host: "/var/run/postgresql", port: 5432, database: "postgres", user,
-    ssl: false, max: 1, connectionTimeoutMillis: 5000,
+    ssl: false, max, connectionTimeoutMillis: 5000,
   });
   pools.push(pool);
   return pool;
@@ -71,6 +71,7 @@ try {
   await migrator.query(\`
     CREATE ROLE anon LOGIN;
     CREATE ROLE authenticated LOGIN;
+    CREATE ROLE gram_public_only LOGIN;
     CREATE ROLE gram_checkout NOLOGIN;
     CREATE ROLE gram_runtime LOGIN IN ROLE gram_checkout;
     REVOKE TEMPORARY ON DATABASE postgres FROM PUBLIC;
@@ -385,6 +386,60 @@ try {
   const booking = await initiateCourierBooking(book, actor, options);
   assert.equal(booking.bookingState, "confirmed");
   assert.equal((await initiateCourierBooking(book, actor, options)).replayed, true);
+  const collisionLookup = "SELECT occupied FROM gram_runtime_private.courier_command_collision";
+  const readReceipt = "SELECT booking_id,actor,request_hash FROM public.courier_booking_commands WHERE key=$1";
+  assert.deepEqual((await runtime.query(collisionLookup)).rows, [{ occupied: null }]);
+  await transaction(async (db) => {
+    await scopeCourierOperation(db, order.id, book.idempotencyKey);
+    const { rows: [receipt] } = await db.query(readReceipt, [book.idempotencyKey]);
+    assert.equal(receipt.booking_id, booking.bookingId);
+    assert.equal(receipt.actor, actor);
+    assert.equal(typeof receipt.request_hash, "string");
+  });
+  await assert.rejects(transaction(async (db) => {
+    await scopeCourierOperation(db, otherOrder.id, book.idempotencyKey);
+    assert.deepEqual((await db.query(readReceipt, [book.idempotencyKey])).rows, []);
+    assert.deepEqual((await db.query("SELECT id FROM public.courier_bookings FOR SHARE")).rows, []);
+    assert.deepEqual((await db.query(collisionLookup)).rows, [{ occupied: true }]);
+    throw new Error("synthetic scope rollback");
+  }), /synthetic scope rollback/);
+  assert.deepEqual((await runtime.query(collisionLookup)).rows, [{ occupied: null }]);
+  await transaction(async (db) => {
+    await scopeCourierOperation(db, otherOrder.id, randomUUID());
+    assert.deepEqual((await db.query(collisionLookup)).rows, [{ occupied: false }]);
+  });
+  await denied(runtime, "SELECT order_id,created_at FROM public.courier_booking_commands");
+  await denied(runtime, "SET ROLE gram_courier_collision_reader");
+  for (const role of ["anon", "authenticated", "gram_public_only"])
+    await denied(connect(role), collisionLookup);
+  await assert.rejects(transaction(async (db) => {
+    await db.query("SET LOCAL ROLE gram_courier_collision_reader");
+    await db.query("SELECT actor FROM public.courier_booking_commands");
+  }, migrator), { code: "42501" });
+  const viewName = "gram_runtime_private.courier_command_collision";
+  const { rows: [{ definition }] } = await migrator.query(
+    "SELECT pg_get_viewdef($1::regclass) AS definition", [viewName],
+  );
+  await migrator.query("CREATE OR REPLACE VIEW " + viewName + " AS SELECT false AS occupied");
+  assert.equal(await serviceReady(runtime), false);
+  await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
+  await migrator.query("CREATE OR REPLACE VIEW " + viewName + " WITH (security_barrier = true) AS " + definition);
+  await migrator.query("ALTER VIEW gram_runtime_private.courier_command_collision SET (security_invoker = true)");
+  assert.equal(await serviceReady(runtime), false);
+  await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
+  await migrator.query("ALTER VIEW gram_runtime_private.courier_command_collision RESET (security_invoker)");
+  await migrator.query("GRANT SELECT (actor) ON public.courier_booking_commands TO gram_courier_collision_reader");
+  assert.equal(await serviceReady(runtime), false);
+  await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
+  await migrator.query("REVOKE SELECT (actor) ON public.courier_booking_commands FROM gram_courier_collision_reader");
+  await migrator.query("ALTER POLICY runtime_courier_command_collision ON public.courier_booking_commands USING (false)");
+  assert.equal(await serviceReady(runtime), false);
+  await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
+  await migrator.query("ALTER POLICY runtime_courier_command_collision ON public.courier_booking_commands USING (key::text = current_setting('gram_bazaar.courier_command', true))");
+  assert.equal(await serviceReady(runtime), true);
+  assert.equal(calls, 1);
+  console.log("PASS same-order receipt, cross-order collision-only projection, scoped rollback, permissions and view/policy drift");
+
   await assert.rejects(initiateCourierBooking({ ...book, expectedRevision: booking.reviewRevision,
     idempotencyKey: randomUUID() }, actor, options), /active courier booking/);
   await assert.rejects(initiateCourierBooking({ ...book, orderId: otherOrder.id }, actor, options),
@@ -423,7 +478,7 @@ try {
   await migrator.query("DROP POLICY fixture_hide_active ON public.courier_bookings");
   await migrator.query("ALTER POLICY runtime_courier_commands_read ON public.courier_booking_commands USING (false)");
   await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
-  await migrator.query("ALTER POLICY runtime_courier_commands_read ON public.courier_booking_commands USING (key::text = current_setting('gram_bazaar.courier_command', true))");
+  await migrator.query("ALTER POLICY runtime_courier_commands_read ON public.courier_booking_commands USING (key::text = current_setting('gram_bazaar.courier_command', true) AND order_id = NULLIF(current_setting('gram_bazaar.courier_order', true), ''))");
   assert.equal(await serviceReady(runtime), true);
   assert.equal(calls, 1);
 
@@ -466,6 +521,46 @@ try {
     "SELECT reserved FROM public.products WHERE id = 'fixture-product'",
   )).rows[0].reserved, 500, "only the other order remains reserved");
   assert.equal(calls, 1);
+  // Hold the winning external call open while a different order attempts the
+  // same key using a second real runtime connection.
+  const thirdOrder = await createOrder({ ...checkout, key: randomUUID() });
+  await approve(thirdOrder.id);
+  await assert.rejects(initiateCourierBooking({ ...uncertain, orderId: thirdOrder.id,
+    idempotencyKey: randomUUID() }, actor, uncertainOptions), { code: "OUTCOME_UNKNOWN" });
+  const revisionFor = async (id) => (await runtime.query(
+    "SELECT review_revision FROM public.orders WHERE id=$1", [id],
+  )).rows[0].review_revision;
+  const sharedKey = randomUUID();
+  const winner = { ...checkProvider, expectedRevision: await revisionFor(otherOrder.id), idempotencyKey: sharedKey };
+  const contender = { ...winner, orderId: thirdOrder.id, expectedRevision: await revisionFor(thirdOrder.id) };
+  const concurrent = connect("gram_runtime", 3);
+  globalThis.gramDB = Promise.resolve(concurrent);
+  let callStarted, releaseCall;
+  const started = new Promise((resolve) => { callStarted = resolve; });
+  const release = new Promise((resolve) => { releaseCall = resolve; });
+  let concurrentCalls = 0;
+  const pollOptions = { timeoutMs: 5000, customAdapter: {
+    async checkStatus() {
+      concurrentCalls++;
+      callStarted();
+      await release;
+      return { found: false };
+    },
+  } };
+  const winningCall = reconcileCourierBooking(winner, actor, pollOptions);
+  try {
+    await Promise.race([started, winningCall.then(() => assert.fail("Expected a provider call"))]);
+    await assert.rejects(reconcileCourierBooking(contender, actor, pollOptions),
+      /Idempotency key belongs to another action/);
+    assert.equal(concurrentCalls, 1);
+  } finally {
+    releaseCall();
+    await winningCall;
+    globalThis.gramDB = Promise.resolve(runtime);
+  }
+  assert.equal((await reconcileCourierBooking(winner, actor, pollOptions)).replayed, true);
+  assert.equal(concurrentCalls, 1);
+  console.log("PASS different-order concurrent polling uses one provider call and one globally unique receipt");
   console.log("PASS review, courier booking, replay, cancellation, unknown-outcome reconciliation, reservation release and fail-closed policy drift with RLS active");
 } finally {
   delete globalThis.gramDB;

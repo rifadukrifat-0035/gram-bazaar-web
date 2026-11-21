@@ -24,7 +24,9 @@ GRANT SELECT ON public.runtime_migration_evidence TO :"runtime_role";
 
 -- The private application login is used only after the server authorizes the
 -- operation. The order and command scope are local to the current transaction.
-GRANT SELECT ON public.courier_bookings, public.courier_booking_commands TO :"runtime_role";
+GRANT SELECT ON public.courier_bookings TO :"runtime_role";
+GRANT SELECT (key, booking_id, actor, request_hash)
+  ON public.courier_booking_commands TO :"runtime_role";
 GRANT INSERT (id, order_id, provider, booking_state, idempotency_key, request_hash,
   courier_reference, tracking_code, cod_amount, actor, mode)
   ON public.courier_bookings TO :"runtime_role";
@@ -47,10 +49,44 @@ CREATE POLICY runtime_courier_bookings_update ON public.courier_bookings
   WITH CHECK (order_id = NULLIF(current_setting('gram_bazaar.courier_order', true), ''));
 CREATE POLICY runtime_courier_commands_read ON public.courier_booking_commands
   FOR SELECT TO :"runtime_role"
-  USING (key::text = current_setting('gram_bazaar.courier_command', true));
+  USING (key::text = current_setting('gram_bazaar.courier_command', true)
+    AND order_id = NULLIF(current_setting('gram_bazaar.courier_order', true), ''));
 CREATE POLICY runtime_courier_commands_insert ON public.courier_booking_commands
   FOR INSERT TO :"runtime_role"
   WITH CHECK (key::text = current_setting('gram_bazaar.courier_command', true)
     AND order_id = NULLIF(current_setting('gram_bazaar.courier_order', true), ''));
+
+-- This role can read only the globally unique command key. It cannot inherit
+-- application privileges or bypass RLS, and the app cannot assume this role.
+CREATE ROLE gram_courier_collision_reader NOLOGIN NOINHERIT NOSUPERUSER
+  NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+GRANT USAGE ON SCHEMA public TO gram_courier_collision_reader;
+GRANT SELECT (key) ON public.courier_booking_commands TO gram_courier_collision_reader;
+CREATE POLICY runtime_courier_command_collision ON public.courier_booking_commands
+  FOR SELECT TO gram_courier_collision_reader
+  USING (key::text = current_setting('gram_bazaar.courier_command', true));
+
+CREATE SCHEMA gram_runtime_private;
+REVOKE ALL ON SCHEMA gram_runtime_private FROM PUBLIC;
+GRANT USAGE ON SCHEMA gram_runtime_private TO :"runtime_role";
+CREATE VIEW gram_runtime_private.courier_command_collision
+  WITH (security_barrier = true) AS
+SELECT CASE WHEN NULLIF(current_setting('gram_bazaar.courier_order', true), '') IS NOT NULL
+                 AND NULLIF(current_setting('gram_bazaar.courier_command', true), '') IS NOT NULL
+       THEN EXISTS (
+         SELECT 1 FROM public.courier_booking_commands
+         WHERE key = NULLIF(current_setting('gram_bazaar.courier_command', true), '')::uuid
+       ) END AS occupied;
+REVOKE ALL ON gram_runtime_private.courier_command_collision FROM PUBLIC;
+SELECT DISTINCT format('REVOKE ALL ON gram_runtime_private.courier_command_collision FROM %I', r.rolname)
+FROM pg_class c
+CROSS JOIN LATERAL aclexplode(c.relacl) a
+JOIN pg_roles r ON r.oid = a.grantee
+WHERE c.oid = 'gram_runtime_private.courier_command_collision'::regclass AND a.grantee <> c.relowner
+\gexec
+GRANT CREATE ON SCHEMA gram_runtime_private TO gram_courier_collision_reader;
+ALTER VIEW gram_runtime_private.courier_command_collision OWNER TO gram_courier_collision_reader;
+REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_courier_collision_reader;
+GRANT SELECT ON gram_runtime_private.courier_command_collision TO :"runtime_role";
 
 COMMIT;

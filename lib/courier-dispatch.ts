@@ -26,6 +26,7 @@ import {
   courierEvent,
   CourierBookingConflictError,
   CourierDispatchError,
+  CourierVisibilityError,
   manualProvider,
 } from "./courier-safety";
 export {
@@ -211,15 +212,29 @@ async function replay(
   actor: string,
   hash: string,
   o: any,
+  scoped: boolean,
 ) {
   const r = (
     await db.query(
-      "SELECT * FROM public.courier_booking_commands WHERE key=$1",
-      [key],
+      scoped
+        ? "SELECT booking_id,actor,request_hash FROM public.courier_booking_commands WHERE key=$1"
+        : "SELECT booking_id,actor,request_hash FROM public.courier_booking_commands WHERE key=$1 AND order_id=$2",
+      scoped ? [key] : [key, id],
     )
   ).rows[0];
-  if (!r) return null;
-  if (r.order_id !== id || r.actor !== actor || r.request_hash !== hash)
+  if (!r) {
+    const {
+      rows: [collision],
+    } = await db.query(
+      scoped
+        ? "SELECT occupied FROM gram_runtime_private.courier_command_collision"
+        : "SELECT EXISTS (SELECT 1 FROM public.courier_booking_commands WHERE key=$1) AS occupied",
+      scoped ? [] : [key],
+    );
+    if (collision?.occupied === false) return null;
+    if (collision?.occupied !== true) throw new CourierVisibilityError();
+  }
+  if (!r || r.actor !== actor || r.request_hash !== hash)
     throw new CourierBookingConflictError(
       "Idempotency key belongs to another action",
     );
@@ -228,6 +243,7 @@ async function replay(
       r.booking_id,
     ])
   ).rows[0];
+  if (!b) throw new CourierVisibilityError();
   return summary(b, o, true);
 }
 async function receipt(
@@ -404,8 +420,8 @@ export async function initiateCourierBooking(
     initial = await transaction(async (db) => {
       await lockDispatchActor(db, actorId);
       const o = await lockDispatchOrder(db, v.orderId);
-      await scopeCourierOperation(db, o.id, key);
-      const prior = await replay(db, key, v.orderId, actorId, hash, o);
+      const scoped = await scopeCourierOperation(db, o.id, key);
+      const prior = await replay(db, key, v.orderId, actorId, hash, o, scoped);
       if (prior) return { prior };
       assertReviewRevision(o, v.expectedRevision);
       const active = await activeCourierBooking(db, o.id);
@@ -592,21 +608,55 @@ export async function reconcileCourierBooking(
         "Provider status polling is disabled pending separately verified activation.",
         "INTEGRATION_DISABLED",
       );
-    observed = await transaction(async (db) => {
-      await lockDispatchActor(db, actorId);
-      const o = await lockDispatchOrder(db, v.orderId);
-      await scopeCourierOperation(db, o.id, key);
-      const prior = await replay(db, key, v.orderId, actorId, hash, o);
-      if (prior) return { prior };
-      assertReviewRevision(o, v.expectedRevision);
-      const b = await activeCourierBooking(db, o.id);
-      if (!b) throw new CourierBookingConflictError();
-      if (b.lease_token && Date.parse(b.lease_expires_at) > Date.now())
-        throw new CourierBookingConflictError(
-          "Booking processing is still in flight",
+    const timeout = z
+      .number()
+      .int()
+      .min(10)
+      .max(10000)
+      .parse(options.timeoutMs ?? 10000);
+    const token = randomUUID();
+    try {
+      observed = await transaction(async (db) => {
+        await lockDispatchActor(db, actorId);
+        const o = await lockDispatchOrder(db, v.orderId);
+        const scoped = await scopeCourierOperation(db, o.id, key);
+        const prior = await replay(
+          db,
+          key,
+          v.orderId,
+          actorId,
+          hash,
+          o,
+          scoped,
         );
-      return { b, o };
-    });
+        if (prior) return { prior };
+        assertReviewRevision(o, v.expectedRevision);
+        const b = await activeCourierBooking(db, o.id);
+        if (
+          !b ||
+          !UNRESOLVED_BOOKING_STATES.includes(b.booking_state) ||
+          ["cancel_requested", "cancel_unknown", "cancel_failed"].includes(
+            b.booking_state,
+          )
+        )
+          throw new CourierBookingConflictError();
+        if (b.lease_token && Date.parse(b.lease_expires_at) > Date.now())
+          throw new CourierBookingConflictError(
+            "Booking processing is still in flight",
+          );
+        // Commit the globally unique command before releasing the locks and
+        // polling. A cross-order race must lose before either provider call.
+        await receipt(db, key, b, actorId, hash);
+        await db.query(
+          "UPDATE public.courier_bookings SET lease_token=$1,lease_expires_at=$2 WHERE id=$3",
+          [token, new Date(Date.now() + timeout + 1000), b.id],
+        );
+        return { b, token };
+      });
+    } catch (error: any) {
+      if (error?.code === "23505") throw new CourierBookingConflictError();
+      throw error;
+    }
     if (observed.prior) return observed.prior;
     try {
       observed.status = statusSchema.parse(
@@ -616,12 +666,7 @@ export async function reconcileCourierBooking(
               observed.b.id,
               observed.b.consignment_id,
             ),
-          z
-            .number()
-            .int()
-            .min(10)
-            .max(10000)
-            .parse(options.timeoutMs ?? 10000),
+          timeout,
         ),
       );
     } catch {
@@ -644,9 +689,19 @@ export async function reconcileCourierBooking(
       )
         throw Error("Forbidden");
       const o = await lockDispatchOrder(db, v.orderId);
-      await scopeCourierOperation(db, o.id, key);
-      const prior = await replay(db, key, v.orderId, actorId, hash, o);
-      if (prior) return prior;
+      const scoped = await scopeCourierOperation(db, o.id, key);
+      if (!observed) {
+        const prior = await replay(
+          db,
+          key,
+          v.orderId,
+          actorId,
+          hash,
+          o,
+          scoped,
+        );
+        if (prior) return prior;
+      }
       assertReviewRevision(o, v.expectedRevision);
       let b = await activeCourierBooking(db, o.id);
       if (
@@ -710,7 +765,11 @@ export async function reconcileCourierBooking(
         );
       } else {
         if (!b) throw new CourierBookingConflictError();
-        if (b.lease_token && Date.parse(b.lease_expires_at) > Date.now())
+        if (
+          !observed &&
+          b.lease_token &&
+          Date.parse(b.lease_expires_at) > Date.now()
+        )
           throw new CourierBookingConflictError(
             "Booking processing is still in flight",
           );
@@ -849,7 +908,8 @@ export async function reconcileCourierBooking(
             if (
               !observed ||
               observed.b.id !== b.id ||
-              observed.b.revision !== b.revision
+              observed.b.revision !== b.revision ||
+              observed.token !== b.lease_token
             )
               throw new CourierBookingConflictError();
             const status = observed.status,
@@ -888,7 +948,7 @@ export async function reconcileCourierBooking(
         "UPDATE public.courier_bookings SET lease_token=NULL,lease_expires_at=NULL WHERE id=$1",
         [b.id],
       );
-      await receipt(db, key, b, actorId, hash);
+      if (!observed) await receipt(db, key, b, actorId, hash);
       await bump(db, o);
       return summary(b, o);
     });

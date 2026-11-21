@@ -56,7 +56,12 @@ const courierPolicies = [
   ["courier_bookings", "r", orderPredicate, null],
   ["courier_bookings", "a", null, orderPredicate],
   ["courier_bookings", "w", orderPredicate, orderPredicate],
-  ["courier_booking_commands", "r", commandPredicate, null],
+  [
+    "courier_booking_commands",
+    "r",
+    `(${commandPredicate} AND ${orderPredicate})`,
+    null,
+  ],
   [
     "courier_booking_commands",
     "a",
@@ -64,6 +69,85 @@ const courierPolicies = [
     `(${commandPredicate} AND ${orderPredicate})`,
   ],
 ];
+
+// Compare the stored query as well as its owner, dependency and ACL. A
+// security-barrier view with a different body or a bypassing owner is unsafe.
+const collisionViewDefinition = `SELECT CASE WHEN ((NULLIF(current_setting('${orderScope}'::text, true), ''::text) IS NOT NULL) AND (NULLIF(current_setting('${commandScope}'::text, true), ''::text) IS NOT NULL)) THEN (EXISTS ( SELECT 1 FROM courier_booking_commands WHERE (courier_booking_commands.key = (NULLIF(current_setting('${commandScope}'::text, true), ''::text))::uuid))) ELSE NULL::boolean END AS occupied;`;
+
+async function assertCourierCollisionLookup(db: DB) {
+  // Pin the view and its definition for the current operation. WHERE false
+  // resolves SQL permissions without inspecting either the receipt or its key.
+  await db.query(
+    "SELECT occupied FROM gram_runtime_private.courier_command_collision WHERE false",
+  );
+  const {
+    rows: [lookup],
+  } = await db.query(
+    `
+    SELECT pg_catalog.pg_get_viewdef(v.oid) AS definition,
+      v.relkind = 'v'
+        AND v.reloptions = ARRAY['security_barrier=true']
+        AND owner.rolname = 'gram_courier_collision_reader'
+        AND NOT (owner.rolcanlogin OR owner.rolsuper OR owner.rolcreatedb
+          OR owner.rolcreaterole OR owner.rolreplication OR owner.rolbypassrls)
+        AND owner.oid <> c.relowner
+        AND NOT pg_catalog.pg_has_role(current_user, owner.oid, 'MEMBER')
+        AND NOT pg_catalog.has_schema_privilege(current_user, v.relnamespace, 'CREATE')
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_catalog.pg_auth_members
+          WHERE roleid = owner.oid OR member = owner.oid
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_catalog.aclexplode(v.relacl) a
+          WHERE a.grantee <> owner.oid AND (
+            a.grantee <> (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user)
+            OR a.privilege_type <> 'SELECT' OR a.is_grantable
+          )
+        )
+        AND EXISTS (
+          SELECT 1 FROM pg_catalog.pg_rewrite r
+          JOIN pg_catalog.pg_depend d
+            ON d.classid = 'pg_catalog.pg_rewrite'::regclass AND d.objid = r.oid
+          WHERE r.ev_class = v.oid AND d.refclassid = 'pg_catalog.pg_class'::regclass
+            AND d.refobjid = c.oid
+        )
+        AND NOT pg_catalog.has_table_privilege(owner.oid, c.oid,
+          'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+        AND (
+          SELECT array_agg(a.attname::text ORDER BY a.attname)
+          FROM pg_catalog.pg_attribute a
+          WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+            AND pg_catalog.has_column_privilege(owner.oid, c.oid, a.attnum, 'SELECT')
+        ) = ARRAY['key']
+        AND NOT EXISTS (
+          SELECT 1 FROM pg_catalog.pg_attribute a
+          WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+            AND pg_catalog.has_column_privilege(owner.oid, c.oid, a.attnum, 'INSERT,UPDATE,REFERENCES')
+        )
+        AND (
+          SELECT count(*) = 1 AND bool_and(p.polroles = ARRAY[owner.oid]
+            AND p.polcmd = 'r' AND p.polpermissive AND p.polwithcheck IS NULL
+            AND pg_catalog.pg_get_expr(p.polqual, p.polrelid) = $1)
+          FROM pg_catalog.pg_policy p
+          WHERE p.polrelid = c.oid AND (owner.oid = ANY(p.polroles) OR 0 = ANY(p.polroles))
+        ) AS safe
+    FROM pg_catalog.pg_class v
+    JOIN pg_catalog.pg_roles owner ON owner.oid = v.relowner
+    JOIN pg_catalog.pg_class c ON c.oid = 'public.courier_booking_commands'::regclass
+    WHERE v.oid = 'gram_runtime_private.courier_command_collision'::regclass
+  `,
+    [commandPredicate],
+  );
+  const definition = lookup?.definition
+    ?.trim()
+    .replace(/\s+/g, " ")
+    .replace(
+      /\bpublic\.courier_booking_commands\b/g,
+      "courier_booking_commands",
+    );
+  if (lookup?.safe !== true || definition !== collisionViewDefinition)
+    throw new CourierVisibilityError();
+}
 
 export async function assertCourierVisibility(db: DB) {
   // Hold both relations through the caller's transaction. Policy and RLS DDL
@@ -127,11 +211,12 @@ export async function assertCourierVisibility(db: DB) {
     )
   )
     throw new CourierVisibilityError();
+  await assertCourierCollisionLookup(db);
   return true;
 }
 
 export async function scopeCourierOperation(db: DB, id: string, key?: string) {
-  if (!(await assertCourierVisibility(db))) return;
+  if (!(await assertCourierVisibility(db))) return false;
   if (!id || key === "") throw new CourierVisibilityError();
   const commandKey = key?.toLowerCase();
   await db.query("SELECT pg_catalog.set_config($1, $2, true)", [
@@ -155,6 +240,7 @@ export async function scopeCourierOperation(db: DB, id: string, key?: string) {
     (commandKey !== undefined && scope.command_key !== commandKey)
   )
     throw new CourierVisibilityError();
+  return true;
 }
 export async function activeCourierBooking(db: DB, id: string) {
   await scopeCourierOperation(db, id);
