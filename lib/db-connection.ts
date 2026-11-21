@@ -159,18 +159,20 @@ export async function assertLeastPrivilegeRuntimeIdentity(
     WHERE r.rolname = current_user
   `);
   const row = result.rows[0];
-  if (
-    !row ||
-    row.rolsuper ||
-    row.rolcreatedb ||
-    row.rolcreaterole ||
-    row.rolreplication ||
-    row.rolbypassrls ||
-    row.member_of_privileged_role ||
-    row.owns_database ||
-    row.owns_public_schema ||
-    row.owns_public_object ||
-    row.can_create_in_public
-  )
+  // A missing/partial catalog result is not evidence of least privilege.
+  // PostgreSQL returns actual booleans; only explicit false is acceptable.
+  const safetyFlags = [
+    "rolsuper",
+    "rolcreatedb",
+    "rolcreaterole",
+    "rolreplication",
+    "rolbypassrls",
+    "member_of_privileged_role",
+    "owns_database",
+    "owns_public_schema",
+    "owns_public_object",
+    "can_create_in_public",
+  ] as const;
+  if (!row || safetyFlags.some((flag) => row[flag] !== false))
     throw new Error("Runtime database identity is privileged or owns protected database objects");
 }
