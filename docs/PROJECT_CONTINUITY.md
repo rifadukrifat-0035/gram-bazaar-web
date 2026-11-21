@@ -6,14 +6,18 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar W00-05 PARTIAL: open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120; read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md; verify latest SHA and exact-head Actions; finish W00-05 isolated real PostgreSQL full-schema privilege/RLS tests for the existing source guard, do not touch W00-06/07, live services, secrets, migrations, deployments or main.`
+**Copy/paste** `Resume Gram Bazaar W00-05 PARTIAL on feat/step-3-2d15-unified-execution-baseline-20261120. Read PROJECT_CONTINUITY.md and the unified baseline and gap register in docs/. Verify remote SHA and Actions. Use the verified guard evidence at 2452f16ae8067c064342f72ba31f157a24b7c93f and review the isolated readiness-ledger and courier-RLS blockers before designing the full runtime role. Keep W00-06/07 and live systems out of scope.`
 
-**Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
-The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
+**Latest handoff** 2026-11-21. W00 and W00-05 are **PARTIAL**.
+The W00-05 runtime guard and disposable verifier were tested at
+`2452f16ae8067c064342f72ba31f157a24b7c93f`. The full runtime role is blocked
+by the readiness ledger and courier RLS contracts.
+[W00-05 evidence](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--w00-05-native-postgresql-verification)
+
+The original W00 audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
 W00 implementation and local test evidence are tied to
 [`1d8f000a6316262a0b121854d65259007f131adc`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/1d8f000a6316262a0b121854d65259007f131adc).
-Verify the feature branch's exact tip in GitHub. Run 44845924118 at
-W00-04 source SHA 78b1640f0f7e05e039299ddc23ddfaff1d736e09 has
+The historical W00-04 run 44845924118 at source SHA 78b1640f0f7e05e039299ddc23ddfaff1d736e09 has
 disposable-postgres SUCCESS, quality FAILURE at Bengali gallery color contrast.
 The separate W00-A11Y-01 source fix passed on exact SHA `9065be401747954db8f8a57aafcc2fa26d9c5f9f` in Actions run `44858737895`; both required jobs SUCCESS. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
 
@@ -217,13 +221,25 @@ exact D.15 feature branch in the existing verification workflow's push filters
   public schema CREATE and role-mediated database/schema ownership.
   Unknown or incomplete results are rejected, preserving fail-closed startup.
   `tests/staging-compatibility.test.ts` adds negative fixtures and incomplete
-  report refusal; all previous TLS checks remain. **SOURCE PATCH COMMITTED;
-  exact-head CI and full-schema native effective-role tests still required**.
-  The existing synthetic single-table verifier is not sufficient to close
-  W00-05. See [gap register](STEP_3_2D15_GAP_REGISTER.md) for the exact
+  report refusal and retains the previous TLS checks. At this checkpoint the
+  source patch was committed and exact-head CI and native full-schema
+  effective-role tests were pending. The single-table verifier covered one
+  synthetic policy. See [gap register](STEP_3_2D15_GAP_REGISTER.md) for the exact
   evidence and acceptance plan. The source task does not authorize Supabase
   credentials/access, SQL migrations, role grants or deployment. W00-06 and
   W00-07 unchanged. W01 advisory remains unresolved, W00 overall PARTIAL.
+
+- **W00-05 native verification (2026-11-21) — PARTIAL.** Guard and
+  disposable verifier implementation `2452f16ae8067c064342f72ba31f157a24b7c93f`
+  passed native identity checks and a narrow guest checkout fixture on the
+  exact migrations 001–016. The runtime's required ledger denial prevents
+  `serviceReady()` from validating history, and `assertCourierVisibility()`
+  rejects the required active RLS on the two courier tables. Full W00-05
+  acceptance has no SHA. The historical grant template was reviewed in source.
+  Both required jobs succeeded at the exact implementation SHA in
+  [Actions run 44862712225](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44862712225).
+  See the [gap register](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--w00-05-native-postgresql-verification)
+  for the native proof and Actions evidence. W01 and production gates remain open.
 
 ## Security rules
 
