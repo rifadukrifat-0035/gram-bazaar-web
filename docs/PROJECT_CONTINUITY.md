@@ -17,7 +17,7 @@ withdrawal. Both required jobs passed in
 [exact-head push run 44930099426](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44930099426).
 The [gap register](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--bounded-exact-head-acceptance) records local checks, retries and skip counts.
 
-**Single next action** W02 source-only design and verification of a table-by-table runtime grant and RLS matrix on disposable PostgreSQL 17.
+**Single next action** Execute the full source-only W02 23-table grant/RLS implementation and PostgreSQL 17 acceptance in [W02 integrated work order](W02_RUNTIME_ROLE_FULL_PHASE.md). That work order was committed at `55a34875e8684ac3f4047d786605327bf54fa766`; it is an execution contract, **not evidence W02 was run or source-verified**. No live Supabase, staging, migrations, secrets or main merge are approved.
 
 W00 remains PARTIAL overall and production remains NO-GO. Hosted runtime
 verification, recovery and legacy reconciliation, staging, merchant facts,
