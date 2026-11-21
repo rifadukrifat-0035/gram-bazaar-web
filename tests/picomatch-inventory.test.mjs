@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { picomatchInventory } from "../scripts/report-picomatch-dependency.mjs";
 
-test("locked picomatch graph remains visible and marked unresolved", () => {
+test("locked picomatch graph remains visible and marked withdrawn after official GitHub advisory review", () => {
   const graph = picomatchInventory(JSON.parse(readFileSync("package-lock.json", "utf8")));
   assert.equal(graph.advisory, "GHSA-fc5q-39xc-vjpf");
-  assert.equal(graph.resolution, "UNRESOLVED");
+  assert.equal(graph.resolution, "WITHDRAWN");
   assert.ok(graph.nodes.some((p) => p.version === "2.3.2"));
   assert.ok(graph.nodes.some((p) => p.version === "4.0.7"));
   assert.equal(graph.devOnlyLockfileEvidence, true);
