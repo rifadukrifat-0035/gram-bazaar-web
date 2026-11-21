@@ -6,9 +6,23 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120. Read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_GAP_REGISTER.md, and the CURRENT PRIORITY section of docs/STEP_3_2D15_CODEX_W00_WORK_ORDER.md. Fetch newest SHA, then run acceptance-only W00-05/06/07 + W01 focused tests, npm audits, full isolated PostgreSQL/browser checks, and exact-head push GitHub Actions quality + disposable-postgres jobs; repair only reproduced failures. GHSA-fc5q-39xc-vjpf officially withdrawn, no audit bypass. No new features, duplicate migration, live data/secrets/backups, paid services, deployment, or main merge. Record tests/run IDs/limits and a single next approved task.`
+**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120. Fetch the latest head and read PROJECT_CONTINUITY.md and STEP_3_2D15_GAP_REGISTER.md. W00-05/06/07 and W01 passed bounded source acceptance at ae8036ec895bff64281549e64deec066c0e6abf2, Actions 44930099426. W02 source-only design and verification of a table-by-table runtime grant and RLS matrix on disposable PostgreSQL 17. Keep the existing owner gates for live Supabase, secrets, backups, provisioning, deployment, paid services and main.`
 
-**Latest handoff (2026-11-21):** W00 remains **PARTIAL**. W00-05 readiness + courier RLS source candidate `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`; W00-06 warm-worker initializer retry + regression `d4f6ecfff031b00f84994eb6d995875be44e955c`; W00-07 private analytics finite dimensions + tests `cf54370d77b1b6a870cd63d62934835269daaeb8`. W01 official GHSA was **withdrawn**; reporter/test and canonical records updated through `c6cd5111edf3f005136b8e06116522fdff883e56`, while strict npm auditing remains unchanged. Source changes are **not yet accepted** due to unavailable exact-head push-run evidence in this chat; the available GitHub status interface returns empty entries and the associated-run lookup exposes only PR runs, not all push runs. The next bounded acceptance-only Codex contract is appended to [the existing W00 work order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md), first committed as `c5ced2cde2b0045f9591cf8f9a3fce6b13198cb4`. It was **not launched automatically**. Do not mistake a documentation-only SHA for a tested source SHA. No cloud, live Supabase, migrations, backups, or production merge occurred.
+**Latest handoff (2026-11-21)** W00-05, W00-06 and W00-07 are
+`SOURCE_VERIFIED` on tested SHA [`ae8036ec895bff64281549e64deec066c0e6abf2`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/ae8036ec895bff64281549e64deec066c0e6abf2).
+W01 is `SOURCE_VERIFIED` under the existing audit policy. Production npm audit
+found zero vulnerabilities. The strict full review found only the known
+moderate development-only chain. GitHub confirmed the picomatch advisory
+withdrawal. Both required jobs passed in
+[exact-head push run 44930099426](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44930099426).
+The [gap register](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--bounded-exact-head-acceptance) records local checks, retries and skip counts.
+
+**Single next action** W02 source-only design and verification of a table-by-table runtime grant and RLS matrix on disposable PostgreSQL 17.
+
+W00 remains PARTIAL overall and production remains NO-GO. Hosted runtime
+verification, recovery and legacy reconciliation, staging, merchant facts,
+manual accessibility and production release remain owner-gated. Analytics
+taxonomy and historical cleanup require owner review.
 
 ## Project identity
 
@@ -137,7 +151,7 @@ controls staging, production deployment and the launch decision.
   legacy reconciliation, merchant facts and protected staging remain open.
   [Work order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md) · [Execution baseline](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md)
 
-**Next bounded action:** Obtain the owner's decision on authorizing only the
+**Historical 2026-11-20 action (completed):** Obtain the owner's decision on authorizing only the
 exact D.15 feature branch in the existing verification workflow's push filters
 (W00-03). Existing jobs and gates remain in force.
 
@@ -285,7 +299,8 @@ exact D.15 feature branch in the existing verification workflow's push filters
 
 Consult [the unified W00–W07 plan](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) as the source of truth for execution order, dependency gates, owner approvals and evidence. The items below are the historical high-level recovery track, not a separate competing task list.
 
-1. Treat GHSA-fc5q-39xc-vjpf as officially withdrawn, not an active unpatched advisory; still require exact-head full/production dependency audits and CI success. Investigate any new real advisory without weakening strict gates.
+1. W01 passed source acceptance at the SHA in the latest handoff. The existing
+   strict full and production audit gates apply to subsequent source changes.
 2. Apply the owner's approved zero-cost manual-first prelaunch direction.
    Numeric RPO/RTO, backup cadence/retention and full service-specific scope
    still need informed decisions before activation; do not automatically choose

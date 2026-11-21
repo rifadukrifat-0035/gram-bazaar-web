@@ -36,8 +36,8 @@ Every workstream uses states `NOT_STARTED`, `SOURCE_IN_PROGRESS`, `SOURCE_VERIFI
 
 | ID | Workstream | Dependencies | Starting state and facts | Evidence required to close | Owner approval boundary |
 | --- | --- | --- | --- | --- | --- |
-| W00 | Baseline control & comprehensive gap register | None | SOURCE_IN_PROGRESS (PARTIAL). Source audit and local evidence are recorded. Exact-head CI has no run on this branch. | Latest exact SHA, dated scope, source paths/tests for each finding, no duplicate milestones, independent review | Source-only permitted |
-| W01 | Supply-chain / secure CI closure | W00 | ADVISORY_WITHDRAWN_CI_PENDING. Official GitHub GHSA-fc5q-39xc-vjpf was withdrawn on 2026-11-18 as not a security issue; dev-only locked packages remain. Exact-head full/production npm audit and two CI jobs still require verification. | Audited dependency tree, supported fix/removal or documented unresolved blocker, exact-head strict full audit, CI job conclusions | No external credentials or audit bypass |
+| W00 | Baseline control & comprehensive gap register | None | PARTIAL overall. W00-05/06/07 are SOURCE_VERIFIED. The gap register records local and exact-head push evidence. | Latest exact SHA, dated scope, source paths/tests for each finding, no duplicate milestones, independent review | Source-only permitted |
+| W01 | Supply-chain / secure CI closure | W00 | SOURCE_VERIFIED at the accepted SHA. Both dependency audits and both exact-head CI jobs passed. The withdrawn picomatch advisory and the known moderate development-only chain are recorded in the gap register. | Audited dependency tree, supported fix/removal or documented unresolved blocker, exact-head strict full audit, CI job conclusions | No external credentials or audit bypass |
 | W02 | Runtime architecture, DB pooling, TLS/RLS, least privilege & scale boundaries | W00 | SOURCE_IN_PROGRESS: prior designs and source boundary; live verification open | Specific source-level config and tests, connection ceilings, concurrent checkout stress, refusal tests; live tests separately gated | Live DB/provider access requires approval |
 | W03 | Full recovery design & operator hardening | W00 | OWNER_PENDING: owner accepted zero-cost direction only; public/Auth/Storage/Realtime/Vault scope and RPO/RTO/retention not signed | Threat model, provider-supported per-service scope, encrypt+read-back+key custody and isolated restore acceptance; repeatable runbook | Separate approval for real export/key/Drive/restore |
 | W04 | Legacy preservation and migration rehearsal | W03 | BLOCKED_EXTERNAL: 15→23 live transition not authorized | Encrypted recoverable backup proven, current catalog+ledger, safe additive plan, isolated migrated restore, invariant checks | Separate live SELECT, export, then migration permission |
@@ -53,15 +53,10 @@ The [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md) is the single
 findings register. It records the exact source lineage, boundary coverage,
 obsolete findings, verified local results, owner gates and the next action.
 The [Codex work order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md) defines acceptance.
-The earlier source observation about serverless pool max 1 is verified. The
-PostgreSQL driver handoff and runtime role design remain open in the register.
-
-W00 remains PARTIAL pending observable exact-head Actions evidence. The quality
-and disposable-postgres jobs are required evidence. Their results must be
-recorded even when the strict full audit or another required check blocks the
-pipeline. The existing workflow does not target this branch. The next action
-is the owner's decision on the exact-branch trigger documented in W00-03.
-W01–W07 retain their prior gate states.
+The serverless pool limit and PostgreSQL driver handoff have source evidence.
+The [2026-11-21 acceptance](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--bounded-exact-head-acceptance) records W00-05/06/07 and W01
+results. W00 remains PARTIAL overall, with the full runtime grant and policy
+matrix tracked in W02. W03–W07 retain their existing owner and external gates.
 
 ## Owner approvals and checkpoints
 
