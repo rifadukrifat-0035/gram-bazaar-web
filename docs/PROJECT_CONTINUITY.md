@@ -6,7 +6,7 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then W00-A11Y-01 is SOURCE_VERIFIED at 9065be401747954db8f8a57aafcc2fa26d9c5f9f (Actions 44858737895: quality and disposable-postgres SUCCESS, targeted gallery and full desktop/mobile green). Verify latest GitHub SHA/CI; W00 remains PARTIAL, W01 picomatch blocked. Continue only the next separately authorized gap; never touch W00-05/06/07 or live services without approval.`
+**Copy/paste:** `Gram Bazaar W00-05 PARTIAL: open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120; read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md; verify latest SHA and exact-head Actions; finish W00-05 isolated real PostgreSQL full-schema privilege/RLS tests for the existing source guard, do not touch W00-06/07, live services, secrets, migrations, deployments or main.`
 
 **Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
 The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
@@ -208,6 +208,22 @@ exact D.15 feature branch in the existing verification workflow's push filters
   W00 remains PARTIAL, W01 advisory unresolved. The
   [gap register](STEP_3_2D15_GAP_REGISTER.md) is canonical for evidence.
   No live database, secrets, backups, migrations, hosting, merge or paid service.
+
+- **W00-05 approved source-only role isolation hardening (2026-11-21):**
+  The owner authorized progressing W00-05 after W00-A11Y-01 source acceptance.
+  Baseline was GitHub remote SHA `b9c5a0993764627e49941f456a76160f4c59aded`.
+  `lib/db-connection.ts` runtime identity guard now tests direct `BYPASSRLS`,
+  inherited/membership paths to privileged roles, public owned objects,
+  public schema CREATE and role-mediated database/schema ownership.
+  Unknown or incomplete results are rejected, preserving fail-closed startup.
+  `tests/staging-compatibility.test.ts` adds negative fixtures and incomplete
+  report refusal; all previous TLS checks remain. **SOURCE PATCH COMMITTED;
+  exact-head CI and full-schema native effective-role tests still required**.
+  The existing synthetic single-table verifier is not sufficient to close
+  W00-05. See [gap register](STEP_3_2D15_GAP_REGISTER.md) for the exact
+  evidence and acceptance plan. The source task does not authorize Supabase
+  credentials/access, SQL migrations, role grants or deployment. W00-06 and
+  W00-07 unchanged. W01 advisory remains unresolved, W00 overall PARTIAL.
 
 ## Security rules
 
