@@ -6,7 +6,7 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then verify W00-A11Y-01 product-gallery contrast at latest SHA through targeted desktop/mobile Axe and full E2E, then read CI logs for any failures; W00-04 is source-verified. Do not touch W00-05/06/07, migrations or live services without separate approval.`
+**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then W00-A11Y-01 is SOURCE_VERIFIED at 9065be401747954db8f8a57aafcc2fa26d9c5f9f (Actions 44858737895: quality and disposable-postgres SUCCESS, targeted gallery and full desktop/mobile green). Verify latest GitHub SHA/CI; W00 remains PARTIAL, W01 picomatch blocked. Continue only the next separately authorized gap; never touch W00-05/06/07 or live services without approval.`
 
 **Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
 The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
@@ -15,7 +15,7 @@ W00 implementation and local test evidence are tied to
 Verify the feature branch's exact tip in GitHub. Run 44845924118 at
 W00-04 source SHA 78b1640f0f7e05e039299ddc23ddfaff1d736e09 has
 disposable-postgres SUCCESS, quality FAILURE at Bengali gallery color contrast.
-The separate W00-A11Y-01 source fix is committed; its final-head CI remains pending. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
+The separate W00-A11Y-01 source fix passed on exact SHA `9065be401747954db8f8a57aafcc2fa26d9c5f9f` in Actions run `44858737895`; both required jobs SUCCESS. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
 
 ## Project identity
 
@@ -197,8 +197,14 @@ exact D.15 feature branch in the existing verification workflow's push filters
   `tests/e2e/gallery-contrast.spec.ts` and the existing workflow.
   The minimal source fix `03143d0dfce2f6d7392364aa67ac11375bc74bbb`
   prevents opacity fading **only** `.product-detail` while preserving movement
-  and all other editorial animation. **W00-A11Y-01 NOT YET CI-ACCEPTED**;
-  verify both targeted and full desktop/mobile suites on the final head.
+  and all other editorial animation. **W00-A11Y-01 SOURCE_VERIFIED** at tested source SHA
+  `9065be401747954db8f8a57aafcc2fa26d9c5f9f` in GitHub Actions
+  [run 44858737895](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44858737895):
+  `quality` SUCCESS, `disposable-postgres` SUCCESS, 4/4 targeted gallery
+  locale/device scenarios zero Axe violations, full desktop 89 passed/3
+  skipped, full mobile 89 passed/3 skipped. No Axe rule exemptions or
+  gallery palette changes. The tested SHA is the acceptance source; subsequent
+  documentation-only commits must not be confused with that verified SHA.
   W00 remains PARTIAL, W01 advisory unresolved. The
   [gap register](STEP_3_2D15_GAP_REGISTER.md) is canonical for evidence.
   No live database, secrets, backups, migrations, hosting, merge or paid service.
