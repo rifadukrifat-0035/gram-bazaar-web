@@ -6,7 +6,7 @@ import {
   runtimeDatabasePoolConfig,
 } from "../lib/db-connection";
 import { validateStartupConfig } from "../lib/startup-config";
-import { transaction } from "../lib/db";
+import { database, transaction } from "../lib/db";
 
 const ca = `-----BEGIN CERTIFICATE-----
 U1lOVEhFVElDLUNBLUZPUi1DT05GSUctU0hBUEUtVEVTVC1PTkxZ
@@ -207,5 +207,37 @@ test("runtime role probe fails closed on missing or incomplete catalog evidence"
       assertLeastPrivilegeRuntimeIdentity({ async query() { return { rows }; } }),
       /privileged/,
     );
+  }
+});
+
+test("failed warm-worker initialization clears only the rejected cached attempt", async () => {
+  const state = globalThis as typeof globalThis & { gramDB?: Promise<unknown> };
+  const previous = state.gramDB;
+  try {
+    const rejected = Promise.reject(new Error("synthetic connection refusal"));
+    state.gramDB = rejected;
+    const results = await Promise.allSettled([database(), database()]);
+    assert.equal(results.length, 2);
+    for (const result of results) {
+      assert.equal(result.status, "rejected");
+      if (result.status === "rejected")
+        assert.match(String(result.reason), /synthetic connection refusal/);
+    }
+    assert.equal(state.gramDB, undefined, "a failed first attempt must permit retry");
+
+    const healthy = { query: async () => ({ rows: [{ ok: true }] }) };
+    state.gramDB = Promise.resolve(healthy);
+    assert.equal(await database(), healthy, "a later attempt must be usable");
+
+    const old = Promise.reject(new Error("stale failure"));
+    state.gramDB = old;
+    const staleWaiter = database();
+    const newer = Promise.resolve(healthy);
+    state.gramDB = newer;
+    await assert.rejects(staleWaiter, /stale failure/);
+    assert.equal(state.gramDB, newer, "a stale waiter must not clear a newer attempt");
+  } finally {
+    if (previous === undefined) delete state.gramDB;
+    else state.gramDB = previous;
   }
 });
