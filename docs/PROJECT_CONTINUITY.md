@@ -6,20 +6,9 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste** `Resume Gram Bazaar W00-05 on feat/step-3-2d15-unified-execution-baseline-20261120. Read PROJECT_CONTINUITY.md, the unified baseline and the gap register. Verify the GitHub head and both required Actions jobs. Keep W00-06/07 and live systems out of scope.`
+**Copy/paste:** `Resume Gram Bazaar from current HEAD of feat/step-3-2d15-unified-execution-baseline-20261120 in rifadukrifat-0035/gram-bazaar-web. Read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_GAP_REGISTER.md; verify exact HEAD and push-triggered GitHub Actions quality/disposable-postgres. W00-05 ledger/RLS source candidate and W00-06 cached-initialization retry are NOT accepted until exact-source regression/CI is verified. Fix only evidenced failures; preserve R6/R7, migrations 001–016, strict audit and backup refusal; no live DB, keys, deployment, main merge, or paid service. Continue W00-07 only after priority checks.`
 
-**Latest handoff** 2026-11-21. W00 and W00-05 are **PARTIAL**.
-The W00-05 candidate adds a restricted migration digest and verifies
-transaction-scoped courier RLS for the private runtime role. Exact-head quality
-and disposable PostgreSQL evidence are required for source acceptance.
-[W00-05 evidence](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--w00-05-runtime-compatibility)
-
-The original W00 audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
-W00 implementation and local test evidence are tied to
-[`1d8f000a6316262a0b121854d65259007f131adc`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/1d8f000a6316262a0b121854d65259007f131adc).
-The historical W00-04 run 44845924118 at source SHA 78b1640f0f7e05e039299ddc23ddfaff1d736e09 has
-disposable-postgres SUCCESS, quality FAILURE at Bengali gallery color contrast.
-The separate W00-A11Y-01 source fix passed on exact SHA `9065be401747954db8f8a57aafcc2fa26d9c5f9f` in Actions run `44858737895`; both required jobs SUCCESS. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
+**Latest handoff (2026-11-21):** W00 remains **PARTIAL**. Source-only W00-05 readiness and courier RLS contract was already committed at `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`; detailed native assertions exist in `scripts/verify-staging-roles-postgres.mjs`, but exact-head push Actions status was not available to this chat. No acceptance was asserted. W00-06 minimal failed initialization cache retry was committed at `2389d53e1be2c4e449d33d89a767183e1ddc040a` and targeted regression test at `d4f6ecfff031b00f84994eb6d995875be44e955c`; **new tests and CI have not been run or verified here**. Gap register contains the complete provenance, acceptance criteria, and outstanding W00-07/W01 and production gates. No live service or cloud changes, no migration, no backup activation and no main merge.
 
 ## Project identity
 
@@ -240,6 +229,20 @@ exact D.15 feature branch in the existing verification workflow's push filters
   [Actions run 44862712225](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44862712225).
   See the [gap register](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--w00-05-native-postgresql-verification)
   for the native proof and Actions evidence. W01 and production gates remain open.
+
+- **W00-06 source-only warm-worker retry checkpoint (2026-11-21):** After independent
+  verification of GitHub HEAD `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`,
+  a narrow `lib/db.ts` rejected initialization-promise cleanup was committed
+  at `2389d53e1be2c4e449d33d89a767183e1ddc040a`. The focused test at
+  `d4f6ecfff031b00f84994eb6d995875be44e955c` covers concurrent
+  rejection, successful retry and stale waiter races. Only the existing branch
+  was modified; W00-05 candidate and operator SQL, migrations 001–016,
+  R6/R7 commerce, strict dependency gate, backup safeguards and main were
+  preserved. Exact-head push Actions and local test execution **remain
+  unverified**, so neither W00-05 nor W00-06 is SOURCE_VERIFIED. See the
+  [canonical gap register](STEP_3_2D15_GAP_REGISTER.md).
+  Next action: verify source SHA and `quality` / `disposable-postgres` jobs;
+  correct only reproducible failures. W00-07 remains later in the queue.
 
 ## Security rules
 
