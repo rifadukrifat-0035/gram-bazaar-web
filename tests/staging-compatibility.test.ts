@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Pool } from "pg";
+import { Client, Pool } from "pg";
 import {
   assertLeastPrivilegeRuntimeIdentity,
   runtimeDatabasePoolConfig,
@@ -43,12 +43,42 @@ test("staging TLS options reach the pg driver with CA verification and expected 
     minVersion: "TLSv1.2",
   };
   assert.deepEqual(config.ssl, expected);
+  // sslmode is validated as verify-full on ingress, then removed solely from
+  // the URL passed to pg; otherwise pg overwrites the explicit CA/TLS object.
+  assert.equal(new URL(config.connectionString!).searchParams.has("sslmode"), false);
+  assert.equal(new URL(config.connectionString!).hostname, expected.servername);
   const pool = new Pool(config);
   try {
     assert.deepEqual((pool as any).options.ssl, expected);
+    const client = new Client(config);
+    assert.deepEqual((client as any).connectionParameters.ssl, expected);
   } finally {
     await pool.end();
   }
+});
+
+test("TLS handoff refuses missing, weaker or duplicate sslmode without weakening startup", () => {
+  const original = production();
+  for (const url of [
+    original.DATABASE_URL.replace("?sslmode=verify-full", ""),
+    original.DATABASE_URL.replace("verify-full", "require"),
+    original.DATABASE_URL + "&sslmode=verify-full",
+    original.DATABASE_URL + "&sslmode=disable",
+  ]) {
+    assert.throws(() => runtimeDatabasePoolConfig({ ...original, DATABASE_URL: url }));
+    assert.throws(() => validateStartupConfig({ ...original, DATABASE_URL: url }));
+  }
+});
+
+test("TLS handoff preserves unrelated whitelisted connection parameters", () => {
+  const env = production();
+  const url = env.DATABASE_URL + "&application_name=gram-bazaar-test&connect_timeout=5";
+  const config = runtimeDatabasePoolConfig({ ...env, DATABASE_URL: url });
+  const driverUrl = new URL(config.connectionString!);
+  assert.equal(driverUrl.searchParams.has("sslmode"), false);
+  assert.equal(driverUrl.searchParams.get("application_name"), "gram-bazaar-test");
+  assert.equal(driverUrl.searchParams.get("connect_timeout"), "5");
+  assert.deepEqual((new Client(config) as any).connectionParameters.ssl, config.ssl);
 });
 
 test("serverless pool multiplication, missing CA and malformed CA fail closed", () => {
