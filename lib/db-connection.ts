@@ -83,8 +83,24 @@ export function runtimeDatabasePoolConfig(
   if (production && !ca)
     throw new Error("DATABASE_CA_CERT is required in production");
 
+  // node-postgres parses sslmode from connectionString *after* receiving the
+  // explicit SSL object and can replace it, dropping our approved CA and TLS
+  // minimum. Require verify-full at the external config boundary, then remove
+  // only this driver-conflicting parameter before handing the URL to pg.
+  // Hostname verification remains enforced by the explicit SSL settings below.
+  let connectionString = env.DATABASE_URL;
+  if (production) {
+    if (
+      url.searchParams.getAll("sslmode").length !== 1 ||
+      url.searchParams.get("sslmode") !== "verify-full"
+    )
+      throw new Error("Production DATABASE_URL requires sslmode=verify-full");
+    url.searchParams.delete("sslmode");
+    connectionString = url.toString();
+  }
+
   return {
-    connectionString: env.DATABASE_URL,
+    connectionString,
     max,
     connectionTimeoutMillis,
     query_timeout: queryTimeout,
