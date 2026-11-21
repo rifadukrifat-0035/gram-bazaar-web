@@ -24,7 +24,7 @@ export function picomatchInventory(lock) {
   }
   return { nodes, edges: edges.sort((a, b) => a.parent.localeCompare(b.parent)),
     devOnlyLockfileEvidence: nodes.every((node) => node.dev),
-    advisory: "GHSA-fc5q-39xc-vjpf", resolution: "UNRESOLVED" };
+    advisory: "GHSA-fc5q-39xc-vjpf", resolution: "WITHDRAWN" };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.length !== 2) throw new Error("No runtime inputs or URLs accepted");
