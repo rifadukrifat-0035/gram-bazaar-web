@@ -49,3 +49,30 @@ Complete only W00's **full evidence-backed architecture gap register** from the 
 - **Next action:** one smallest already-prioritized task, not a random new milestone.
 
 **Definition of W00 done:** all relevant code boundaries inspected, a non-duplicative gap register backed by source/test evidence, relevant isolated tests run, every finding triaged, CI status honestly reported, continuity updated and no safety boundary crossed. If any of these are missing, mark W00 PARTIAL and specify precise remainder.
+
+
+## Current priority: acceptance-only W00-05/06/07 and W01 (2026-11-21)
+
+**This section supersedes earlier broad W00 audit directions for the immediate next execution. Do not restart the initial W00 audit or recreate previous source fixes.**
+
+**Last independently fetched branch SHA:** `c6cd5111edf3f005136b8e06116522fdff883e56`. Fetch the latest head before acting and refuse to overwrite newer concurrent changes.
+
+The already-committed candidates are:
+- W00-05 runtime readiness attestation + courier RLS protections, source candidate `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`.
+- W00-06 failed warm-worker DB initialization retry and regression, through `d4f6ecfff031b00f84994eb6d995875be44e955c`.
+- W00-07 browser/server finite analytics dimensions and tests, through `cf54370d77b1b6a870cd63d62934835269daaeb8`.
+- W01: official GitHub advisory `GHSA-fc5q-39xc-vjpf` was **WITHDRAWN on 2026-11-18**. Offline inventory status/test have been updated, while strict audits remain in force. **Do not treat this withdrawn advisory as an active unpatched High; do not exempt any other real advisory.**
+
+### One bounded execution sequence
+
+1. Fetch latest remote head, `PROJECT_CONTINUITY.md` and `STEP_3_2D15_GAP_REGISTER.md`. Confirm that the above source is present. Do not create another branch or new roadmap.
+2. Use a genuinely isolated, non-production workspace. Run `npm ci`; execute `node --import tsx --test tests/staging-compatibility.test.ts tests/analytics-dimensions.test.ts`, `node --test tests/picomatch-inventory.test.mjs`, `npm test`, `npm run typecheck`, `npm run lint`, the existing audited synthetic build, both existing security audit commands, and the exact migrated PostgreSQL 17 role/RLS/courier verifier `node scripts/verify-staging-roles-postgres.mjs`.
+3. Review the W00-05 native tests for denied ledger access, forged/missing evidence, row-policy drift, order-key scoped writes, cross-order idempotency, courier cancellation, and unknown provider outcomes; retain fail-closed behavior. Run approved full desktop/mobile E2E, privileged MFA and owner preview where the existing synthetic harness supports them.
+4. Check GitHub Actions **push-triggered** run for the **exact tested implementation SHA**, not only REST combined statuses and not only PR-triggered runs. Inspect both job conclusions, skipped steps and audit output. If GitHub workflows are not available, report `CI_UNVERIFIED` with the exact limitation. Do not claim missing runs or successful runs solely because an empty status list was returned.
+5. If a check fails, identify the exact source/test cause and introduce only a minimal targeted patch and regression test on this same feature branch. Repeat affected tests and acceptance on the new SHA. Do not adjust the strict npm audit policy, suppress accessibility findings, relax RLS, broaden grants or change migrations.
+6. If checks pass, mark each W00-05, W00-06, W00-07 independently `SOURCE_VERIFIED` with the observed tested SHA, job/run IDs and pass/skip counts. W01 only closes if **all** relevant dependency checks pass with the withdrawn advisory correctly documented and no additional unresolved security findings. W00 aggregate state must not overstate what was tested.
+7. Update only the canonical gap register, master plan if needed, and continuity file with the exact SHA and one-line new-chat handoff. Keep full recovery, live Supabase, staging provisioning, catalog approval, deployment and main merge separately owner-gated.
+
+**Stop condition:** after this acceptance pass, report one smallest next task from the existing W00–W07 dependency graph; do not silently begin a production or recovery operation. Any live access, secrets, backup, provider changes, migration, release, paid service, or production merge needs explicit owner authorization.
+
+**Important:** This work order is prepared through GitHub source changes. No Codex execution is implied until the user actually starts the task in Codex.
