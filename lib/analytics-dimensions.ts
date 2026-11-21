@@ -39,7 +39,7 @@ export function analyticsPathGroup(value: string): AnalyticsPathGroup {
 
 export function analyticsSourceGroup(value: string): AnalyticsSourceGroup {
   const source = value.trim().toLowerCase();
-  if (source === "direct" || source === "internal") return source;
+  if (source === "direct" || source === "internal" || source === "search" || source === "social" || source === "referral") return source;
   // Accept only bare hostname shapes from the browser, never arbitrary URLs.
   if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(source)) return "referral";
   const domain = (candidate: string) =>
