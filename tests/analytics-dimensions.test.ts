@@ -49,3 +49,12 @@ test("source attribution stores only a finite set of anonymous labels", () => {
     "",
   ]) assert.equal(analyticsSourceGroup(value), "referral", value);
 });
+
+test("browser and server projections are idempotent", () => {
+  for (const path of [
+    "/", "/products", "/products/detail", "/cart", "/checkout",
+    "/account", "/orders", "/tracking", "/other",
+  ]) assert.equal(analyticsPathGroup(analyticsPathGroup(path)), path);
+  for (const source of ["direct", "internal", "search", "social", "referral"])
+    assert.equal(analyticsSourceGroup(analyticsSourceGroup(source)), source);
+});
