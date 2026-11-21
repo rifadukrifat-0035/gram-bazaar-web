@@ -31,6 +31,7 @@ import BagMotionLayer, { type BagFlight } from "./presentation/BagMotionLayer";
 import dynamic from "next/dynamic";
 const Admin=dynamic(()=>import("./Admin"),{loading:()=> <p role="status">Loading workspace… / কর্মক্ষেত্র লোড হচ্ছে…</p>});
 import { randomId } from "@/lib/browser-id";
+import { analyticsPathGroup, analyticsSourceGroup } from "@/lib/analytics-dimensions";
 import { api, money } from "./client";
 import Product from "./Product";
 import Checkout from "./Checkout";
@@ -141,7 +142,7 @@ export default function Storefront({
         ? new URL(document.referrer).hostname
         : "direct";
     } catch {}
-    api("events", { kind, session, path: pathname, source }).catch(() => {});
+    api("events", { kind, session, path: analyticsPathGroup(pathname), source: analyticsSourceGroup(source) }).catch(() => {});
   }
   function launchBagMotion(source: HTMLElement, product: any) {
     setBagReaction((reaction) => reaction + 1);
