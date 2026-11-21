@@ -197,6 +197,8 @@ jobs:
         run: npm run test:e2e -- tests/e2e/r7d-tracking.spec.ts --project=desktop
       - name: Focused R7G premium interaction E2E
         run: npm run test:e2e -- tests/e2e/r7g-animation.spec.ts --project=desktop
+      - name: Measure product-gallery contrast in desktop and mobile (no axe exemptions)
+        run: npm run test:e2e -- tests/e2e/gallery-contrast.spec.ts --project=desktop --project=mobile --reporter=line,github
       # Run each project against a separately seeded, marker-owned PGlite DB.
       # This avoids cross-project login counters/order state while retaining
       # all test cases and production authentication limits.
