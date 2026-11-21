@@ -16,11 +16,16 @@ export default function EditorialMotion({ route }: { route: string }) {
           for (const entry of entries)
             if (entry.isIntersecting) {
               const element = entry.target as HTMLElement;
-              if (element.animate)
+              if (element.animate) {
+                // Text inside product galleries must never be faded: the
+                // transient 0.82 ancestor opacity reduced otherwise-valid
+                // caption contrast below WCAG AA during an Axe snapshot.
+                // Keep the translation motion and other sections unchanged.
+                const initialOpacity = element.matches(".product-detail") ? 1 : 0.82;
                 animations.push(
                   element.animate(
                     [
-                      { opacity: 0.82, transform: "translateY(14px)" },
+                      { opacity: initialOpacity, transform: "translateY(14px)" },
                       { opacity: 1, transform: "translateY(0)" },
                     ],
                     {
@@ -30,6 +35,7 @@ export default function EditorialMotion({ route }: { route: string }) {
                     },
                   ),
                 );
+              }
               observer?.unobserve(element);
             }
         },
