@@ -169,8 +169,12 @@ test("runtime identity rejects superuser, role-admin and database/schema ownersh
     rolcreatedb: false,
     rolcreaterole: false,
     rolreplication: false,
+    rolbypassrls: false,
+    member_of_privileged_role: false,
     owns_database: false,
     owns_public_schema: false,
+    owns_public_object: false,
+    can_create_in_public: false,
   };
   await assert.doesNotReject(
     assertLeastPrivilegeRuntimeIdentity({
@@ -182,8 +186,12 @@ test("runtime identity rejects superuser, role-admin and database/schema ownersh
     "rolcreatedb",
     "rolcreaterole",
     "rolreplication",
+    "rolbypassrls",
+    "member_of_privileged_role",
     "owns_database",
     "owns_public_schema",
+    "owns_public_object",
+    "can_create_in_public",
   ]) {
     await assert.rejects(
       assertLeastPrivilegeRuntimeIdentity({
@@ -192,4 +200,31 @@ test("runtime identity rejects superuser, role-admin and database/schema ownersh
       /privileged/,
     );
   }
+});
+
+test("runtime identity query inspects effective membership, BYPASSRLS and public DDL grants", async () => {
+  let sql = "";
+  await assertLeastPrivilegeRuntimeIdentity({
+    async query(statement) {
+      sql = statement;
+      return {
+        rows: [{
+          rolsuper: false,
+          rolcreatedb: false,
+          rolcreaterole: false,
+          rolreplication: false,
+          rolbypassrls: false,
+          member_of_privileged_role: false,
+          owns_database: false,
+          owns_public_schema: false,
+          owns_public_object: false,
+          can_create_in_public: false,
+        }],
+      };
+    },
+  });
+  assert.match(sql, /r\.rolbypassrls/);
+  assert.match(sql, /pg_has_role\(current_user, inherited\.oid, 'MEMBER'\)/);
+  assert.match(sql, /pg_has_role\(current_user, c\.relowner, 'MEMBER'\)/);
+  assert.match(sql, /has_schema_privilege\(current_user, 'public', 'CREATE'\)/);
 });
