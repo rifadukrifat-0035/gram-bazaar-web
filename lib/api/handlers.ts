@@ -816,14 +816,17 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         .min(1)
         .max(80)
         .parse(parsed.url.searchParams.get("id"));
-      const order = (
-        await query(
-          `SELECT id,customer,items,total,subtotal,shipping${["owner", "admin"].includes(u.role) ? ",cost" : ""},status,payment,method,shipment,history,review_status,review_revision,review_history,created_at FROM orders WHERE id=$1`,
-          [id],
-        )
-      ).rows[0];
-      if (!order) return json({ error: "Order not found" }, 404);
-      const booking = await courierSnapshot({query},order);
+      const snapshot = await transaction(async (db) => {
+        const order = (
+          await db.query(
+            `SELECT id,customer,items,total,subtotal,shipping${["owner", "admin"].includes(u.role) ? ",cost" : ""},status,payment,method,shipment,history,review_status,review_revision,review_history,created_at FROM orders WHERE id=$1 FOR SHARE`,
+            [id],
+          )
+        ).rows[0];
+        return order ? { order, booking: await courierSnapshot(db, order) } : null;
+      });
+      if (!snapshot) return json({ error: "Order not found" }, 404);
+      const { order, booking } = snapshot;
       return json({
         ...order,
         dispatchEligible: dispatchEligible(order) && !booking.bookingSafety.dispatchBlocked,

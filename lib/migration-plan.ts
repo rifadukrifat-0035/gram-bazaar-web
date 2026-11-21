@@ -9,6 +9,36 @@ export class MigrationSafetyError extends Error {
   }
 }
 export type MigrationFile = { filename: string; checksum: string; sql: string };
+export async function runtimeMigrationReady(db: DB, files: MigrationFile[]) {
+  // This matches the operator-owned view's serialization. Validated source
+  // filenames and hex checksums are ASCII and cannot contain either delimiter.
+  const expected = createHash("sha256")
+    .update(
+      files
+        .map(({ filename, checksum }) => `${filename}:${checksum}`)
+        .sort()
+        .join("\n"),
+    )
+    .digest("hex");
+  const { rows } = await db.query(`
+    SELECT e.applied, e.digest
+    FROM public.runtime_migration_evidence e
+    JOIN pg_catalog.pg_class c ON c.oid = 'public.runtime_migration_evidence'::regclass
+    WHERE c.relkind = 'v' AND 'security_barrier=true' = ANY(c.reloptions)
+      AND EXISTS (
+        SELECT 1 FROM pg_catalog.pg_rewrite r
+        JOIN pg_catalog.pg_depend d
+          ON d.classid = 'pg_catalog.pg_rewrite'::regclass AND d.objid = r.oid
+        WHERE r.ev_class = c.oid AND d.refclassid = 'pg_catalog.pg_class'::regclass
+          AND d.refobjid = 'public.schema_migrations'::regclass
+      )
+  `);
+  return (
+    rows.length === 1 &&
+    rows[0].applied === files.length &&
+    rows[0].digest === expected
+  );
+}
 export function validateMigrationFiles(
   entries: { filename: string; sql: string }[],
 ): MigrationFile[] {

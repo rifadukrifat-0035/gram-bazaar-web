@@ -24,6 +24,7 @@ try {
       (entry) => mount(entry, "/app/" + entry),
     ),
     ...mount(process.execPath, "/runtime/node"),
+    ...mount("scripts/runtime-compatibility.sql", "/runtime/compatibility.sql"),
     "postgres:17-bookworm"]);
   created = true;
   let ready = false;
@@ -43,14 +44,16 @@ try {
     name, "/runtime/node", "--import", "tsx", "--input-type=module", "-"],
   { input: `
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { assertLeastPrivilegeRuntimeIdentity } from "./lib/db-connection.ts";
-import { initialize } from "./lib/db.ts";
+import { initialize, transaction } from "./lib/db.ts";
 import { migrationStatus, readMigrationFiles } from "./lib/migration-plan.ts";
-import { createOrder } from "./lib/orders.ts";
+import { createOrder, reviewOrder, updateOrder } from "./lib/orders.ts";
+import { courierSnapshot, initiateCourierBooking, reconcileCourierBooking } from "./lib/courier-dispatch.ts";
 import { serviceReady } from "./lib/readiness.ts";
-import { assertCourierVisibility, CourierVisibilityError } from "./lib/courier-safety.ts";
+import { assertCourierVisibility, CourierVisibilityError, scopeCourierOperation } from "./lib/courier-safety.ts";
 
 const pools = [];
 const connect = (user) => {
@@ -179,7 +182,7 @@ try {
   // Each policy is scoped to the command and synthetic data it needs.
   await migrator.query(\`
     INSERT INTO products(id,sku,en,bn,description_en,description_bn,price,stock)
-      VALUES ('fixture-product','fixture-sku','Fixture','Fixture','Fixture','Fixture',50000,6000),
+      VALUES ('fixture-product','fixture-sku','Fixture','Fixture','Fixture','Fixture',50000,7000),
              ('hidden-product','hidden-sku','Hidden','Hidden','Hidden','Hidden',50000,6000);
     INSERT INTO settings VALUES
       ('shipping','{"home":{"enabled":true,"base":10000,"extra":2000},"hub":{"enabled":true,"base":5000,"extra":1000},"hubs":["Test"]}'),
@@ -245,16 +248,225 @@ try {
   ]) await denied(runtime, sql);
   console.log("PASS guest checkout and replay with narrow fixture grants; DDL, escalation, ledger and prohibited RLS operations denied");
 
-  // Record both full-runtime incompatibilities and detect when either changes.
-  // They require a reviewed application/role design before full acceptance.
+  // The old readiness query still fails with a least-privilege login.
   await assert.rejects(migrationStatus(runtime, files), { code: "42501" });
   assert.equal(await serviceReady(runtime), false);
+  await migrator.query("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO anon");
+  execFileSync("psql", ["-X", "-U", "postgres", "-v", "ON_ERROR_STOP=1",
+    "-v", "runtime_role=gram_runtime", "-f", "/runtime/compatibility.sql"]);
+  await migrator.query("ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE SELECT ON TABLES FROM anon");
   assert.deepEqual((await runtime.query(\`
     SELECT row_security_active('public.courier_bookings') AS bookings,
            row_security_active('public.courier_booking_commands') AS commands
   \`)).rows, [{ bookings: true, commands: true }]);
-  await assert.rejects(assertCourierVisibility(runtime), CourierVisibilityError);
-  console.log("BLOCKED full role acceptance: readiness needs ledger SELECT and courier safety rejects active RLS");
+  // Active RLS above was sufficient for the original courier guard to reject.
+  assert.equal(await assertCourierVisibility(runtime), true);
+  process.env.NODE_ENV = "production";
+  try {
+    await assert.rejects(assertCourierVisibility(migrator), CourierVisibilityError);
+    assert.equal(await assertCourierVisibility(runtime), true);
+  } finally {
+    process.env.NODE_ENV = "test";
+  }
+  await assert.rejects(scopeCourierOperation(runtime, order.id), CourierVisibilityError);
+  await assertLeastPrivilegeRuntimeIdentity(runtime);
+
+  await migrator.query(\`
+    INSERT INTO public.users(id,email,name,password,role)
+      VALUES ('fixture-admin','admin@example.test','Fixture admin','disabled','admin');
+    GRANT SELECT (id, role, password), UPDATE (role) ON public.users TO gram_checkout;
+    GRANT UPDATE (status, history, review_status, review_revision, review_history, shipment)
+      ON public.orders TO gram_checkout;
+    GRANT INSERT ON public.shipment_events TO gram_checkout;
+    GRANT SELECT (revision) ON public.carts TO gram_checkout;
+    GRANT SELECT (mfa_verified_at) ON public.sessions TO gram_checkout;
+    GRANT SELECT (secret_ciphertext) ON public.staff_mfa TO gram_checkout;
+    GRANT SELECT (code_hash) ON public.mfa_recovery_codes TO gram_checkout;
+    GRANT SELECT (kind) ON public.privacy_requests TO gram_checkout;
+    GRANT SELECT (status) ON public.notification_outbox TO gram_checkout;
+    GRANT SELECT (token_hash) ON public.mfa_challenges TO gram_checkout;
+    GRANT SELECT (key) ON public.rate_limits TO gram_checkout;
+    GRANT SELECT (mime) ON public.media TO gram_checkout;
+    GRANT SELECT (id) ON public.categories TO gram_checkout;
+    GRANT SELECT (moderation) ON public.reviews TO gram_checkout;
+    CREATE POLICY fixture_actor_read ON public.users FOR SELECT TO gram_checkout
+      USING (id = 'fixture-admin');
+    CREATE POLICY fixture_actor_lock ON public.users FOR UPDATE TO gram_checkout
+      USING (id = 'fixture-admin') WITH CHECK (false);
+    CREATE POLICY fixture_order_update ON public.orders FOR UPDATE TO gram_checkout
+      USING (user_id IS NULL) WITH CHECK (user_id IS NULL);
+    CREATE POLICY fixture_shipment_event ON public.shipment_events FOR INSERT TO gram_checkout
+      WITH CHECK (order_id IN (SELECT id FROM public.orders WHERE user_id IS NULL));
+    ALTER POLICY fixture_shipping_read ON public.settings
+      USING (key IN ('shipping', 'content'));
+    ALTER POLICY fixture_inventory_insert ON public.inventory
+      WITH CHECK (product_id = 'fixture-product' AND kind IN ('reservation', 'release'));
+    ALTER POLICY fixture_audit_insert ON public.audit
+      WITH CHECK (action = 'order.created' OR (actor = 'fixture-admin'
+        AND (action IN ('order.status', 'order.review') OR action LIKE 'courier.%')));
+    ALTER POLICY fixture_outbox_insert ON public.notification_outbox
+      WITH CHECK (kind IN ('received', 'confirmed', 'packing_completed', 'shipment_updated', 'cancelled'));
+    ALTER POLICY fixture_outbox_read ON public.notification_outbox
+      USING (kind IN ('received', 'confirmed', 'packing_completed', 'shipment_updated', 'cancelled'));
+  \`);
+  assert.equal(await serviceReady(runtime), true);
+  await assert.rejects(migrationStatus(runtime, files), { code: "42501" });
+  assert.equal((await runtime.query(
+    "SELECT has_table_privilege('public.runtime_migration_evidence', 'UPDATE') AS allowed",
+  )).rows[0].allowed, false);
+  await assert.rejects(runtime.query(
+    "UPDATE public.runtime_migration_evidence SET digest = 'forged'",
+  ), { code: "55000" });
+  for (const role of ["anon", "authenticated", "gram_checkout"]) {
+    const untrusted = role === "gram_checkout" ? await runtime.connect() : connect(role);
+    try {
+      if (role === "gram_checkout") await untrusted.query("SET ROLE gram_checkout");
+      await denied(untrusted, "SELECT * FROM public.runtime_migration_evidence");
+      await denied(untrusted, "SELECT * FROM public.courier_bookings");
+      await denied(untrusted, "SELECT * FROM public.courier_booking_commands");
+    } finally {
+      if (role === "gram_checkout") {
+        await untrusted.query("RESET ROLE");
+        untrusted.release();
+      }
+    }
+  }
+  const { filename, checksum } = files.at(-1);
+  for (const [change, undo, args] of [
+    ["UPDATE public.schema_migrations SET checksum = repeat('0', 64) WHERE filename = $1",
+      "UPDATE public.schema_migrations SET checksum = $2 WHERE filename = $1", [filename, checksum]],
+    ["DELETE FROM public.schema_migrations WHERE filename = $1",
+      "INSERT INTO public.schema_migrations (filename, checksum) VALUES ($1, $2)", [filename, checksum]],
+    ["INSERT INTO public.schema_migrations (filename, checksum) VALUES ('017_unknown.sql', $1)",
+      "DELETE FROM public.schema_migrations WHERE filename = '017_unknown.sql'", [checksum]],
+  ]) {
+    await migrator.query(change, args.slice(0, 1));
+    assert.equal(await serviceReady(runtime), false, change);
+    await migrator.query(undo, undo.includes("$2") ? args : []);
+    assert.equal(await serviceReady(runtime), true, undo);
+  }
+  await migrator.query("ALTER VIEW public.runtime_migration_evidence RENAME TO missing_evidence");
+  assert.equal(await serviceReady(runtime), false);
+  const { rows: [{ digest }] } = await runtime.query("SELECT digest FROM public.missing_evidence");
+  assert.match(digest, /^[0-9a-f]{64}$/);
+  await migrator.query("CREATE VIEW public.runtime_migration_evidence WITH (security_barrier=true) AS SELECT 16::int AS applied, '" + digest + "'::text AS digest");
+  await migrator.query("GRANT SELECT ON public.runtime_migration_evidence TO gram_runtime");
+  assert.equal(await serviceReady(runtime), false, "constant digest is not linked to the ledger");
+  await migrator.query("DROP VIEW public.runtime_migration_evidence");
+  await migrator.query("ALTER VIEW public.missing_evidence RENAME TO runtime_migration_evidence");
+  assert.equal(await serviceReady(runtime), true);
+  console.log("PASS live migration digest with operator-only ledger; missing, stale, mismatched and newer evidence fail readiness");
+
+  const actor = "fixture-admin";
+  const approve = async (id) => {
+    assert.equal((await reviewOrder(id, { action: "approve", expectedRevision: 0,
+      checks: { contactVerified: true, productsReady: true },
+    }, actor)).review_status, "approved");
+    await updateOrder(id, "packing", actor, 1);
+    await updateOrder(id, "ready", actor, 2);
+  };
+  await approve(order.id);
+  const otherOrder = await createOrder({ ...checkout, key: randomUUID() });
+  await approve(otherOrder.id);
+  const book = { orderId: order.id, provider: "steadfast", expectedRevision: 3,
+    idempotencyKey: randomUUID().toUpperCase() };
+  let calls = 0;
+  const customAdapter = {
+    async book() {
+      calls++;
+      return { success: true, courierReference: "fixture-reference", status: "accepted" };
+    },
+    async checkStatus() {
+      assert.fail("Replay or a cross-order key collision must never query a provider");
+    },
+  };
+  const options = { customAdapter };
+  await assert.rejects(initiateCourierBooking(book, "untrusted", options), /Forbidden/);
+  const booking = await initiateCourierBooking(book, actor, options);
+  assert.equal(booking.bookingState, "confirmed");
+  assert.equal((await initiateCourierBooking(book, actor, options)).replayed, true);
+  await assert.rejects(initiateCourierBooking({ ...book, expectedRevision: booking.reviewRevision,
+    idempotencyKey: randomUUID() }, actor, options), /active courier booking/);
+  await assert.rejects(initiateCourierBooking({ ...book, orderId: otherOrder.id }, actor, options),
+    /Idempotency key belongs to another action/);
+  await assert.rejects(reconcileCourierBooking({ action: "check_provider", orderId: otherOrder.id,
+    expectedRevision: 3, idempotencyKey: book.idempotencyKey }, actor, options),
+    /Idempotency key belongs to another action/);
+  assert.equal(calls, 1);
+  const snapshot = (id) => transaction(async (db) => {
+    const { rows: [stored] } = await db.query("SELECT * FROM public.orders WHERE id=$1", [id]);
+    return courierSnapshot(db, stored);
+  });
+  assert.equal((await snapshot(order.id)).bookingSafety.active, true);
+  assert.equal((await snapshot(otherOrder.id)).bookingSafety.active, false);
+  assert.deepEqual((await runtime.query("SELECT id FROM public.courier_bookings")).rows, []);
+  assert.deepEqual((await runtime.query("SELECT key FROM public.courier_booking_commands")).rows, []);
+  await transaction(async (db) => {
+    await scopeCourierOperation(db, otherOrder.id, randomUUID());
+    assert.deepEqual((await db.query("SELECT id FROM public.courier_bookings")).rows, []);
+    assert.deepEqual((await db.query("SELECT key FROM public.courier_booking_commands")).rows, []);
+    assert.equal((await db.query("UPDATE public.courier_bookings SET revision=1")).rowCount, 0);
+    await assert.rejects(migrator.query("SET lock_timeout='150ms'; ALTER POLICY runtime_courier_bookings_read ON public.courier_bookings USING (false)"), { code: "55P03" });
+  });
+  await denied(runtime, "DELETE FROM public.courier_bookings");
+  await assert.rejects(updateOrder(order.id, "cancelled", actor, booking.reviewRevision),
+    /Reconcile or verify external cancellation/);
+
+  // Restrictive policy on an inherited role could hide a real active booking
+  // from SELECT FOR UPDATE. Every path must reject before acting on absence.
+  await migrator.query("CREATE POLICY fixture_hide_active ON public.courier_bookings AS RESTRICTIVE FOR UPDATE TO gram_checkout USING (booking_state <> 'confirmed')");
+  assert.equal(await serviceReady(runtime), false);
+  await assert.rejects(updateOrder(order.id, "cancelled", actor, booking.reviewRevision), CourierVisibilityError);
+  await assert.rejects(updateOrder(order.id, "shipped", actor, booking.reviewRevision), CourierVisibilityError);
+  await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
+  await assert.rejects(snapshot(order.id), CourierVisibilityError);
+  await migrator.query("DROP POLICY fixture_hide_active ON public.courier_bookings");
+  await migrator.query("ALTER POLICY runtime_courier_commands_read ON public.courier_booking_commands USING (false)");
+  await assert.rejects(initiateCourierBooking(book, actor, options), CourierVisibilityError);
+  await migrator.query("ALTER POLICY runtime_courier_commands_read ON public.courier_booking_commands USING (key::text = current_setting('gram_bazaar.courier_command', true))");
+  assert.equal(await serviceReady(runtime), true);
+  assert.equal(calls, 1);
+
+  const { rows: [{ shipment }] } = await runtime.query("SELECT shipment FROM public.orders WHERE id=$1", [order.id]);
+  const cancellation = { orderId: order.id, bookingId: booking.bookingId,
+    expectedShipment: shipment, reason: "Synthetic independently verified cancellation" };
+  const pending = await reconcileCourierBooking({ ...cancellation, action: "cancel_prepare",
+    idempotencyKey: randomUUID(), expectedRevision: booking.reviewRevision }, actor);
+  assert.equal(pending.bookingState, "cancel_requested");
+  await assert.rejects(updateOrder(order.id, "cancelled", actor, pending.reviewRevision),
+    /Reconcile or verify external cancellation/);
+  const verify = { ...cancellation, action: "cancel_verified", outcomeVerified: true,
+    expectedRevision: pending.reviewRevision, idempotencyKey: randomUUID() };
+  const cancelled = await reconcileCourierBooking(verify, actor);
+  assert.equal(cancelled.bookingState, "cancel_confirmed");
+  assert.equal((await reconcileCourierBooking(verify, actor)).replayed, true);
+  assert.equal((await snapshot(order.id)).bookingSafety.dispatchBlocked, true);
+  assert.equal((await updateOrder(order.id, "cancelled", actor, cancelled.reviewRevision)).ok, true);
+
+  let statusCalls = 0;
+  const uncertain = { ...book, orderId: otherOrder.id, idempotencyKey: randomUUID() };
+  const uncertainOptions = { customAdapter: {
+    async book() { throw new Error("Synthetic provider response was lost"); },
+    async checkStatus() { statusCalls++; return { found: false }; },
+  } };
+  await assert.rejects(initiateCourierBooking(uncertain, actor, uncertainOptions), { code: "OUTCOME_UNKNOWN" });
+  const unsettled = await snapshot(otherOrder.id);
+  assert.equal(unsettled.courierBooking.booking_state, "outcome_unknown");
+  assert.equal(unsettled.bookingSafety.dispatchBlocked, true);
+  const revision = (await runtime.query("SELECT review_revision FROM public.orders WHERE id=$1",
+    [otherOrder.id])).rows[0].review_revision;
+  const checkProvider = { orderId: otherOrder.id, action: "check_provider",
+    expectedRevision: revision, idempotencyKey: randomUUID() };
+  assert.equal((await reconcileCourierBooking(checkProvider, actor, uncertainOptions)).bookingState, "outcome_unknown");
+  assert.equal((await reconcileCourierBooking(checkProvider, actor, uncertainOptions)).replayed, true);
+  assert.equal(statusCalls, 1);
+  assert.equal((await snapshot(otherOrder.id)).bookingSafety.dispatchBlocked, true);
+  assert.deepEqual((await runtime.query("SELECT id FROM public.courier_bookings")).rows, []);
+  assert.equal((await migrator.query(
+    "SELECT reserved FROM public.products WHERE id = 'fixture-product'",
+  )).rows[0].reserved, 500, "only the other order remains reserved");
+  assert.equal(calls, 1);
+  console.log("PASS review, courier booking, replay, cancellation, unknown-outcome reconciliation, reservation release and fail-closed policy drift with RLS active");
 } finally {
   delete globalThis.gramDB;
   await Promise.all(pools.map((pool) => pool.end()));

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DB } from "./db";
 import { audit } from "./audit";
+import { isVerifiedIsolatedE2EEnv } from "./config";
 export class CourierBookingConflictError extends Error {
   constructor(
     message = "Courier booking conflict. Reload order to view latest booking status.",
@@ -45,20 +46,122 @@ export const UNRESOLVED_BOOKING_STATES = [
   "cancel_failed",
   "cancel_unknown",
 ];
+
+const orderScope = "gram_bazaar.courier_order";
+const commandScope = "gram_bazaar.courier_command";
+// pg_get_expr renders these built-in expressions in this form on PostgreSQL.
+const orderPredicate = `(order_id = NULLIF(current_setting('${orderScope}'::text, true), ''::text))`;
+const commandPredicate = `((key)::text = current_setting('${commandScope}'::text, true))`;
+const courierPolicies = [
+  ["courier_bookings", "r", orderPredicate, null],
+  ["courier_bookings", "a", null, orderPredicate],
+  ["courier_bookings", "w", orderPredicate, orderPredicate],
+  ["courier_booking_commands", "r", commandPredicate, null],
+  [
+    "courier_booking_commands",
+    "a",
+    null,
+    `(${commandPredicate} AND ${orderPredicate})`,
+  ],
+];
+
 export async function assertCourierVisibility(db: DB) {
-  const r = (
-    await db.query(
-      "SELECT row_security_active('public.courier_bookings'::regclass) OR row_security_active('public.courier_booking_commands'::regclass) AS filtered",
+  // Hold both relations through the caller's transaction. Policy and RLS DDL
+  // need an exclusive relation lock, so filtering cannot change after proof.
+  await db.query(
+    "SELECT 1 FROM public.courier_bookings, public.courier_booking_commands WHERE false",
+  );
+  const { rows: tables } = await db.query(`
+    SELECT relrowsecurity AS enabled, pg_catalog.row_security_active(oid) AS filtered
+    FROM pg_catalog.pg_class
+    WHERE oid IN ('public.courier_bookings'::regclass,
+                  'public.courier_booking_commands'::regclass)
+  `);
+  if (tables.length !== 2 || tables.some((table) => table.enabled !== true))
+    throw new CourierVisibilityError();
+  // Local fixtures use table owners. In production require active RLS even
+  // if the database identity changed after the pool's startup check.
+  if (
+    tables.every((table) => table.filtered === false) &&
+    (process.env.NODE_ENV !== "production" || isVerifiedIsolatedE2EEnv())
+  )
+    return false;
+  if (tables.some((table) => table.filtered !== true))
+    throw new CourierVisibilityError();
+
+  const { rows: policies } = await db.query(`
+    SELECT c.relname AS relation, p.polcmd AS command, p.polpermissive AS permissive,
+           p.polroles = ARRAY[(SELECT oid FROM pg_catalog.pg_roles WHERE rolname = current_user)] AS direct,
+           pg_catalog.pg_get_expr(p.polqual, p.polrelid) AS predicate,
+           pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid) AS check,
+           NOT EXISTS (
+             SELECT 1 FROM pg_catalog.pg_depend d
+             WHERE d.classid = 'pg_catalog.pg_policy'::regclass AND d.objid = p.oid
+               AND d.refclassid IN ('pg_catalog.pg_proc'::regclass, 'pg_catalog.pg_operator'::regclass)
+           ) AS built_in
+    FROM pg_catalog.pg_policy p
+    JOIN pg_catalog.pg_class c ON c.oid = p.polrelid
+    WHERE p.polrelid IN ('public.courier_bookings'::regclass,
+                         'public.courier_booking_commands'::regclass)
+      AND EXISTS (
+        SELECT 1 FROM pg_catalog.unnest(p.polroles) AS policy_role(oid)
+        WHERE CASE WHEN policy_role.oid = 0 THEN true
+          ELSE pg_catalog.pg_has_role(policy_role.oid, 'USAGE') END
+      )
+  `);
+  // The exact policy set proves all states for the addressed order, including
+  // SELECT FOR UPDATE, and the globally unique command key used for replay.
+  if (
+    policies.length !== courierPolicies.length ||
+    !courierPolicies.every(([relation, command, predicate, check]) =>
+      policies.some(
+        (policy) =>
+          policy.relation === relation &&
+          policy.command === command &&
+          policy.predicate === predicate &&
+          policy.check === check &&
+          policy.permissive === true &&
+          policy.direct === true &&
+          policy.built_in === true,
+      ),
     )
-  ).rows[0];
-  if (r?.filtered !== false) throw new CourierVisibilityError();
+  )
+    throw new CourierVisibilityError();
+  return true;
+}
+
+export async function scopeCourierOperation(db: DB, id: string, key?: string) {
+  if (!(await assertCourierVisibility(db))) return;
+  if (!id || key === "") throw new CourierVisibilityError();
+  const commandKey = key?.toLowerCase();
+  await db.query("SELECT pg_catalog.set_config($1, $2, true)", [
+    orderScope,
+    id,
+  ]);
+  if (commandKey !== undefined)
+    await db.query("SELECT pg_catalog.set_config($1, $2, true)", [
+      commandScope,
+      commandKey,
+    ]);
+  // The scope must survive to the next statement on the same transaction.
+  const {
+    rows: [scope],
+  } = await db.query(
+    "SELECT pg_catalog.current_setting($1, true) AS order_id, pg_catalog.current_setting($2, true) AS command_key",
+    [orderScope, commandScope],
+  );
+  if (
+    scope?.order_id !== id ||
+    (commandKey !== undefined && scope.command_key !== commandKey)
+  )
+    throw new CourierVisibilityError();
 }
 export async function activeCourierBooking(db: DB, id: string) {
-  await assertCourierVisibility(db);
+  await scopeCourierOperation(db, id);
   return (
     (
       await db.query(
-        "SELECT * FROM courier_bookings WHERE order_id=$1 AND booking_state=ANY($2::text[]) FOR UPDATE",
+        "SELECT * FROM public.courier_bookings WHERE order_id=$1 AND booking_state=ANY($2::text[]) FOR UPDATE",
         [id, ACTIVE_BOOKING_STATES],
       )
     ).rows[0] ?? null
@@ -73,7 +176,7 @@ export async function cancelledReference(db: DB, order: any) {
   if (!order.shipment?.reference) return false;
   return !!(
     await db.query(
-      "SELECT id FROM courier_bookings WHERE order_id=$1 AND booking_state='cancel_confirmed' AND courier_reference=$2 AND provider=$3",
+      "SELECT id FROM public.courier_bookings WHERE order_id=$1 AND booking_state='cancel_confirmed' AND courier_reference=$2 AND provider=$3",
       [
         order.id,
         order.shipment.reference,
@@ -161,7 +264,7 @@ export async function courierEvent(
     ...detail,
   };
   await db.query(
-    "UPDATE courier_bookings SET booking_state=$1,revision=revision+1,history=$2,updated_at=now() WHERE id=$3",
+    "UPDATE public.courier_bookings SET booking_state=$1,revision=revision+1,history=$2,updated_at=now() WHERE id=$3",
     [state, JSON.stringify([...(b.history ?? []), event]), b.id],
   );
   await audit(db, actor, "courier." + action, {
@@ -169,8 +272,9 @@ export async function courierEvent(
     bookingId: b.id,
     ...event,
   });
-  return (await db.query("SELECT * FROM courier_bookings WHERE id=$1", [b.id]))
-    .rows[0];
+  return (
+    await db.query("SELECT * FROM public.courier_bookings WHERE id=$1", [b.id])
+  ).rows[0];
 }
 export async function recordManualCourierBooking(
   db: DB,
@@ -197,7 +301,7 @@ export async function recordManualCourierBooking(
       b.provider !== input.provider
     ) {
       await db.query(
-        "UPDATE courier_bookings SET provider=$1,courier_reference=$2,tracking_code=$2 WHERE id=$3",
+        "UPDATE public.courier_bookings SET provider=$1,courier_reference=$2,tracking_code=$2 WHERE id=$3",
         [manualProvider(input.provider), input.reference, b.id],
       );
       await courierEvent(
@@ -217,7 +321,7 @@ export async function recordManualCourierBooking(
   if (await cancelledReference(db, { ...order, shipment: input })) return;
   const id = "CB-MANUAL-" + randomUUID();
   await db.query(
-    "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,tracking_code,actor,mode) VALUES($1,$2,$3,'manually_recorded',$4,$5,$5,$6,'manual')",
+    "INSERT INTO public.courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,tracking_code,actor,mode) VALUES($1,$2,$3,'manually_recorded',$4,$5,$5,$6,'manual')",
     [
       id,
       order.id,

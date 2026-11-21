@@ -1,6 +1,11 @@
+import { PGlite } from "@electric-sql/pglite";
 import { assertCourierVisibility } from "./courier-safety";
 import { database, type DB } from "./db";
-import { migrationStatus, readMigrationFiles } from "./migration-plan";
+import {
+  migrationStatus,
+  readMigrationFiles,
+  runtimeMigrationReady,
+} from "./migration-plan";
 import { shippingSettingsSchema } from "./shipping-rules";
 
 // Source manifest is immutable for a running deployment. Database state is
@@ -10,8 +15,10 @@ export async function serviceReady(provided?: DB): Promise<boolean> {
   try {
     const db: DB = provided ?? (await database());
     const files = await (sources ??= readMigrationFiles());
-    const status = await migrationStatus(db, files);
-    if (status.legacyDatabase || status.pending.length) return false;
+    if (db instanceof PGlite) {
+      const status = await migrationStatus(db, files);
+      if (status.legacyDatabase || status.pending.length) return false;
+    } else if (!(await runtimeMigrationReady(db, files))) return false;
     await assertCourierVisibility(db);
     await db.query(
       "SELECT b.booking_state,b.revision,b.mode,b.lease_token,b.history,c.key FROM public.courier_bookings b,public.courier_booking_commands c WHERE false",

@@ -6,13 +6,13 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste** `Resume Gram Bazaar W00-05 PARTIAL on feat/step-3-2d15-unified-execution-baseline-20261120. Read PROJECT_CONTINUITY.md and the unified baseline and gap register in docs/. Verify remote SHA and Actions. Use the verified guard evidence at 2452f16ae8067c064342f72ba31f157a24b7c93f and review the isolated readiness-ledger and courier-RLS blockers before designing the full runtime role. Keep W00-06/07 and live systems out of scope.`
+**Copy/paste** `Resume Gram Bazaar W00-05 on feat/step-3-2d15-unified-execution-baseline-20261120. Read PROJECT_CONTINUITY.md, the unified baseline and the gap register. Verify the GitHub head and both required Actions jobs. Keep W00-06/07 and live systems out of scope.`
 
 **Latest handoff** 2026-11-21. W00 and W00-05 are **PARTIAL**.
-The W00-05 runtime guard and disposable verifier were tested at
-`2452f16ae8067c064342f72ba31f157a24b7c93f`. The full runtime role is blocked
-by the readiness ledger and courier RLS contracts.
-[W00-05 evidence](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--w00-05-native-postgresql-verification)
+The W00-05 candidate adds a restricted migration digest and verifies
+transaction-scoped courier RLS for the private runtime role. Exact-head quality
+and disposable PostgreSQL evidence are required for source acceptance.
+[W00-05 evidence](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--w00-05-runtime-compatibility)
 
 The original W00 audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
 W00 implementation and local test evidence are tied to

@@ -19,7 +19,7 @@ import { audit } from "./audit";
 import {
   ACTIVE_BOOKING_STATES,
   UNRESOLVED_BOOKING_STATES,
-  assertCourierVisibility,
+  scopeCourierOperation,
   activeCourierBooking,
   cancelledReference,
   assertCourierCompatibility,
@@ -130,11 +130,14 @@ export async function lockDispatchOrder(db: DB, id: string) {
   return o;
 }
 export async function getLatestBooking(db: DB, id: string) {
-  await assertCourierVisibility(db);
+  await scopeCourierOperation(db, id);
+  return latestBooking(db, id);
+}
+async function latestBooking(db: DB, id: string) {
   return (
     (
       await db.query(
-        "SELECT * FROM courier_bookings WHERE order_id=$1 ORDER BY (booking_state=ANY($2::text[])) DESC,created_at DESC,id DESC LIMIT 1",
+        "SELECT * FROM public.courier_bookings WHERE order_id=$1 ORDER BY (booking_state=ANY($2::text[])) DESC,created_at DESC,id DESC LIMIT 1",
         [id, ACTIVE_BOOKING_STATES],
       )
     ).rows[0] ?? null
@@ -210,7 +213,10 @@ async function replay(
   o: any,
 ) {
   const r = (
-    await db.query("SELECT * FROM courier_booking_commands WHERE key=$1", [key])
+    await db.query(
+      "SELECT * FROM public.courier_booking_commands WHERE key=$1",
+      [key],
+    )
   ).rows[0];
   if (!r) return null;
   if (r.order_id !== id || r.actor !== actor || r.request_hash !== hash)
@@ -218,7 +224,9 @@ async function replay(
       "Idempotency key belongs to another action",
     );
   const b = (
-    await db.query("SELECT * FROM courier_bookings WHERE id=$1", [r.booking_id])
+    await db.query("SELECT * FROM public.courier_bookings WHERE id=$1", [
+      r.booking_id,
+    ])
   ).rows[0];
   return summary(b, o, true);
 }
@@ -230,7 +238,7 @@ async function receipt(
   hash: string,
 ) {
   await db.query(
-    "INSERT INTO courier_booking_commands(key,order_id,booking_id,actor,request_hash) VALUES($1,$2,$3,$4,$5)",
+    "INSERT INTO public.courier_booking_commands(key,order_id,booking_id,actor,request_hash) VALUES($1,$2,$3,$4,$5)",
     [key, b.order_id, b.id, actor, hash],
   );
 }
@@ -329,10 +337,12 @@ async function quarantine(
 ) {
   return transaction(async (db) => {
     const o = await lockDispatchOrder(db, orderId);
+    await scopeCourierOperation(db, o.id);
     const b = (
-      await db.query("SELECT * FROM courier_bookings WHERE id=$1 FOR UPDATE", [
-        id,
-      ])
+      await db.query(
+        "SELECT * FROM public.courier_bookings WHERE id=$1 FOR UPDATE",
+        [id],
+      )
     ).rows[0];
     if (b.lease_token !== token || b.booking_state !== "processing") {
       await audit(db, actor, "courier.late_result_quarantined", {
@@ -353,7 +363,7 @@ async function quarantine(
         ? "known_rejected"
         : "outcome_unknown";
     await db.query(
-      "UPDATE courier_bookings SET error_code=$1,error_message=$2,lease_token=NULL,lease_expires_at=NULL,courier_reference=COALESCE($3,courier_reference) WHERE id=$4",
+      "UPDATE public.courier_bookings SET error_code=$1,error_message=$2,lease_token=NULL,lease_expires_at=NULL,courier_reference=COALESCE($3,courier_reference) WHERE id=$4",
       [
         code,
         state === "known_rejected"
@@ -393,8 +403,8 @@ export async function initiateCourierBooking(
   try {
     initial = await transaction(async (db) => {
       await lockDispatchActor(db, actorId);
-      await assertCourierVisibility(db);
       const o = await lockDispatchOrder(db, v.orderId);
+      await scopeCourierOperation(db, o.id, key);
       const prior = await replay(db, key, v.orderId, actorId, hash, o);
       if (prior) return { prior };
       assertReviewRevision(o, v.expectedRevision);
@@ -425,7 +435,7 @@ export async function initiateCourierBooking(
           idempotencyKey: key,
         });
       await db.query(
-        "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,request_hash,cod_amount,actor,mode) VALUES($1,$2,$3,'booking_requested',$4,$5,$6,$7,$8)",
+        "INSERT INTO public.courier_bookings(id,order_id,provider,booking_state,idempotency_key,request_hash,cod_amount,actor,mode) VALUES($1,$2,$3,'booking_requested',$4,$5,$6,$7,$8)",
         [
           id,
           o.id,
@@ -438,7 +448,9 @@ export async function initiateCourierBooking(
         ],
       );
       let b = (
-        await db.query("SELECT * FROM courier_bookings WHERE id=$1", [id])
+        await db.query("SELECT * FROM public.courier_bookings WHERE id=$1", [
+          id,
+        ])
       ).rows[0];
       b = await courierEvent(
         db,
@@ -465,7 +477,7 @@ export async function initiateCourierBooking(
     if (!b || b.id !== initial.b.id || b.booking_state !== "booking_requested")
       throw new CourierBookingConflictError();
     await db.query(
-      "UPDATE courier_bookings SET lease_token=$1,lease_expires_at=$2 WHERE id=$3",
+      "UPDATE public.courier_bookings SET lease_token=$1,lease_expires_at=$2 WHERE id=$3",
       [token, new Date(Date.now() + timeout + 1000), b.id],
     );
     await courierEvent(
@@ -504,7 +516,7 @@ export async function initiateCourierBooking(
       )
         throw new CourierBookingConflictError();
       await db.query(
-        "UPDATE courier_bookings SET courier_reference=$1,tracking_code=$2,consignment_id=$3,lease_token=NULL,lease_expires_at=NULL,error_code=NULL,error_message=NULL WHERE id=$4",
+        "UPDATE public.courier_bookings SET courier_reference=$1,tracking_code=$2,consignment_id=$3,lease_token=NULL,lease_expires_at=NULL,error_code=NULL,error_message=NULL WHERE id=$4",
         [
           verifiedReference,
           parsed.trackingCode ?? null,
@@ -582,8 +594,8 @@ export async function reconcileCourierBooking(
       );
     observed = await transaction(async (db) => {
       await lockDispatchActor(db, actorId);
-      await assertCourierVisibility(db);
       const o = await lockDispatchOrder(db, v.orderId);
+      await scopeCourierOperation(db, o.id, key);
       const prior = await replay(db, key, v.orderId, actorId, hash, o);
       if (prior) return { prior };
       assertReviewRevision(o, v.expectedRevision);
@@ -631,8 +643,8 @@ export async function reconcileCourierBooking(
         !["owner", "admin"].includes(role)
       )
         throw Error("Forbidden");
-      await assertCourierVisibility(db);
       const o = await lockDispatchOrder(db, v.orderId);
+      await scopeCourierOperation(db, o.id, key);
       const prior = await replay(db, key, v.orderId, actorId, hash, o);
       if (prior) return prior;
       assertReviewRevision(o, v.expectedRevision);
@@ -666,7 +678,7 @@ export async function reconcileCourierBooking(
           throw new CourierBookingConflictError();
         const id = "CB-LEGACY-" + randomUUID();
         await db.query(
-          "INSERT INTO courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,actor,mode) VALUES($1,$2,$3,$7,$4,$5,$6,'manual')",
+          "INSERT INTO public.courier_bookings(id,order_id,provider,booking_state,idempotency_key,courier_reference,actor,mode) VALUES($1,$2,$3,$7,$4,$5,$6,'manual')",
           [
             id,
             o.id,
@@ -679,8 +691,11 @@ export async function reconcileCourierBooking(
               : "cancel_confirmed",
           ],
         );
-        b = (await db.query("SELECT * FROM courier_bookings WHERE id=$1", [id]))
-          .rows[0];
+        b = (
+          await db.query("SELECT * FROM public.courier_bookings WHERE id=$1", [
+            id,
+          ])
+        ).rows[0];
         b = await courierEvent(
           db,
           b,
@@ -818,7 +833,7 @@ export async function reconcileCourierBooking(
             )
               throw new CourierBookingConflictError();
             await db.query(
-              "UPDATE courier_bookings SET courier_reference=$1,tracking_code=$1,lease_token=NULL,lease_expires_at=NULL WHERE id=$2",
+              "UPDATE public.courier_bookings SET courier_reference=$1,tracking_code=$1,lease_token=NULL,lease_expires_at=NULL WHERE id=$2",
               [ref, b.id],
             );
             b = await courierEvent(
@@ -841,7 +856,7 @@ export async function reconcileCourierBooking(
               ref = status.trackingCode ?? status.consignmentId;
             if (status.found && ref) {
               await db.query(
-                "UPDATE courier_bookings SET courier_reference=$1,tracking_code=$2,consignment_id=$3 WHERE id=$4",
+                "UPDATE public.courier_bookings SET courier_reference=$1,tracking_code=$2,consignment_id=$3 WHERE id=$4",
                 [
                   ref,
                   status.trackingCode ?? null,
@@ -870,7 +885,7 @@ export async function reconcileCourierBooking(
         }
       }
       await db.query(
-        "UPDATE courier_bookings SET lease_token=NULL,lease_expires_at=NULL WHERE id=$1",
+        "UPDATE public.courier_bookings SET lease_token=NULL,lease_expires_at=NULL WHERE id=$1",
         [b.id],
       );
       await receipt(db, key, b, actorId, hash);
@@ -885,14 +900,14 @@ export async function reconcileCourierBooking(
 
 /** Private read projection; no recipient duplicate, payload hash or command key. */
 export async function courierSnapshot(db: DB, o: any) {
-  await assertCourierVisibility(db);
+  await scopeCourierOperation(db, o.id);
   const rows = (
     await db.query(
-      "SELECT id,order_id,provider,booking_state,courier_reference,tracking_code,consignment_id,cod_amount,error_code,error_message,reconciliation_reason,actor,created_at,updated_at,revision,mode,history FROM courier_bookings WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 25",
+      "SELECT id,order_id,provider,booking_state,courier_reference,tracking_code,consignment_id,cod_amount,error_code,error_message,reconciliation_reason,actor,created_at,updated_at,revision,mode,history FROM public.courier_bookings WHERE order_id=$1 ORDER BY created_at DESC,id DESC LIMIT 25",
       [o.id],
     )
   ).rows;
-  const latest = await getLatestBooking(db, o.id);
+  const latest = await latestBooking(db, o.id);
   const active =
     latest && ACTIVE_BOOKING_STATES.includes(latest.booking_state)
       ? latest
