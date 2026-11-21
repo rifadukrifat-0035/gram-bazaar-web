@@ -228,3 +228,30 @@ test("runtime identity query inspects effective membership, BYPASSRLS and public
   assert.match(sql, /pg_has_role\(current_user, c\.relowner, 'MEMBER'\)/);
   assert.match(sql, /has_schema_privilege\(current_user, 'public', 'CREATE'\)/);
 });
+
+test("runtime role probe fails closed on missing or incomplete catalog evidence", async () => {
+  await assert.rejects(
+    assertLeastPrivilegeRuntimeIdentity({ async query() { return { rows: [] }; } }),
+    /privileged/,
+  );
+  await assert.rejects(
+    assertLeastPrivilegeRuntimeIdentity({
+      async query() { return { rows: [{ rolsuper: false }] }; },
+    }),
+    /privileged/,
+  );
+  await assert.rejects(
+    assertLeastPrivilegeRuntimeIdentity({
+      async query() {
+        return { rows: [{
+          rolsuper: false, rolcreatedb: false, rolcreaterole: false,
+          rolreplication: false, rolbypassrls: null,
+          member_of_privileged_role: false, owns_database: false,
+          owns_public_schema: false, owns_public_object: false,
+          can_create_in_public: false,
+        }] };
+      },
+    }),
+    /privileged/,
+  );
+});
