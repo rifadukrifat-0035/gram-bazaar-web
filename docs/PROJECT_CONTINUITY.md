@@ -6,9 +6,9 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Resume Gram Bazaar from current HEAD of feat/step-3-2d15-unified-execution-baseline-20261120 in rifadukrifat-0035/gram-bazaar-web. Read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_GAP_REGISTER.md; verify exact HEAD and push-triggered GitHub Actions quality/disposable-postgres. W00-05 ledger/RLS source candidate and W00-06 cached-initialization retry are NOT accepted until exact-source regression/CI is verified. Fix only evidenced failures; preserve R6/R7, migrations 001–016, strict audit and backup refusal; no live DB, keys, deployment, main merge, or paid service. Continue W00-07 only after priority checks.`
+**Copy/paste:** `Resume Gram Bazaar, repo rifadukrifat-0035/gram-bazaar-web, branch feat/step-3-2d15-unified-execution-baseline-20261120. Read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_GAP_REGISTER.md at latest HEAD; verify actual push-triggered GitHub Actions quality/disposable-postgres and focused tests before accepting W00-05/06/07. The latest tested-by-code-review W00-07 privacy projection source SHA was cf54370d77b1b6a870cd63d62934835269daaeb8; its checks are NOT reported as run. Preserve R6/R7, migrations 001–016, strict audits, backup refusal and main. No live Supabase, secrets, migration, cloud deployment, paid service or unauthorized stored-data cleanup. Resolve actual failing gates first; continue W01 or recovery design only on canonical roadmap.`
 
-**Latest handoff (2026-11-21):** W00 remains **PARTIAL**. Source-only W00-05 readiness and courier RLS contract was already committed at `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`; detailed native assertions exist in `scripts/verify-staging-roles-postgres.mjs`, but exact-head push Actions status was not available to this chat. No acceptance was asserted. W00-06 minimal failed initialization cache retry was committed at `2389d53e1be2c4e449d33d89a767183e1ddc040a` and targeted regression test at `d4f6ecfff031b00f84994eb6d995875be44e955c`; **new tests and CI have not been run or verified here**. Gap register contains the complete provenance, acceptance criteria, and outstanding W00-07/W01 and production gates. No live service or cloud changes, no migration, no backup activation and no main merge.
+**Latest handoff (2026-11-21):** W00 remains **PARTIAL**. W00-05 limited migration attestation and courier RLS candidate was committed at `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`. W00-06 failed warm-worker initializer retry was committed at source `2389d53e1be2c4e449d33d89a767183e1ddc040a`, tests `d4f6ecfff031b00f84994eb6d995875be44e955c`. W00-07 finite analytics dimensions were committed through `cf54370d77b1b6a870cd63d62934835269daaeb8`. **None of these later source SHAs have an independently observed pass/fail CI result in this chat**. See the gap register for source provenance, tests, remaining owner taxonomy/retention choices, and launch blockers.
 
 ## Project identity
 
@@ -243,6 +243,20 @@ exact D.15 feature branch in the existing verification workflow's push filters
   [canonical gap register](STEP_3_2D15_GAP_REGISTER.md).
   Next action: verify source SHA and `quality` / `disposable-postgres` jobs;
   correct only reproducible failures. W00-07 remains later in the queue.
+
+- **W00-07 source-only privacy hardening (2026-11-21):** Replaced free-form
+  stored page paths and referrer hosts in anonymous analytics ingestion with
+  finite category projection both in the browser and at the server boundary.
+  The existing opt-in consent and traffic counters are unchanged; historical
+  stored events were neither read nor edited. Commit range begins at
+  `f7704dda75458c6f6adec92ff2728b2e58858708`; final related
+  source/test SHA `cf54370d77b1b6a870cd63d62934835269daaeb8`.
+  Focused negative and round-trip tests were added but **not executed in
+  this chat**; exact-head Actions status remains unverified. The owner must
+  review the category taxonomy before production acceptance and approve any
+  historical data cleanup separately. W00-05/06 remain unaccepted until
+  their own verification; W01 advisory remains open. See the
+  [canonical gap register](STEP_3_2D15_GAP_REGISTER.md).
 
 ## Security rules
 
