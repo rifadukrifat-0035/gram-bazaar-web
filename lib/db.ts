@@ -52,7 +52,16 @@ export async function database(): Promise<any> {
       await fs.mkdir(dir, { recursive: true });
       return new PGlite(dir);
     })();
-  return g.gramDB;
+  // A rejected first connection must not poison this warm worker forever.
+  // Concurrent callers share the in-flight attempt; clear only that same
+  // attempt, so a later healthy replacement is never removed by an old waiter.
+  const attempt = g.gramDB;
+  try {
+    return await attempt;
+  } catch (error) {
+    if (g.gramDB === attempt) delete g.gramDB;
+    throw error;
+  }
 }
 export async function query(sql: string, args: any[] = []) {
   return (await database()).query(sql, args);
