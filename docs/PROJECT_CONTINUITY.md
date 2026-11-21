@@ -6,15 +6,16 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then verify W00-04 source patch and actual pinned pg Client SSL tests at the latest head; do NOT proceed to W00-05/06/07 or live TLS/DB without separate approval. Check exact-head Actions jobs and all source-only limits.`
+**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then verify W00-A11Y-01 product-gallery contrast at latest SHA through targeted desktop/mobile Axe and full E2E, then read CI logs for any failures; W00-04 is source-verified. Do not touch W00-05/06/07, migrations or live services without separate approval.`
 
 **Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
 The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
 W00 implementation and local test evidence are tied to
 [`1d8f000a6316262a0b121854d65259007f131adc`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/1d8f000a6316262a0b121854d65259007f131adc).
-Verify the feature branch's exact tip in GitHub. The R6 verification workflow
-now includes this exact branch, but no exact-head quality or disposable-postgres
-Actions conclusion has been independently confirmed here. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
+Verify the feature branch's exact tip in GitHub. Run 44845924118 at
+W00-04 source SHA 78b1640f0f7e05e039299ddc23ddfaff1d736e09 has
+disposable-postgres SUCCESS, quality FAILURE at Bengali gallery color contrast.
+The separate W00-A11Y-01 source fix is committed; its final-head CI remains pending. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
 
 ## Project identity
 
@@ -179,6 +180,28 @@ exact D.15 feature branch in the existing verification workflow's push filters
   scoped authorization. No real database, secret, backup, migration, hosted
   resource or main merge was accessed/modified. Continue the exact-head
   isolated regression and CI verification before further engineering.
+
+- **W00-04 verified / W00-A11Y-01 scoped accessibility remediation (2026-11-21):**
+  The separate Codex run confirmed the source TLS fix against actual pinned pg.
+  GitHub Actions run [44845924118](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44845924118)
+  shows `disposable-postgres` SUCCESS and `quality` FAILURE solely at the
+  full desktop Axe `/bn/products/patali` gallery contrast step, after the
+  TLS/security/unit/API/build stages passed. Codex's documentation-only commit
+  `565f977c895b8cf50591501c619bfb2a77ad8df5` exists only in its
+  local workspace, not the GitHub remote; do not claim it was merged.
+  The user explicitly authorized a **separate, narrowly scoped gallery contrast
+  fix**. Static CSS contrast meets 4.5:1, but the shared editorial reveal
+  animates the entire product-detail ancestor from opacity 0.82 for 480ms;
+  alpha-composited caption and small text can then fall to ~4.32:1 and
+  ~3.96:1. The targeted diagnostic and desktop/mobile Axe gate are in
+  `tests/e2e/gallery-contrast.spec.ts` and the existing workflow.
+  The minimal source fix `03143d0dfce2f6d7392364aa67ac11375bc74bbb`
+  prevents opacity fading **only** `.product-detail` while preserving movement
+  and all other editorial animation. **W00-A11Y-01 NOT YET CI-ACCEPTED**;
+  verify both targeted and full desktop/mobile suites on the final head.
+  W00 remains PARTIAL, W01 advisory unresolved. The
+  [gap register](STEP_3_2D15_GAP_REGISTER.md) is canonical for evidence.
+  No live database, secrets, backups, migrations, hosting, merge or paid service.
 
 ## Security rules
 
