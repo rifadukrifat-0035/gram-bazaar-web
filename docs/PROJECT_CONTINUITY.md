@@ -6,9 +6,21 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120. Fetch the latest head and read PROJECT_CONTINUITY.md and STEP_3_2D15_GAP_REGISTER.md. W00-05/06/07 and W01 passed bounded source acceptance at ae8036ec895bff64281549e64deec066c0e6abf2, Actions 44930099426. W02 source-only design and verification of a table-by-table runtime grant and RLS matrix on disposable PostgreSQL 17. Keep the existing owner gates for live Supabase, secrets, backups, provisioning, deployment, paid services and main.`
+**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120. Fetch the latest head and read the W02 blocker in docs/STEP_3_2D15_GAP_REGISTER.md. The PostgreSQL 17 proof at 2c82f0f64e0716173c87bf1649224852a0872d95 shows that the exact W00-05 courier receipt read conflicts with W02 database-level cross-order and actor isolation. Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee. Keep execution source-only and retain the existing owner gates.`
 
-**Latest handoff (2026-11-21)** W00-05, W00-06 and W00-07 are
+**Latest W02 handoff (2026-11-22)** W02 stopped at a source contract
+conflict reproduced on network-disabled PostgreSQL 17. The order A
+transaction can read order B's courier receipt and staff actor when the
+replay key collides. Adding the order predicate makes the existing exact
+policy guard fail readiness and refuse valid replay. The application
+returned a generic conflict and made no additional provider call during
+the original collision test. The tested baseline was [`2c82f0f64e0716173c87bf1649224852a0872d95`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/2c82f0f64e0716173c87bf1649224852a0872d95).
+W02 has no implementation SHA or acceptance run.
+See the [native proof and baseline checks](STEP_3_2D15_GAP_REGISTER.md#2026-11-22--w02-courier-replay-contract-blocker).
+
+**Single next action** Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee.
+
+**Prior W00/W01 acceptance (2026-11-21)** W00-05, W00-06 and W00-07 are
 `SOURCE_VERIFIED` on tested SHA [`ae8036ec895bff64281549e64deec066c0e6abf2`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/ae8036ec895bff64281549e64deec066c0e6abf2).
 W01 is `SOURCE_VERIFIED` under the existing audit policy. Production npm audit
 found zero vulnerabilities. The strict full review found only the known
@@ -16,8 +28,6 @@ moderate development-only chain. GitHub confirmed the picomatch advisory
 withdrawal. Both required jobs passed in
 [exact-head push run 44930099426](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44930099426).
 The [gap register](STEP_3_2D15_GAP_REGISTER.md#2026-11-21--bounded-exact-head-acceptance) records local checks, retries and skip counts.
-
-**Single next action** Execute the full source-only W02 23-table grant/RLS implementation and PostgreSQL 17 acceptance in [W02 integrated work order](W02_RUNTIME_ROLE_FULL_PHASE.md). That work order was committed at `55a34875e8684ac3f4047d786605327bf54fa766`; it is an execution contract, **not evidence W02 was run or source-verified**. No live Supabase, staging, migrations, secrets or main merge are approved.
 
 W00 remains PARTIAL overall and production remains NO-GO. Hosted runtime
 verification, recovery and legacy reconciliation, staging, merchant facts,

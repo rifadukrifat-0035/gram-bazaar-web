@@ -2,6 +2,8 @@
 
 **2026-11-21 · W00 PARTIAL · W00-05/06/07 SOURCE_VERIFIED**
 
+See the [W02 source blocker](#2026-11-22--w02-courier-replay-contract-blocker) for the current W02 disposition.
+
 See the [latest bounded acceptance](#2026-11-21--bounded-exact-head-acceptance) for exact-head evidence, W01 closure and the current next action.
 
 The audited starting commit on `feat/step-3-2d15-unified-execution-baseline-20261120` was [`e61e2ed7bb9926919658071e4ce30db8ebfc06c4`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/e61e2ed7bb9926919658071e4ce30db8ebfc06c4). The isolated checkout matched Git tree `42b1e333b692e5cc299ec5f9555a2b91a3be0913`. The [execution baseline](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) governs workstream ordering and authority. The [work order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md) governs W00 acceptance.
@@ -280,4 +282,51 @@ merchant data and fulfilment, and manual accessibility on physical devices
 remain owner-gated. Analytics taxonomy and any historical analytics cleanup
 also need owner review. Production remains NO-GO.
 
-**Single next action** W02 source-only design and verification of a table-by-table runtime grant and RLS matrix on disposable PostgreSQL 17.
+**Next action recorded at W00 acceptance** W02 source-only design and verification of a table-by-table runtime grant and RLS matrix on disposable PostgreSQL 17.
+
+## 2026-11-22 — W02 courier replay contract blocker
+
+**W02 stopped at a verified source contract conflict.** The fetched tip and
+tested baseline were [`2c82f0f64e0716173c87bf1649224852a0872d95`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/2c82f0f64e0716173c87bf1649224852a0872d95).
+The [W02 work order](W02_RUNTIME_ROLE_FULL_PHASE.md#implement-one-compatible-grantpolicy-package)
+requires the exact W00-05 courier scope and forbids an order A transaction
+from exposing order B or another user's identity. The existing command
+read policy matches the replay key independently of the scoped order.
+The runtime can read all columns on that matched receipt. The actual
+replay query returns the full row and checks its order, actor and request
+hash in the application before fetching the booking. [Provisioning policy](../scripts/runtime-compatibility.sql#L25-L54) · [Replay boundary](../lib/courier-dispatch.ts#L208-L231) · [Exact policy guard](../lib/courier-safety.ts#L48-L120)
+
+A temporary diagnostic extended the existing native role fixture with two
+synthetic orders and two distinct staff actors. The network-disabled
+PostgreSQL 17.11 instance applied exact migrations 001–016 and the unmodified
+W00-05 operator SQL. It confirmed all 23 business tables had RLS enabled
+and the default table ACLs were closed before fixture grants.
+
+| Disposable test | Observed result |
+| --- | --- |
+| Order A scope with order B's occupied replay key | The runtime saw no order B booking row under plain SELECT or FOR SHARE. The replay query still returned B's command receipt, including B's order ID, booking ID, actor ID and request hash. The application rejected the collision with its generic conflict and the provider call count stayed at one. The receipt disappeared from subsequent unscoped reads. |
+| Add an order predicate to the command SELECT policy | The exact courier policy guard refused the altered predicate, readiness returned false and valid same-order replay raised `CourierVisibilityError`. |
+| Keep the original policy and restrict receipt columns | Valid same-order replay failed with PostgreSQL `42501` because the existing query requires the full receipt. |
+
+The disposable diagnostic verified all three results. The existing native
+role and courier assertions passed after restoring the fixture policies and
+ACLs. The W02 23-table provisioning implementation and its acceptance
+suite stopped at this blocker. This diagnostic is limited to the private
+runtime database session and synthetic fixtures.
+
+**Baseline regression evidence** Local baseline checks passed locked install, focused staging and courier tests (41 passed), all unit/API tests (345 passed), picomatch inventory (3 passed), TypeScript, ESLint, isolated build and startup refusal, committed-file scan, security floors, both dependency audits, synthetic TLS and native PostgreSQL role and commerce verifiers. Production npm audit returned zero vulnerabilities. The strict audit reported only the known moderate development chain. Desktop and mobile each had 89 passed, 3 assigned-viewport skips and 0 failures. Privileged MFA and owner preview each passed one test. The previously observed cart-ordering failure did not recur.
+
+Exact-head [GitHub Actions push run 44933349800](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44933349800) completed successfully. [quality](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44933349800/job/136934642666) passed all 36 job steps and [disposable-postgres](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44933349800/job/136934642725) passed all 13, with zero failed or skipped job steps. CI desktop and mobile each had 89 passed and 3 expected skips.
+
+The baseline results apply to the fetched SHA. The executable tree matches
+the previous accepted W00/W01 tree, and migrations 001–016 match the D.14
+parent. There is no accepted W02 implementation SHA.
+
+**Remaining gates** W02 needs a reviewed source contract that keeps global
+idempotency and fail-closed provider behavior while withholding the other
+order's receipt fields. Hosted TLS and runtime role/pooler verification,
+recovery and legacy reconciliation, protected staging, merchant readiness,
+manual accessibility and production release remain separately owner-gated.
+Production remains NO-GO.
+
+**Single next action** Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee.
