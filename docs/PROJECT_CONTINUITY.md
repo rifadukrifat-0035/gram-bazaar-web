@@ -6,15 +6,15 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then inspect exact-head push-triggered CI for W00-03 and continue scoped W00-04 TLS design review (no runtime patch without separate approval), with all source-only limits in force.`
+**Copy/paste:** `Gram Bazaar W00 PARTIAL — open rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120, read docs/PROJECT_CONTINUITY.md, docs/STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md and docs/STEP_3_2D15_GAP_REGISTER.md, verify the current SHA and Actions results, then verify W00-04 source patch and actual pinned pg Client SSL tests at the latest head; do NOT proceed to W00-05/06/07 or live TLS/DB without separate approval. Check exact-head Actions jobs and all source-only limits.`
 
 **Latest documented handoff point:** 2026-11-20. W00 is **PARTIAL / SOURCE_IN_PROGRESS**.
 The audited starting SHA was `e61e2ed7bb9926919658071e4ce30db8ebfc06c4`.
 W00 implementation and local test evidence are tied to
 [`1d8f000a6316262a0b121854d65259007f131adc`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/1d8f000a6316262a0b121854d65259007f131adc).
-Verify the feature branch's exact tip in GitHub. The R6 verification workflow's
-push filters exclude this branch. No exact-head quality or disposable-postgres
-Actions conclusion is available. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
+Verify the feature branch's exact tip in GitHub. The R6 verification workflow
+now includes this exact branch, but no exact-head quality or disposable-postgres
+Actions conclusion has been independently confirmed here. [W00 architecture gap register](STEP_3_2D15_GAP_REGISTER.md)
 
 ## Project identity
 
@@ -161,6 +161,24 @@ exact D.15 feature branch in the existing verification workflow's push filters
   `sslmode` from the connection string while retaining explicit verified
   TLS options. This is a **design observation only**, not authorization
   or implementation. W00 remains PARTIAL, W01 High advisory remains open.
+
+- **W00-04 owner-approved source-only TLS driver handoff (2026-11-21):**
+  `lib/db-connection.ts` was narrowly changed at commit
+  `e8508d232e7901d4f9feecca348e3919988128e2` so production config
+  continues to require `sslmode=verify-full` but strips that single
+  driver-overriding URL parameter before calling `pg`; explicit approved CA,
+  hostname, certificate verification and TLSv1.2 minimum are preserved.
+  `tests/staging-compatibility.test.ts` was extended at commit
+  `ca2b40018d6c5929ffe182ca76e135735ea94ec4` to inspect actual
+  `pg.Client.connectionParameters.ssl`, reject bad sslmode values and
+  preserve whitelisted query parameters. See the
+  [gap register](STEP_3_2D15_GAP_REGISTER.md) for exact acceptance gaps.
+  This is **SOURCE PATCH COMMITTED — TESTS/CI UNVERIFIED**; actual `pg` and
+  network TLS handshake were not run in this chat. W00-05 roles, W00-06
+  warm-worker retry and W00-07 analytics remain untouched and need separately
+  scoped authorization. No real database, secret, backup, migration, hosted
+  resource or main merge was accessed/modified. Continue the exact-head
+  isolated regression and CI verification before further engineering.
 
 ## Security rules
 
