@@ -11,6 +11,7 @@ import {
 } from "@/lib/courier-dispatch";
 import { publicOrderItems, publicCustomer, publicOrderHistory } from "@/lib/public-order";
 import { retentionPreview } from "@/lib/retention-preview";
+import { analyticsPathGroup, analyticsSourceGroup } from "@/lib/analytics-dimensions";
 import { serviceReady } from "@/lib/readiness";
 import {prepareUploadedImage,ImageUploadError} from "@/lib/media-image";
 import { inspectMfaRetirement } from "@/lib/mfa-retirement";
@@ -635,7 +636,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     await rateLimit("event:" + v.session, 120, 60);
     await query(
       "INSERT INTO events(id,session,kind,path,source) VALUES($1,$2,$3,$4,$5)",
-      [randomUUID(), v.session, v.kind, v.path.split("?")[0], v.source],
+      [randomUUID(), v.session, v.kind, analyticsPathGroup(v.path), analyticsSourceGroup(v.source)],
     );
     return json({ ok: true });
   }
