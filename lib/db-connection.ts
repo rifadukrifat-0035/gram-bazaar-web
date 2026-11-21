@@ -128,16 +128,33 @@ export async function assertLeastPrivilegeRuntimeIdentity(
       r.rolcreatedb,
       r.rolcreaterole,
       r.rolreplication,
+      r.rolbypassrls,
+      EXISTS (
+        SELECT 1 FROM pg_roles inherited
+        WHERE pg_has_role(current_user, inherited.oid, 'MEMBER')
+          AND (inherited.rolsuper OR inherited.rolcreatedb
+            OR inherited.rolcreaterole OR inherited.rolreplication
+            OR inherited.rolbypassrls)
+      ) AS member_of_privileged_role,
       EXISTS (
         SELECT 1 FROM pg_database d
         WHERE d.datname = current_database()
-          AND pg_get_userbyid(d.datdba) = current_user
+          AND pg_has_role(current_user, d.datdba, 'MEMBER')
       ) AS owns_database,
       EXISTS (
         SELECT 1 FROM pg_namespace n
         WHERE n.nspname = 'public'
-          AND pg_get_userbyid(n.nspowner) = current_user
-      ) AS owns_public_schema
+          AND pg_has_role(current_user, n.nspowner, 'MEMBER')
+      ) AS owns_public_schema,
+      EXISTS (
+        SELECT 1 FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public'
+          AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+          AND pg_has_role(current_user, c.relowner, 'MEMBER')
+      ) AS owns_public_object,
+      has_schema_privilege(current_user, 'public', 'CREATE')
+        AS can_create_in_public
     FROM pg_roles r
     WHERE r.rolname = current_user
   `);
@@ -148,8 +165,12 @@ export async function assertLeastPrivilegeRuntimeIdentity(
     row.rolcreatedb ||
     row.rolcreaterole ||
     row.rolreplication ||
+    row.rolbypassrls ||
+    row.member_of_privileged_role ||
     row.owns_database ||
-    row.owns_public_schema
+    row.owns_public_schema ||
+    row.owns_public_object ||
+    row.can_create_in_public
   )
     throw new Error("Runtime database identity is privileged or owns protected database objects");
 }
