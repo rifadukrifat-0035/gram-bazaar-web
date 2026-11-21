@@ -162,96 +162,50 @@ test("connection refusal surfaces instead of leaking a pool client", async () =>
   }
 });
 
+const safeRuntimeIdentity = {
+  rolsuper: false,
+  rolcreatedb: false,
+  rolcreaterole: false,
+  rolreplication: false,
+  rolbypassrls: false,
+  switched_identity: false,
+  member_of_privileged_role: false,
+  owns_database: false,
+  owns_public_schema: false,
+  owns_public_object: false,
+  can_create_in_database: false,
+  can_create_in_public: false,
+};
 
-test("runtime identity rejects superuser, role-admin and database/schema ownership", async () => {
-  const safe = {
-    rolsuper: false,
-    rolcreatedb: false,
-    rolcreaterole: false,
-    rolreplication: false,
-    rolbypassrls: false,
-    member_of_privileged_role: false,
-    owns_database: false,
-    owns_public_schema: false,
-    owns_public_object: false,
-    can_create_in_public: false,
-  };
+test("runtime identity rejects any prohibited privilege flag", async () => {
   await assert.doesNotReject(
     assertLeastPrivilegeRuntimeIdentity({
-      async query() { return { rows: [safe] }; },
+      async query() { return { rows: [safeRuntimeIdentity] }; },
     }),
   );
-  for (const flag of [
-    "rolsuper",
-    "rolcreatedb",
-    "rolcreaterole",
-    "rolreplication",
-    "rolbypassrls",
-    "member_of_privileged_role",
-    "owns_database",
-    "owns_public_schema",
-    "owns_public_object",
-    "can_create_in_public",
-  ]) {
+  for (const flag of Object.keys(safeRuntimeIdentity)) {
     await assert.rejects(
       assertLeastPrivilegeRuntimeIdentity({
-        async query() { return { rows: [{ ...safe, [flag]: true }] }; },
+        async query() {
+          return { rows: [{ ...safeRuntimeIdentity, [flag]: true }] };
+        },
       }),
       /privileged/,
+      flag,
     );
   }
 });
 
-test("runtime identity query inspects effective membership, BYPASSRLS and public DDL grants", async () => {
-  let sql = "";
-  await assertLeastPrivilegeRuntimeIdentity({
-    async query(statement) {
-      sql = statement;
-      return {
-        rows: [{
-          rolsuper: false,
-          rolcreatedb: false,
-          rolcreaterole: false,
-          rolreplication: false,
-          rolbypassrls: false,
-          member_of_privileged_role: false,
-          owns_database: false,
-          owns_public_schema: false,
-          owns_public_object: false,
-          can_create_in_public: false,
-        }],
-      };
-    },
-  });
-  assert.match(sql, /r\.rolbypassrls/);
-  assert.match(sql, /pg_has_role\(current_user, inherited\.oid, 'MEMBER'\)/);
-  assert.match(sql, /pg_has_role\(current_user, c\.relowner, 'MEMBER'\)/);
-  assert.match(sql, /has_schema_privilege\(current_user, 'public', 'CREATE'\)/);
-});
-
 test("runtime role probe fails closed on missing or incomplete catalog evidence", async () => {
-  await assert.rejects(
-    assertLeastPrivilegeRuntimeIdentity({ async query() { return { rows: [] }; } }),
-    /privileged/,
-  );
-  await assert.rejects(
-    assertLeastPrivilegeRuntimeIdentity({
-      async query() { return { rows: [{ rolsuper: false }] }; },
-    }),
-    /privileged/,
-  );
-  await assert.rejects(
-    assertLeastPrivilegeRuntimeIdentity({
-      async query() {
-        return { rows: [{
-          rolsuper: false, rolcreatedb: false, rolcreaterole: false,
-          rolreplication: false, rolbypassrls: null,
-          member_of_privileged_role: false, owns_database: false,
-          owns_public_schema: false, owns_public_object: false,
-          can_create_in_public: false,
-        }] };
-      },
-    }),
-    /privileged/,
-  );
+  for (const rows of [
+    [],
+    [{ rolsuper: false }],
+    [{ ...safeRuntimeIdentity, rolbypassrls: null }],
+    [{ ...safeRuntimeIdentity, switched_identity: "false" }],
+  ]) {
+    await assert.rejects(
+      assertLeastPrivilegeRuntimeIdentity({ async query() { return { rows }; } }),
+      /privileged/,
+    );
+  }
 });

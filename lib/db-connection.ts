@@ -118,10 +118,11 @@ export function runtimeDatabasePoolConfig(
   };
 }
 
-
 export async function assertLeastPrivilegeRuntimeIdentity(
   db: { query: (sql: string) => Promise<{ rows: any[] }> },
 ): Promise<void> {
+  // The runtime needs no predefined PostgreSQL capabilities. Inspect the full
+  // membership graph so a NOINHERIT grant cannot conceal a SET ROLE path.
   const result = await db.query(`
     SELECT
       r.rolsuper,
@@ -129,12 +130,14 @@ export async function assertLeastPrivilegeRuntimeIdentity(
       r.rolcreaterole,
       r.rolreplication,
       r.rolbypassrls,
+      session_user <> current_user AS switched_identity,
       EXISTS (
         SELECT 1 FROM pg_roles inherited
         WHERE pg_has_role(current_user, inherited.oid, 'MEMBER')
           AND (inherited.rolsuper OR inherited.rolcreatedb
             OR inherited.rolcreaterole OR inherited.rolreplication
-            OR inherited.rolbypassrls)
+            OR inherited.rolbypassrls
+            OR left(inherited.rolname, 3) = 'pg_')
       ) AS member_of_privileged_role,
       EXISTS (
         SELECT 1 FROM pg_database d
@@ -153,8 +156,16 @@ export async function assertLeastPrivilegeRuntimeIdentity(
           AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
           AND pg_has_role(current_user, c.relowner, 'MEMBER')
       ) AS owns_public_object,
-      has_schema_privilege(current_user, 'public', 'CREATE')
-        AS can_create_in_public
+      EXISTS (
+        SELECT 1 FROM pg_roles candidate
+        WHERE pg_has_role(current_user, candidate.oid, 'MEMBER')
+          AND has_database_privilege(candidate.oid, current_database(), 'CREATE')
+      ) AS can_create_in_database,
+      EXISTS (
+        SELECT 1 FROM pg_roles candidate
+        WHERE pg_has_role(current_user, candidate.oid, 'MEMBER')
+          AND has_schema_privilege(candidate.oid, 'public', 'CREATE')
+      ) AS can_create_in_public
     FROM pg_roles r
     WHERE r.rolname = current_user
   `);
@@ -167,10 +178,12 @@ export async function assertLeastPrivilegeRuntimeIdentity(
     "rolcreaterole",
     "rolreplication",
     "rolbypassrls",
+    "switched_identity",
     "member_of_privileged_role",
     "owns_database",
     "owns_public_schema",
     "owns_public_object",
+    "can_create_in_database",
     "can_create_in_public",
   ] as const;
   if (!row || safetyFlags.some((flag) => row[flag] !== false))
