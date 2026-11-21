@@ -6,9 +6,9 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Resume Gram Bazaar, repo rifadukrifat-0035/gram-bazaar-web, branch feat/step-3-2d15-unified-execution-baseline-20261120. Read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_GAP_REGISTER.md at latest HEAD; verify actual push-triggered GitHub Actions quality/disposable-postgres and focused tests before accepting W00-05/06/07. The latest tested-by-code-review W00-07 privacy projection source SHA was cf54370d77b1b6a870cd63d62934835269daaeb8; its checks are NOT reported as run. Preserve R6/R7, migrations 001–016, strict audits, backup refusal and main. No live Supabase, secrets, migration, cloud deployment, paid service or unauthorized stored-data cleanup. Resolve actual failing gates first; continue W01 or recovery design only on canonical roadmap.`
+**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web, branch feat/step-3-2d15-unified-execution-baseline-20261120. Fetch current GitHub HEAD, read docs/PROJECT_CONTINUITY.md and docs/STEP_3_2D15_GAP_REGISTER.md. W00-05/06/07 source fixes and W01 withdrawn picomatch advisory need exact-head quality/disposable-postgres and focused regression evidence, not assumptions. GHSA-fc5q-39xc-vjpf was officially WITHDRAWN 2026-11-18; preserve strict npm audits. No duplicate features, insecure grants, migrations, live Supabase/secrets/backups/deployment, main merge or paid services. Verify or repair only evidenced failures before moving to recovery/owner gates.`
 
-**Latest handoff (2026-11-21):** W00 remains **PARTIAL**. W00-05 limited migration attestation and courier RLS candidate was committed at `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`. W00-06 failed warm-worker initializer retry was committed at source `2389d53e1be2c4e449d33d89a767183e1ddc040a`, tests `d4f6ecfff031b00f84994eb6d995875be44e955c`. W00-07 finite analytics dimensions were committed through `cf54370d77b1b6a870cd63d62934835269daaeb8`. **None of these later source SHAs have an independently observed pass/fail CI result in this chat**. See the gap register for source provenance, tests, remaining owner taxonomy/retention choices, and launch blockers.
+**Latest handoff (2026-11-21):** W00 remains **PARTIAL**. W00-05 limited migration readiness/courier-RLS source candidate was at `9609730f7c82c1bccd9ba7fda89adad61adfc9cf`; W00-06 failed DB initializer cache retry and test at `d4f6ecfff031b00f84994eb6d995875be44e955c`; W00-07 finite anonymous analytics projections and tests at `cf54370d77b1b6a870cd63d62934835269daaeb8`. W01's GitHub GHSA was rechecked and **withdrawn**; the offline inventory status/test were updated while strict audits and dependency versions remain untouched. **New source/CI verification still pending; empty GitHub combined-status data does NOT establish success or failure.** See canonical gap register for acceptance details.
 
 ## Project identity
 
@@ -258,6 +258,18 @@ exact D.15 feature branch in the existing verification workflow's push filters
   their own verification; W01 advisory remains open. See the
   [canonical gap register](STEP_3_2D15_GAP_REGISTER.md).
 
+- **W01 withdrawn advisory evidence update (2026-11-21):** The official
+  [GitHub advisory GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)
+  explicitly states **Withdrawn on 2026-11-18**, because the original report
+  was judged not to be a security issue. This supersedes historical notes of
+  active unpatched High for this GHSA only; do not erase those dated findings.
+  The offline reporter `scripts/report-picomatch-dependency.mjs` and its
+  regression test were updated to say `WITHDRAWN`. Existing dependency
+  tree, lockfile, strict full `npm audit` checks and production audit were
+  **not changed or bypassed**. No new exact-head CI acceptance was verified.
+  W01 is `ADVISORY_WITHDRAWN_CI_PENDING`, not globally signed off;
+  W00-05/06/07 still require source/CI acceptance. Production is NO-GO.
+
 ## Security rules
 
 - Obtain explicit owner authorization before altering real Supabase or accessing
@@ -273,7 +285,7 @@ exact D.15 feature branch in the existing verification workflow's push filters
 
 Consult [the unified W00–W07 plan](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) as the source of truth for execution order, dependency gates, owner approvals and evidence. The items below are the historical high-level recovery track, not a separate competing task list.
 
-1. Keep picomatch advisory blocking until independently verified remediation and complete security tests.
+1. Treat GHSA-fc5q-39xc-vjpf as officially withdrawn, not an active unpatched advisory; still require exact-head full/production dependency audits and CI success. Investigate any new real advisory without weakening strict gates.
 2. Apply the owner's approved zero-cost manual-first prelaunch direction.
    Numeric RPO/RTO, backup cadence/retention and full service-specific scope
    still need informed decisions before activation; do not automatically choose
