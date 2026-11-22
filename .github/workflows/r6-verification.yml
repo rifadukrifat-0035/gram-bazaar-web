@@ -17,6 +17,7 @@ on:
       - feat/step-3-2d11-reconciliation-continuity-20261118
       - feat/step-3-2d13-picomatch-evidence-20261118
       - feat/step-3-2d15-unified-execution-baseline-20261120
+      - feat/w03-w05-integrated-source-20261122
   # Preserve PR #12 checks and also validate safely recovered feature branches.
 
 permissions:
@@ -46,6 +47,11 @@ jobs:
         run: node scripts/verify-r6-identity-postgres.mjs
       - name: Verify real PostgreSQL migration, ledger concurrency and backup/restore (offline container)
         run: node scripts/verify-r6-postgres.mjs
+
+      - name: Verify integrated W03-W05 offline source contracts and negative tests
+        run: |
+          node scripts/verify-w03-w05-source.mjs
+          node --test tests/w03-w05-source.test.mjs
 
       - name: Verify manual backup source with synthetic archive (offline container)
         run: node scripts/verify-backup-postgres.mjs

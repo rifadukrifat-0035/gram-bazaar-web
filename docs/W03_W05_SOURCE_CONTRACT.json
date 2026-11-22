@@ -1,0 +1,66 @@
+{
+  "formatVersion": 1,
+  "environment": "synthetic-only",
+  "fullProjectRestorable": false,
+  "liveActionsEnabled": false,
+  "ownerDecisions": {
+    "rpo": null,
+    "rto": null,
+    "cadence": null,
+    "retention": null,
+    "keyCustody": null,
+    "offsiteCopies": null
+  },
+  "services": {
+    "publicDatabase": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Restore schema and rows from authenticated logical archive; verify full catalog and row invariants"
+    },
+    "auth": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Provider compatible identity MFA and credential recovery procedure requires separate validation"
+    },
+    "storageMetadata": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Recreate buckets metadata object mappings permissions and policies in compatible provider"
+    },
+    "storageObjectBytes": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Independently capture authenticated bytes and validate hashes against object metadata"
+    },
+    "realtime": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Recreate channel publication configuration and confirm subscriptions without replay assumptions"
+    },
+    "vault": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Reprovision protected secrets through owner custody with no secret value export in source"
+    },
+    "rolesAndGrants": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Restore least privilege roles grants default privileges RLS and ownership by reviewed mapping"
+    },
+    "extensions": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Verify platform compatible extensions versions and dependency ordering"
+    },
+    "providerConfiguration": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Reconcile provider Auth SMTP DNS URL and webhook settings from secret free owner inventory"
+    },
+    "applicationConfiguration": {
+      "included": true,
+      "realRecoveryVerified": false,
+      "restoreContract": "Reconfigure protected environment variable names and privately provision secret values"
+    }
+  }
+}
