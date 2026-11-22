@@ -38,7 +38,8 @@ export async function verifyMigrationSources(root, expected) {
   assert.equal(expected.migrationFiles.length, 16);
   assert.deepEqual([...new Set(expected.migrationFiles.map((m) => m.filename))].length, 16, "duplicate migration filename");
   for (const [index, migration] of expected.migrationFiles.entries()) {
-    assert.match(migration.filename, new RegExp("^" + String(index + 1).padStart(3, "0") + "_[a-z0-9_]+\\\\.sql$"), "invalid migration sequence or filename");
+    assert.match(migration.filename, /^[0-9]{3}_[a-z0-9_]+\.sql$/, "invalid migration filename");
+    assert.equal(migration.filename.slice(0, 3), String(index + 1).padStart(3, "0"), "invalid migration sequence");
     assert.match(migration.sha256, /^[a-f0-9]{64}$/, "invalid migration SHA-256");
   }
   const names = (await readdir(root + "/migrations")).filter((n) => n.endsWith(".sql")).sort();
