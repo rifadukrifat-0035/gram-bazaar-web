@@ -1,6 +1,6 @@
 # W03 — Managed-service recovery acceptance (synthetic-only)
 
-**Source implementation:** `scripts/verify-managed-recovery.mjs` and `tests/managed-recovery.test.mjs`, now required by the existing disposable-postgres GitHub Actions job. **Status: source candidate, exact-head CI pending.** A successful synthetic receipt is not a real Supabase recovery, not an authorization to export users or secrets, and not a production GO. SHA-256 receipt hashes detect accidental mutation; these are **not signatures** and are no substitute for authenticated encryption or independent key custody.
+**Source implementation:** `scripts/verify-managed-recovery.mjs`, `scripts/managed-recovery-adapters.mjs`, and their synthetic refusal tests are required by the existing GitHub Actions workflow. **Status: synthetic source checks passed at `bb6ff4cd7f0c654d4b9e38cb70c3006088b17413`; exact-head run [44996217241](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44996217241) passed both jobs. Actual provider restore remains unimplemented and owner-gated.** A successful synthetic receipt is not a real Supabase recovery, not an authorization to export users or secrets, and not a production GO. SHA-256 receipt hashes detect accidental mutation; these are **not signatures** and are no substitute for authenticated encryption or independent key custody.
 
 ## Restore sequence and independent acceptance
 
@@ -41,3 +41,8 @@ Owner must choose full recovery scope and RPO/RTO, backup cadence and retention,
 This boundary does not contain Supabase credentials, make provider requests or prove provider recovery. The code intentionally leaves provider-specific operations and independent ciphertext read-back pending. Supabase documentation says project cloning excludes Storage objects and settings; database backups also exclude Storage object bytes. Keep Auth/MFA, Storage files/metadata, Realtime, Vault/key custody and configuration acceptance separate. No live export or restore was attempted.
 
 Focused local result: 6 tests passed, 0 failed, 0 skipped. Exact-head Actions run [44995579757](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44995579757) was running against source SHA `2b50b032ce885fa2f9370189e79f137995e5539a` when this note was written. The current documentation commit needs its own exact-head run.
+
+
+## Exact-head source test result — 2026-11-22
+
+The exact-head disposable PostgreSQL job reported 18 passed recovery/migration assertions, 0 failed and 0 skipped. This includes corrupted/truncated ciphertext refusal and the interrupted migration 007 rollback/restart fixture. The quality job passed all 36 steps, including the full dependency audits, 345 Unit/API tests (0 skipped), typecheck, ESLint, build, privileged MFA/browser checks and full desktop/mobile Playwright. Each browser project reported 89 passed and 3 expected skips. This verifies only the synthetic source contracts; it is not live Supabase recovery or production acceptance.
