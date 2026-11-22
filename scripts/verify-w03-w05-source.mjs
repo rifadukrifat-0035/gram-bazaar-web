@@ -9,17 +9,23 @@ export const requiredServices = Object.freeze([
   "providerConfiguration", "applicationConfiguration",
 ]);
 
+const ownerDecisionKeys = Object.freeze(["rpo", "rto", "cadence", "retention", "keyCustody", "offsiteCopies"]);
+const expectedScopeKeys = Object.freeze(["formatVersion", "environment", "fullProjectRestorable", "liveActionsEnabled", "ownerDecisions", "services"]);
+
 export function validateRecoveryScope(scope) {
+  assert.deepEqual(Object.keys(scope).sort(), [...expectedScopeKeys].sort(), "unexpected recovery scope field");
+  assert.deepEqual(Object.keys(scope.ownerDecisions).sort(), [...ownerDecisionKeys].sort(), "unexpected recovery owner decision");
   assert.equal(scope.formatVersion, 1);
   assert.equal(scope.environment, "synthetic-only");
   assert.deepEqual(Object.keys(scope.services).sort(), [...requiredServices].sort());
   for (const name of requiredServices) {
     const entry = scope.services[name];
+    assert.deepEqual(Object.keys(entry).sort(), ["included", "realRecoveryVerified", "restoreContract"].sort(), name + " has unexpected recovery attributes");
     assert.equal(entry.included, true, name + " is not accounted for");
     assert.equal(entry.realRecoveryVerified, false, name + " cannot be preapproved");
     assert.match(entry.restoreContract, /^[A-Za-z0-9 .,:;/()_-]{12,}$/);
   }
-  for (const key of ["rpo", "rto", "cadence", "retention", "keyCustody", "offsiteCopies"]) {
+  for (const key of ownerDecisionKeys) {
     assert.equal(scope.ownerDecisions[key], null, key + " requires owner decision");
   }
   assert.equal(scope.fullProjectRestorable, false);
@@ -28,6 +34,13 @@ export function validateRecoveryScope(scope) {
 }
 
 export async function verifyMigrationSources(root, expected) {
+  assert.equal(expected.formatVersion, 1);
+  assert.equal(expected.migrationFiles.length, 16);
+  assert.deepEqual([...new Set(expected.migrationFiles.map((m) => m.filename))].length, 16, "duplicate migration filename");
+  for (const [index, migration] of expected.migrationFiles.entries()) {
+    assert.match(migration.filename, new RegExp("^" + String(index + 1).padStart(3, "0") + "_[a-z0-9_]+\\\\.sql$"), "invalid migration sequence or filename");
+    assert.match(migration.sha256, /^[a-f0-9]{64}$/, "invalid migration SHA-256");
+  }
   const names = (await readdir(root + "/migrations")).filter((n) => n.endsWith(".sql")).sort();
   assert.deepEqual(names, expected.migrationFiles.map((m) => m.filename));
   assert.deepEqual(names.map((n) => Number(n.slice(0, 3))), Array.from({length:16}, (_, i)=>i+1));
@@ -37,6 +50,14 @@ export async function verifyMigrationSources(root, expected) {
     assert.equal(checksum, migration.sha256, "immutable migration mismatch: " + migration.filename);
   }
   assert.equal(expected.expected.tables.length, 23);
+  const tableNames = expected.expected.tables.map((table) => table.name);
+  assert.equal(new Set(tableNames).size, 23, "duplicate expected table");
+  for (const table of expected.expected.tables) {
+    assert.match(table.name, /^[a-z][a-z0-9_]*$/, "invalid expected table name");
+    assert(Array.isArray(table.columns) && table.columns.length > 0, "missing table columns: " + table.name);
+    const columnNames = table.columns.map((column) => column.name);
+    assert.equal(new Set(columnNames).size, columnNames.length, "duplicate column: " + table.name);
+  }
   assert(expected.expected.tables.every((t)=>t.rls===true));
   return true;
 }
@@ -44,7 +65,8 @@ export async function verifyMigrationSources(root, expected) {
 export function verifyStagingTemplate(template) {
   const entries = new Map();
   for (const line of template.split(/\r?\n/)) {
-    if (!/^[A-Z][A-Z0-9_]*=/.test(line)) continue;
+    if (!line.trim() || /^\\s*#/.test(line)) continue;
+    assert.match(line, /^[A-Z][A-Z0-9_]*=/, "malformed staging environment assignment");
     const index = line.indexOf("=");
     const key = line.slice(0, index);
     assert(!entries.has(key), "duplicate staging runtime variable " + key);
