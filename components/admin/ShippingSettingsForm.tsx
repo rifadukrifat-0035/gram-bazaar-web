@@ -89,6 +89,7 @@ export default function ShippingSettingsForm({
         const payload = structuredClone(draft);
         delete payload.merchantApproved;
         if (approved) payload.merchantApproved = true;
+        payload.allowUnlisted = draft.allowUnlisted === true;
         payload.hubs = payload.hubs.map((s) => s.trim()).filter(Boolean);
         if (payload.zones)
           payload.zones = payload.zones.map((zone) => ({
@@ -140,7 +141,7 @@ export default function ShippingSettingsForm({
           <label className="check span2">
             <input
               type="checkbox"
-              checked={draft.allowUnlisted !== false}
+              checked={draft.allowUnlisted === true}
               onChange={(e) =>
                 setDraft({ ...draft, allowUnlisted: e.target.checked })
               }
