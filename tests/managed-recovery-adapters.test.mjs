@@ -73,5 +73,5 @@ test("partial writes from a failed restore are included in reverse rollback", as
   fixture.storageMetadata.restore = async () => { throw new Error("partial synthetic write"); };
   for (const name of RECOVERY_ORDER) fixture[name].rollback = async () => { rolledBack.push(name); };
   await assert.rejects(runSyntheticReconstruction({ scope, adapters: fixture, environment }), /Synthetic recovery stopped/);
-  assert.deepEqual(rolledBack, ["storageMetadata", "rolesAndGrants", "publicDatabase"]);
+  assert.deepEqual(rolledBack, RECOVERY_ORDER.slice(0, RECOVERY_ORDER.indexOf("storageMetadata") + 1).reverse());
 });
