@@ -30,3 +30,32 @@
 ## Current batch checkpoint
 
 B1 offline contract and test hardening landed on `feat/w03-w05-integrated-source-20261122` after the accepted `bfe926b5cb57d04f30cfed071184a6acd2a57ce9`. The latest CI for these **new edits is unverified**. B2 follows after exact-head CI; no real recovery is authorized.
+
+
+## 2026-11-22 latest exact-HEAD evidence and three-step execution queue
+
+**Evidence checkpoint (2026-11-22):** branch `feat/w03-w05-integrated-source-20261122` at `1759f7cb4aa8b4aa26022ba9032331e757f1e0e6`. Exact-head push run [45000584565](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45000584565) is **completed SUCCESS**. Independently inspected jobs: `quality` SUCCESS (36 steps; no failed/skipped steps) and `disposable-postgres` SUCCESS (16 steps; no failed/skipped steps). This supersedes the older *latest CI unverified* checkpoint above, but does not imply provider acceptance. The four hosting boundary tests and W05-W07 handoff at this SHA passed through the existing CI gates. No real staging, live restore, migration, merchant activation, or production GO was evidenced.
+
+**Authoritative scope:** Continue using [D15 single plan-of-record](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) and [canonical gap register](STEP_3_2D15_GAP_REGISTER.md); these three execution steps are a deduplicated operational queue, **not a replacement plan**. Work must fetch the newest HEAD and verify ancestry before writing, preserve migrations 001-016 and existing R6/R7/W00-W02 behavior, and avoid paid tiers, secrets, production access, cloud provisioning and `main` merge without separate precise authorization.
+
+### STEP 1 — Recovery and preservation (B2 + B3)
+- **Already verified in source:** ten-service inventory; managed-recovery synthetic adapters/refusal tests; encrypted-archive synthetic verification and readback contracts; PostgreSQL 17 synthetic 15-to-23 migration/restart/rollback; immutable migration manifests. Do not reimplement.
+- **Independent source work remaining:** inspect provider-supported Auth user/MFA recovery, Storage object bytes/metadata, Realtime, Vault private re-provisioning, role/grant/extensions and provider/app configuration. Add only missing provider-specific *noncredential* contracts, explicit unsupported-operation refusals, negative tests, and verifiable operator/runbook checklists; retain independent cross-service acceptance. Do not characterize local tests as real restoration.
+- **Owner/external gate:** owner must approve full recovery scope, actual RPO/RTO, cadence, retention, encrypted copies and key custodians; approve real read-only inventory/export and isolated independent restore as separate operations. Current live catalog and migration ledger may be read only with separate approval. No live migration until independently recoverable backup and a separate change authorization.
+
+### STEP 2 — Free hosting and protected staging (B4)
+- **Already verified in source:** Node.js API runtime, fail-closed production config, verified TLS/CA mode, serverless transaction pool ceiling of 1, operator credential isolation and disallow-indexing checks.
+- **Independent source work remaining:** provider-specific Netlify Free compatibility assessment (modern Next.js, Node `pg`, `sharp`, image handling, TLS, env isolation, rollback), free-tier quotas and visibility controls, reproducible build/health and negative tests; Cloudflare Workers/vinext is research fallback, not a confirmed compatible deployment. Do not assume `robots.txt` or `noindex` is access control.
+- **Owner/external gate:** provider/account choice and explicitly authorized, private, synthetic-data-only staging; then real deployed TLS, least-privilege/RLS, pooling, MFA, checkout, privacy, accessibility, quota failures and rollback tests. No public URL or real customer data before acceptance.
+
+### STEP 3 — Merchant readiness, regression and release (B5 / W06-W07)
+- **Already implemented:** bilingual R6/R7 storefront, cart, checkout, inventory, order review, courier safety, MFA, analytics privacy and browser regression. Avoid rewriting these.
+- **Independent source work remaining:** verify the product/content validation and disable-by-default behavior for unapproved products/claims, COD and shipment quotes, returns/cancellations, support policies and incident operations. Add only missing positive/negative tests, then run fresh exact-HEAD quality and disposable-postgres plus independent end-to-end evidence.
+- **Owner/external gate:** approve each merchant fact (5 L mustard-oil actual weight/packaging/stock/price and license/claims as applicable, jaggery/mango catalog, authentic images and rights, courier liquid restrictions/rates/COD settlement, business identity and support/returns/privacy terms). Test real operations only under separate provider authorization. A final exact-release-SHA GO needs engineering, merchant and infrastructure gates and explicit owner sign-off.
+
+### Three-step completion definitions
+- **Step 1 source-done:** all ten domains explicitly supported or explicitly refused with synthetic evidence; actual recoverability remains `OWNER_PENDING/BLOCKED_EXTERNAL` until measured, authorized independent restoration.
+- **Step 2 source-done:** provider-targeted build/runtime tests and deployment handoff verified at exact HEAD; hosted acceptance remains `BLOCKED_EXTERNAL` until authorized private deployment and probes.
+- **Step 3 source-done:** approved-unknowns fail closed, regressions pass and release packet is complete; production remains `NO-GO` until all owner and live gates pass.
+
+**Execution rule:** Do not translate this plan into a single completion percentage without a separately weighted and evidenced task inventory. Record changed file paths, SHA, tested CI job results and failed/skipped checks after each source change. No implementation was performed by this documentation-only checkpoint.
