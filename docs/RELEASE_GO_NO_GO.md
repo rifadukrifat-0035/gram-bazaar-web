@@ -121,3 +121,7 @@ Not allowed without explicit authorization:
 ## Classification
 
 **READINESS ASSESSMENT COMPLETE — owner and external gates clearly identified.**
+
+## 2026-11-22 W03–W05 checkpoint
+
+The integrated source branch `feat/w03-w05-integrated-source-20261122` adds offline scope, migration checksum, and staging-template negative gates at implementation SHA `0e927a1b7d01ddc722321b89e2960ea85701c39d`. **No green exact-head CI acceptance is claimed.** Recovery full-project proof, live legacy state, real provider role/TLS compatibility and protected hosted staging are not validated. The production decision remains **NO-GO**. See [W03–W05 operator package](W03_W05_OPERATOR_PACKAGE.md), [scope contract](W03_W05_SOURCE_CONTRACT.json) and [run 44972611480](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44972611480).

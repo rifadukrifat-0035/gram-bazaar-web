@@ -429,3 +429,18 @@ manual accessibility on physical devices, and production release remain
 separate owner gates. Production remains NO-GO.
 
 **Single next action** Review and approve W03 recovery scope, recovery objectives and copy/key custody before any backup or live operation.
+
+## 2026-11-22 — W03–W05 integrated source checkpoint
+
+| Control | Source change / evidence | Disposition |
+| --- | --- | --- |
+| Branch ancestry | `8c0ad27` directly follows W02 `0b652d0` | Verified through GitHub comparison |
+| W03 inventory | `docs/W03_W05_SOURCE_CONTRACT.json` covers public, Auth, Storage metadata and bytes, Realtime, Vault, roles/grants, extensions, provider and app configuration; all real restore flags remain false | Contract source added; real completeness unverified |
+| W03 cryptographic restore | Existing `lib/backup-policy.ts`, `scripts/verify-backup-postgres.ts` and `scripts/verify-recovery-postgres.ts` retained; operator live export remains disabled | Synthetic prior functionality; full project provider scope not restored |
+| W04 immutability | `scripts/verify-w03-w05-source.mjs` rejects drift from D9 migration source SHA-256 and verifies 001–016 and 23-table target; existing isolated restore-to-upgrade harness remains | Source check added; actual legacy metadata unknown |
+| W05 protected source | Offline preflight rejects unsafe .env staging placeholders, pool >1, insecure sslmode and operator DB variables in runtime; existing real pg TLS/RLS tests remain | Source check added; no protected deployment |
+| CI | Added branch trigger and two offline controls to both-job workflow. [Exact source run 44972611480](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44972611480) | **IN PROGRESS / NOT VERIFIED at documentation write** |
+| Immutable migrations | 001–016 retained; no new live/production migration | Preserved |
+| External gates | RPO/RTO/cadence/retention/copy/key custody unset; no live backup, Drive/Bitwarden, credentials, cloud, deployment, production merge or spending | OPEN |
+
+**Status:** W03–W05 SOURCE_IN_PROGRESS, not source-verified or production accepted. Follow [operator handoff](W03_W05_OPERATOR_PACKAGE.md) for negative tests and owner-only steps. A successful workflow on this branch by itself cannot close the unknown provider-specific completeness and hosted gates.

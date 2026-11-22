@@ -337,3 +337,9 @@ Consult [the unified W00–W07 plan](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) 
 4. Preserve prior important decisions and link the supporting audits.
 5. Record unresolved items and the next concrete owner or engineering action.
 6. Claim success only when verified. Report skipped or pending checks explicitly.
+
+## W03–W05 integrated source checkpoint — 2026-11-22
+
+On branch `feat/w03-w05-integrated-source-20261122`, source changes start from D15 documentation checkpoint `8c0ad27b85947e39628d639eaf5fe5ac5b7f1846`, whose parent is accepted W02 `0b652d016e384ba565a3e25bfc13cc33e92be082`. Current implementation checkpoint `0e927a1b7d01ddc722321b89e2960ea85701c39d` adds an explicit ten-service recovery scope contract and fail-closed offline W03/W04/W05 checks, negative tests, and an exact-branch Actions trigger. See [operator handoff](W03_W05_OPERATOR_PACKAGE.md) and [source scope](W03_W05_SOURCE_CONTRACT.json).
+
+**Disposition: SOURCE_IN_PROGRESS; not SOURCE_VERIFIED and not LIVE_VERIFIED.** No new all-green exact-head evidence was available when this record was written. Existing PostgreSQL 17 recovery/migration and backup/restore harnesses remain in the workflow; do not interpret their historical execution as fresh green evidence. The phase is not closed by adding static contracts alone. Run [Actions 44972611480](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44972611480) to obtain actual results. W03 full managed-service restorable reconstruction, W04 actual unknown legacy catalog/ledger reconciliation, and W05 protected hosted checks remain externally gated or incompletely evidenced. Production NO-GO, owner objectives UNSET. No live provider or cloud action was taken.
