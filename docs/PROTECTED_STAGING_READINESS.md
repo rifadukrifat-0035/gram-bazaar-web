@@ -8,6 +8,24 @@ Date: 2026-11-09 (Asia/Dhaka)
 
 This is a recommendation only. No Vercel project, deployment, Supabase connection, secret or external resource was created or changed.
 
+## 2026-11-22 commercial-use correction (supersedes the Hobby recommendation)
+
+The earlier Vercel Hobby recommendation below is **not an approved hosting
+choice for a revenue-generating Gram Bazaar storefront**. Vercel's current
+pricing and Terms of Service restrict Hobby to personal/non-commercial use:
+https://vercel.com/pricing and https://vercel.com/legal/terms.
+An authenticated non-commercial technical preview may be evaluated separately
+against provider terms, but do not turn it into customer-facing COD commerce.
+For zero-cash commercial launch, independently evaluate a provider whose free-tier
+terms explicitly permit the intended commerce, and prove compatibility with the
+current Next.js 16, Node pg, sharp, connection pooling, custom PostgreSQL roles,
+TLS verification, protected-preview access and rollback behavior. Cloudflare's
+Next.js/Workers PostgreSQL documentation is a research candidate, **not a
+compatibility pass**: https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/
+and https://developers.cloudflare.com/workers/tutorials/postgres/.
+A paid-only or unverified hosting path is NO-GO under the owner's free-only rule.
+No hosting account was provisioned as part of this correction.
+
 ## Why this fits the repository
 
 The application is a Next.js 16 App Router application with Node-specific dependencies (`pg`, `sharp`, filesystem use in local-only preview tooling) and a real PostgreSQL production requirement. The production runtime must therefore use Node/server execution for DB-backed routes, not an Edge-only architecture.
