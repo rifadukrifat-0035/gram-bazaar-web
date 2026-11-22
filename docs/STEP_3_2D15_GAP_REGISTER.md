@@ -482,3 +482,22 @@ acceptance depends on the exact push run for this checkpoint. Real provider
 recovery and current live legacy state remain BLOCKED_EXTERNAL. Recovery
 objectives, custody and operational authorizations remain OWNER_PENDING.
 Production remains NO-GO.
+
+Recovery source commit [229468b](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/229468b3a8fd7f6ff214b4ba2c22499cc781b5c7)
+passed all 16 steps of [disposable-postgres](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45010946023/job/137172924833),
+including 18 focused Node tests and 18 PostgreSQL recovery assertions with
+zero failures or skips. Local checks passed 349 Unit/API tests and 113
+focused migration, backup, hosting and security tests with zero failures or
+skips. TypeScript, ESLint, the isolated production build and startup refusal
+passed. The production dependency audit found zero vulnerabilities, and the
+strict full review passed with the existing moderate dev-only chain
+`GHSA-g3hv-75wg-m249`.
+
+One concurrent local disposable commerce run failed the stale-writer
+assertion because the fixture released the account row after observing only
+checkout. The unmodified fixture passed on retry. The revised fixture
+observes checkout blocked by the holder and the stale writer blocked behind
+checkout before release. Original rejection, cart contents and revision
+assertions remain required. The revised fixture passed on disposable
+PostgreSQL 17. Check both push jobs at the latest branch HEAD before applying
+SOURCE_VERIFIED to the new changes.

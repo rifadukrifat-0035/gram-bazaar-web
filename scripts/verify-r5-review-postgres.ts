@@ -291,35 +291,45 @@ try {
     await writeCart("customer", [{ id: "a", weight: 500, quantity: 1 }], 0);
     const checkout = input();
     const holder = await pool.connect();
-    await holder.query("BEGIN");
-    await holder.query("SELECT id FROM users WHERE id='customer' FOR UPDATE");
-    const purchased = createOrder(checkout, "customer");
-    let waiting = false;
-    for (let i = 0; i < 100; i++) {
-      if (
-        (
-          await query(
-            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE 'SELECT id FROM users%' AND pid<>pg_backend_pid()",
-          )
-        ).rows[0].n
-      ) {
-        waiting = true;
-        break;
+    const accountLock = "SELECT id FROM users WHERE id=$1 FOR UPDATE";
+    const waitForAccountLock = async (blockerPid: number) => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const waiter = await query(
+          `SELECT pid FROM pg_stat_activity
+           WHERE datname = current_database() AND query = $1
+             AND $2 = ANY(pg_blocking_pids(pid))`,
+          [accountLock, blockerPid],
+        );
+        if (waiter.rows.length === 1) return waiter.rows[0].pid as number;
+        await delay(10);
       }
-      await delay(10);
+      assert.fail("Expected an account row lock waiter behind the designated transaction");
+    };
+    try {
+      await holder.query("BEGIN");
+      const { pid: holderPid } = (
+        await holder.query("SELECT pg_backend_pid() AS pid")
+      ).rows[0];
+      await holder.query(accountLock, ["customer"]);
+      const purchased = Promise.allSettled([createOrder(checkout, "customer")]);
+      const checkoutPid = await waitForAccountLock(holderPid);
+      const stale = Promise.allSettled([
+        writeCart("customer", [{ id: "a", weight: 500, quantity: 2 }], 1),
+      ]);
+      // Observe the stale save queued behind checkout before releasing the row.
+      await waitForAccountLock(checkoutPid);
+      await holder.query("COMMIT");
+      const [purchase] = await purchased;
+      if (purchase.status === "rejected") throw purchase.reason;
+      const [save] = await stale;
+      assert.equal(save.status, "rejected");
+    } finally {
+      try {
+        await holder.query("ROLLBACK");
+      } finally {
+        holder.release();
+      }
     }
-    assert(
-      waiting,
-      "Checkout must be queued on the account row before the stale writer",
-    );
-    const stale = Promise.allSettled([
-      writeCart("customer", [{ id: "a", weight: 500, quantity: 2 }], 1),
-    ]);
-    await holder.query("COMMIT");
-    holder.release();
-    await purchased;
-    const save = await stale;
-    assert.equal(save[0].status, "rejected");
     const cart = (
       await query("SELECT items,revision FROM carts WHERE user_id='customer'")
     ).rows[0];

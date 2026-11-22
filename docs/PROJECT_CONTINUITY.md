@@ -376,3 +376,7 @@ Continue W05 with the Netlify Free provider-specific build and Node runtime,
 privacy controls, quotas, health and rollback assessment. Protected synthetic
 staging remains owner-gated. Real recovery and live migration require separate
 owner authorization and independent evidence. Production remains NO-GO.
+
+Independent QA also tightened the disposable checkout concurrency fixture
+after a timing-sensitive local failure. See the same gap-register checkpoint
+for the failed run, retry and revised verification.

@@ -82,3 +82,12 @@ The synthetic Auth receipt requires an explicit positive stale-session
 rejection check in addition to MFA re-enrollment and session reissue. The
 synthetic runner returns only fixed service/phase and rollback-failure names on
 error. It withholds adapter exceptions, which can contain raw input.
+
+Supabase's dashboard clone requires a paid plan and physical backups, so it
+is outside the zero-cash procedure. If inventory identifies other data
+encrypted with the Supabase project root key, Vault value re-provisioning
+alone leaves that data unresolved. Keep that scope BLOCKED_EXTERNAL pending a
+separately approved recovery decision and isolated proof. The archive
+encryption key and the provider root key serve separate purposes.
+[Dashboard clone prerequisites](https://supabase.com/docs/guides/platform/clone-project)
+· [CLI root-key considerations](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
