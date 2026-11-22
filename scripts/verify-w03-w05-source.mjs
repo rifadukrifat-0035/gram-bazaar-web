@@ -66,7 +66,7 @@ export async function verifyMigrationSources(root, expected) {
 export function verifyStagingTemplate(template) {
   const entries = new Map();
   for (const line of template.split(/\r?\n/)) {
-    if (!line.trim() || /^\\s*#/.test(line)) continue;
+    if (!line.trim() || /^\s*#/.test(line)) continue;
     assert.match(line, /^[A-Z][A-Z0-9_]*=/, "malformed staging environment assignment");
     const index = line.indexOf("=");
     const key = line.slice(0, index);
