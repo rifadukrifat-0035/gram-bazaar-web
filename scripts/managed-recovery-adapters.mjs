@@ -19,12 +19,14 @@ const exactKeys = (value, expected, label) => {
 };
 
 /**
- * Execute provider adapters only in an explicitly isolated, credential-free
- * synthetic rehearsal. Real provider restore procedures are deliberately
- * outside this adapter: Supabase project cloning does not copy Storage files,
- * and provider-specific settings require separate reconfiguration.
+ * Test-only orchestration contract. This module does not sandbox injected
+ * functions and must never be given operational/provider adapters. Real
+ * provider restore procedures remain outside this contract: Supabase project
+ * cloning does not copy Storage files, and provider-specific settings require
+ * separate reconfiguration.
  */
 export async function runSyntheticReconstruction({ scope, adapters, environment }) {
+  assert.equal(process.env.NODE_ENV, "test", "synthetic reconstruction runner is test-only");
   exactKeys(environment, ["mode", "network", "credentials", "target"], "environment");
   assert.equal(environment.mode, "isolated-synthetic", "live/provider recovery is not enabled here");
   assert.equal(environment.network, false, "synthetic reconstruction must not use the network");

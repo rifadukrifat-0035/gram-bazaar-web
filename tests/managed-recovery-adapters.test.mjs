@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { RECOVERY_ORDER, runSyntheticReconstruction } from "../scripts/managed-recovery-adapters.mjs";
 
+process.env.NODE_ENV = "test";
 const scope = JSON.parse(await readFile("docs/W03_W05_SOURCE_CONTRACT.json", "utf8"));
 const environment = { mode: "isolated-synthetic", network: false, credentials: false, target: "throwaway" };
 function adapters({ fail, unsafe } = {}) {
@@ -25,6 +26,10 @@ test("adapter sequence covers all ten managed and application domains without li
 });
 
 test("incomplete adapter inventory and live/network/credential targets fail before reconstruction", async () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "production";
+  await assert.rejects(runSyntheticReconstruction({ scope, adapters: adapters(), environment }), /test-only/);
+  process.env.NODE_ENV = "test";
   const omitted = adapters(); delete omitted.vault;
   await assert.rejects(runSyntheticReconstruction({ scope, adapters: omitted, environment }));
   for (const bad of [
@@ -35,6 +40,8 @@ test("incomplete adapter inventory and live/network/credential targets fail befo
   ]) await assert.rejects(runSyntheticReconstruction({ scope, adapters: adapters(), environment: bad }));
   const falseClaim = structuredClone(scope); falseClaim.fullProjectRestorable = true;
   await assert.rejects(runSyntheticReconstruction({ scope: falseClaim, adapters: adapters(), environment }));
+  if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = previousNodeEnv;
 });
 
 test("failed Auth, Storage, Realtime or Vault checks stop and roll back prior synthetic work", async () => {
