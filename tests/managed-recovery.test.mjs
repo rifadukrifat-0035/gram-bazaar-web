@@ -49,3 +49,14 @@ test("unexpected fields including plaintext secrets are rejected",()=>{
   reseal(f,"auth");
   assert.throws(()=>verifySyntheticRecovery(f,scope),/unexpected or missing fields/);
 });
+
+test("reissued Auth sessions do not satisfy stale session rejection", () => {
+  const evidence = fixture();
+  for (const value of [undefined, false]) {
+    const auth = evidence.records.auth.data;
+    if (value === undefined) delete auth.staleSessionsRejected;
+    else auth.staleSessionsRejected = value;
+    reseal(evidence, "auth");
+    assert.throws(() => verifySyntheticRecovery(evidence, scope), /missing fields|stale sessions/);
+  }
+});

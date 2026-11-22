@@ -361,3 +361,18 @@ On `feat/w03-w05-integrated-source-20261122`, source commits `52567637f58f986e57
 | Recovery operations | OWNER_PENDING | RPO/RTO, cadence, retention, independent copy and key custody remain unset; no export, real key or project data was accessed. |
 
 Migrations 001–016, lockfile, R6/R7 commerce, payment/courier integrations and main were not changed by these adapter commits. Production remains NO-GO. No live backup, restore or migration was authorized or performed.
+
+## 2026-11-22 — Master Execution 1 recovery handoff
+
+Resume on `feat/w03-w05-integrated-source-20261122` after checking the remote
+HEAD and both required CI jobs. The Master Execution 1 checkpoint hardens the
+existing recovery evidence boundary and independently reruns the PostgreSQL 17
+migration preservation checks. [Gap register](STEP_3_2D15_GAP_REGISTER.md#2026-11-22--master-execution-1-recovery-and-migration-qa)
+
+Use the existing ten-domain inventory, synthetic runner, encrypted archive
+checks and immutable 001–016 migrations. [Provider acceptance](W03_MANAGED_RECOVERY_SOURCE_ACCEPTANCE.md)
+
+Continue W05 with the Netlify Free provider-specific build and Node runtime,
+privacy controls, quotas, health and rollback assessment. Protected synthetic
+staging remains owner-gated. Real recovery and live migration require separate
+owner authorization and independent evidence. Production remains NO-GO.

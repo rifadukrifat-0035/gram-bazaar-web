@@ -38,10 +38,11 @@ export function verifySyntheticRecovery(evidence, scope) {
   count(db.tables,"tables"); count(db.rows,"rows");
   assert.equal(db.tables,23); sha(db.catalogSha256,"catalog");
   const auth = data.auth;
-  keys(auth, ["identities","loginRoundTrips","mfaReenrollmentValidated","sessionsReissued"],"auth");
+  keys(auth, ["identities","loginRoundTrips","mfaReenrollmentValidated","sessionsReissued","staleSessionsRejected"],"auth");
   count(auth.identities,"identities");count(auth.loginRoundTrips,"login");count(auth.sessionsReissued,"sessions");
   assert(auth.loginRoundTrips > 0, "auth login test missing");
   assert.equal(auth.mfaReenrollmentValidated,true,"MFA restoration contract unverified");
+  assert.equal(auth.staleSessionsRejected,true,"stale sessions must be rejected");
   const metadata=data.storageMetadata, bytes=data.storageObjectBytes;
   keys(metadata,["buckets","objects","policiesChecked"],"storageMetadata");
   keys(bytes,["objects","bytes","contentSha256","metadataMatched"],"storageBytes");
@@ -84,7 +85,7 @@ export function syntheticFixture() {
   const h=hash("invented-synthetic-only");
   const payload={
     publicDatabase:{tables:23,rows:8,catalogSha256:h},
-    auth:{identities:2,loginRoundTrips:2,mfaReenrollmentValidated:true,sessionsReissued:2},
+    auth:{identities:2,loginRoundTrips:2,mfaReenrollmentValidated:true,sessionsReissued:2,staleSessionsRejected:true},
     storageMetadata:{buckets:1,objects:2,policiesChecked:true},
     storageObjectBytes:{objects:2,bytes:19,contentSha256:h,metadataMatched:true},
     realtime:{publications:1,subscriptionRoundTrips:1,configRecreated:true},

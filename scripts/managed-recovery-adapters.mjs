@@ -41,8 +41,12 @@ export async function runSyntheticReconstruction({ scope, adapters, environment 
 
   const completed = [];
   const evidence = {};
+  let service;
+  let phase;
   try {
     for (const name of RECOVERY_ORDER) {
+      service = name;
+      phase = "preflight";
       const adapter = adapters[name];
       exactKeys(adapter, ["preflight", "restore", "verify", "rollback"], `${name} adapter`);
       for (const [method, fn] of Object.entries(adapter))
@@ -56,17 +60,20 @@ export async function runSyntheticReconstruction({ scope, adapters, environment 
       // A restore call can fail after a partial write, so register rollback
       // before invoking it rather than only after it returns a receipt.
       completed.push({ name, adapter, context });
+      phase = "restore";
       const receipt = await adapter.restore(context);
+      phase = "verify";
       const verified = await adapter.verify(context, receipt);
       exactKeys(verified, ["verified", "secretValuesIncluded", "evidenceSha256"], `${name} verification`);
       assert.equal(verified.verified, true, `${name} reconstruction verification failed`);
       assert.equal(verified.secretValuesIncluded, false, `${name} evidence must not contain secret values`);
-      assert.match(verified.evidenceSha256, /^[a-f0-9]{64}$/, `${name} evidence digest must be SHA-256`);
+      const { evidenceSha256 } = verified;
+      assert(typeof evidenceSha256 === "string" && /^[a-f0-9]{64}$/.test(evidenceSha256), `${name} evidence digest must be SHA-256`);
       // Never return or log the adapter receipt; it may contain provider data.
-      evidence[name] = Object.freeze({ verified: true, evidenceSha256: verified.evidenceSha256 });
+      evidence[name] = Object.freeze({ verified: true, evidenceSha256 });
     }
     return Object.freeze({ environment: "isolated-synthetic", liveRecoveryVerified: false, services: Object.freeze(evidence) });
-  } catch (error) {
+  } catch {
     const rollbackErrors = [];
     for (const item of completed.reverse()) {
       try {
@@ -75,7 +82,9 @@ export async function runSyntheticReconstruction({ scope, adapters, environment 
         rollbackErrors.push(item.name);
       }
     }
-    const failure = new Error("Synthetic recovery stopped; completed synthetic steps were rolled back where possible", { cause: error });
+    const failure = new Error("Synthetic recovery stopped; completed synthetic steps were rolled back where possible");
+    failure.service = service;
+    failure.phase = phase;
     failure.rollbackFailures = Object.freeze(rollbackErrors);
     throw failure;
   }

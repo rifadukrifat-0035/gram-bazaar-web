@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { inspect } from "node:util";
 import { readFile } from "node:fs/promises";
 import { RECOVERY_ORDER, runSyntheticReconstruction } from "../scripts/managed-recovery-adapters.mjs";
 
@@ -55,10 +56,10 @@ test("failed Auth, Storage, Realtime or Vault checks stop and roll back prior sy
 });
 
 test("plaintext secret evidence is rejected and recovery does not report success", async () => {
-  await assert.rejects(async () => {
-    try { await runSyntheticReconstruction({ scope, adapters: adapters({ unsafe: "vault" }), environment }); }
-    catch (error) { assert.match(error.cause.message, /secret values/); throw error; }
-  }, /Synthetic recovery stopped/);
+  await assert.rejects(
+    runSyntheticReconstruction({ scope, adapters: adapters({ unsafe: "vault" }), environment }),
+    { message: /Synthetic recovery stopped/, service: "vault", phase: "verify" },
+  );
 });
 
 test("cleanup failures are recorded by service without masking the original refusal", async () => {
@@ -67,7 +68,9 @@ test("cleanup failures are recorded by service without masking the original refu
   await assert.rejects(async () => {
     try { await runSyntheticReconstruction({ scope, adapters: fixture, environment }); }
     catch (error) {
-      assert.match(error.cause.message, /verification failure/);
+      assert.equal(error.service, "storageObjectBytes");
+      assert.equal(error.phase, "verify");
+      assert.doesNotMatch(inspect(error), /do not expose raw cleanup details/);
       assert.deepEqual(error.rollbackFailures, ["publicDatabase"]);
       throw error;
     }
@@ -81,4 +84,31 @@ test("partial writes from a failed restore are included in reverse rollback", as
   for (const name of RECOVERY_ORDER) fixture[name].rollback = async () => { rolledBack.push(name); };
   await assert.rejects(runSyntheticReconstruction({ scope, adapters: fixture, environment }), /Synthetic recovery stopped/);
   assert.deepEqual(rolledBack, RECOVERY_ORDER.slice(0, RECOVERY_ORDER.indexOf("storageMetadata") + 1).reverse());
+});
+
+test("adapter diagnostics and malformed digest values stay out of recovery errors", async () => {
+  const privateMarker = "synthetic-private-adapter-diagnostic";
+  for (const phase of ["preflight", "restore", "verify"]) {
+    const fixture = adapters();
+    fixture.auth[phase] = async () => {
+      throw new Error(privateMarker);
+    };
+    await assert.rejects(runSyntheticReconstruction({ scope, adapters: fixture, environment }), (error) => {
+      assert.equal(error.service, "auth");
+      assert.equal(error.phase, phase);
+      assert.equal(error.cause, undefined);
+      assert.doesNotMatch(inspect(error), new RegExp(privateMarker));
+      return true;
+    });
+  }
+  const fixture = adapters();
+  fixture.vault.verify = async () => ({
+    verified: true,
+    secretValuesIncluded: false,
+    evidenceSha256: { toString: () => "a".repeat(64), privateMarker },
+  });
+  await assert.rejects(
+    runSyntheticReconstruction({ scope, adapters: fixture, environment }),
+    { message: /Synthetic recovery stopped/, service: "vault", phase: "verify" },
+  );
 });
