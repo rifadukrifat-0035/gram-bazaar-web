@@ -629,7 +629,7 @@ try {
       const beforeCatalog = catalog(db);
       const beforeRows = JSON.parse(rows(db));
       assert.throws(() =>
-        sql(db, "BEGIN;\\n" + migrations[6].source + "\\nSELECT 1/0;\\nCOMMIT;"),
+        sql(db, "BEGIN;\n" + migrations[6].source + "\nSELECT 1/0;\nCOMMIT;"),
       );
       assert.deepEqual(catalog(db), beforeCatalog, "failed migration must roll back all DDL");
       assert.deepEqual(JSON.parse(rows(db)), beforeRows, "failed migration must preserve existing rows");
