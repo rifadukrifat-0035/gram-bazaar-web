@@ -31,3 +31,13 @@ The verifier checks all ten explicit scope services, exact named payload shapes,
 ## Owner-gated acceptance required later
 
 Owner must choose full recovery scope and RPO/RTO, backup cadence and retention, key/copy custodians, quota limits and any deliberate exclusions; then separately authorize provider-specific data inventory and real encrypted read-back, followed by an isolated full-project restore. Recovered user access, object bytes, permissions, business transactions and measured downtime/data loss require independently observed results. Do not activate `--backup`, migrate the live DB, provision staging or merge `main` from this source phase.
+
+
+
+## Adapter boundary added 2026-11-22
+
+`scripts/managed-recovery-adapters.mjs` defines the required synthetic adapter order for all ten recovery domains and refuses network access, provider credentials, non-throwaway targets, missing services, unverified reports, unsafe secret claims, or malformed evidence hashes. It registers rollback before each restore to cover partial writes and emits only verification state and SHA-256 references; raw adapter receipts are withheld. The six focused tests cover inventory/context refusal, failed Auth/Storage/Realtime/Vault checks, reverse rollback, partial-write cleanup and cleanup failure redaction.
+
+This boundary does not contain Supabase credentials, make provider requests or prove provider recovery. The code intentionally leaves provider-specific operations and independent ciphertext read-back pending. Supabase documentation says project cloning excludes Storage objects and settings; database backups also exclude Storage object bytes. Keep Auth/MFA, Storage files/metadata, Realtime, Vault/key custody and configuration acceptance separate. No live export or restore was attempted.
+
+Focused local result: 6 tests passed, 0 failed, 0 skipped. Exact-head Actions run [44995579757](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44995579757) was running against source SHA `2b50b032ce885fa2f9370189e79f137995e5539a` when this note was written. The current documentation commit needs its own exact-head run.

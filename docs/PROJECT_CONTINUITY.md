@@ -343,3 +343,21 @@ Consult [the unified W00–W07 plan](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) 
 On branch `feat/w03-w05-integrated-source-20261122`, source changes start from D15 documentation checkpoint `8c0ad27b85947e39628d639eaf5fe5ac5b7f1846`, whose parent is accepted W02 `0b652d016e384ba565a3e25bfc13cc33e92be082`. Current implementation checkpoint `0e927a1b7d01ddc722321b89e2960ea85701c39d` adds an explicit ten-service recovery scope contract and fail-closed offline W03/W04/W05 checks, negative tests, and an exact-branch Actions trigger. See [operator handoff](W03_W05_OPERATOR_PACKAGE.md) and [source scope](W03_W05_SOURCE_CONTRACT.json).
 
 **Disposition: SOURCE_IN_PROGRESS; not SOURCE_VERIFIED and not LIVE_VERIFIED.** No new all-green exact-head evidence was available when this record was written. Existing PostgreSQL 17 recovery/migration and backup/restore harnesses remain in the workflow; do not interpret their historical execution as fresh green evidence. The phase is not closed by adding static contracts alone. Run [Actions 44972611480](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44972611480) to obtain actual results. W03 full managed-service restorable reconstruction, W04 actual unknown legacy catalog/ledger reconciliation, and W05 protected hosted checks remain externally gated or incompletely evidenced. Production NO-GO, owner objectives UNSET. No live provider or cloud action was taken.
+
+
+
+## 2026-11-22 — integrated W00–W04 source checkpoint
+
+On `feat/w03-w05-integrated-source-20261122`, source commits `52567637f58f986e57f4f5e2d1ce5841c272616d` and `2b50b032ce885fa2f9370189e79f137995e5539a` add the credential-free, network-disabled synthetic recovery adapter boundary and six focused tests to the required workflow. The adapter requires all ten listed service domains, stops on an incomplete or failed check, registers rollback before each restore call, rolls completed synthetic operations back in reverse order, accepts only SHA-256 evidence references, and never returns adapter receipts. These are source contracts and synthetic tests; they do not implement or prove actual Supabase service restoration.
+
+**Local focused result:** six adapter tests passed, zero failed or skipped. A broader set of tests could not be run against this workspace because its supplied checkout is a detached local validation snapshot with no Git remote and does not match the actual GitHub branch; source paths used by those tests differ. The isolated PostgreSQL Docker harness could not start locally because Docker is unavailable. GitHub Actions run [44995579757](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44995579757) was observed running for commit `2b50b032ce885fa2f9370189e79f137995e5539a`; see exact-head evidence before changing any status.
+
+| Workstream | Status | Remaining evidence |
+| --- | --- | --- |
+| B1 / W03–W05 source inventory, migration hashes, staging template | SOURCE_IN_PROGRESS | Current exact-head workflow result; isolated execution on the branch checkout. |
+| B2 / W03 managed recovery | SOURCE_IN_PROGRESS | Provider-compatible restore actions and real independent read-back are not implemented by the new adapter contract. Supabase clone documentation confirms Storage objects and settings require separate handling. |
+| B3 / W04 migration rehearsal | SOURCE_IN_PROGRESS | Existing PostgreSQL verifier lists catalog, rows, drift, privilege, extension and conflicting courier cases; run it on exact current HEAD. Interrupted migration and restart acceptance remains to be confirmed. Current live catalog and ledger are unknown. |
+| W05 protected staging | OWNER_PENDING / BLOCKED_EXTERNAL | No hosted resource, provider access, real TLS handshake, or owner-approved synthetic deployment was used. |
+| Recovery operations | OWNER_PENDING | RPO/RTO, cadence, retention, independent copy and key custody remain unset; no export, real key or project data was accessed. |
+
+Migrations 001–016, lockfile, R6/R7 commerce, payment/courier integrations and main were not changed by these adapter commits. Production remains NO-GO. No live backup, restore or migration was authorized or performed.

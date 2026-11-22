@@ -444,3 +444,17 @@ separate owner gates. Production remains NO-GO.
 | External gates | RPO/RTO/cadence/retention/copy/key custody unset; no live backup, Drive/Bitwarden, credentials, cloud, deployment, production merge or spending | OPEN |
 
 **Status:** W03–W05 SOURCE_IN_PROGRESS, not source-verified or production accepted. Follow [operator handoff](W03_W05_OPERATOR_PACKAGE.md) for negative tests and owner-only steps. A successful workflow on this branch by itself cannot close the unknown provider-specific completeness and hosted gates.
+
+
+
+## 2026-11-22 — W03 synthetic adapter boundary
+
+| Batch/workstream | Current disposition | Evidence and limit |
+| --- | --- | --- |
+| B1 W03–W05 source contracts | SOURCE_IN_PROGRESS | Existing ten-domain scope, immutable migration-manifest and staging-template gates remain in the exact workflow. No newer exact-head green result is recorded here. |
+| B2 W03 service reconstruction | SOURCE_IN_PROGRESS | Commits `52567637f58f986e57f4f5e2d1ce5841c272616d` and `2b50b032ce885fa2f9370189e79f137995e5539a` add `scripts/managed-recovery-adapters.mjs`, six tests, and required workflow execution. It refuses live/network/credential contexts, requires all ten services, hides receipts, checks digest-shaped evidence references and reverses synthetic rollback, including partial writes. This is an injected adapter contract only; it is not a concrete Supabase SDK/API adapter, independently read-back archive, or provider restore. |
+| B3 W04 migration preservation | SOURCE_IN_PROGRESS | Existing `scripts/verify-recovery-postgres.ts` contains 16 named PostgreSQL 17 checks for restore/preservation, constraints, exact schema and ACL/RLS drift, extension dependency and conflict refusal. Run the current exact-head workflow. Docker was unavailable in the local workspace, and migration restart acceptance remains to be confirmed. |
+| W05 hosting | OWNER_PENDING / BLOCKED_EXTERNAL | Protected synthetic hosting and owner-approved provider settings were not provisioned or accessed. |
+| Owner operations | OWNER_PENDING | RPO/RTO, cadence, retention, key custody, off-site copies and actual service read-back remain undecided or unauthorized. |
+
+Local adapter result: 6 passed, 0 failed, 0 skipped. Exact-head Actions run [44995579757](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44995579757) was pending when this note was prepared; it does not establish acceptance for later documentation commits. Keep production NO-GO. No changes to live data, migrations 001–016, secrets, paid resources, deployment, or main.
