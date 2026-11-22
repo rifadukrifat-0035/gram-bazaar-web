@@ -4,7 +4,7 @@ Date: 2026-11-09 (Asia/Dhaka)
 
 ## Recommendation
 
-**Recommended protected-staging direction: Vercel Hobby + Vercel Authentication + a non-production Supabase project, after the connection-strategy blockers below are resolved.**
+**Current zero-cost commercial staging candidate: Netlify Free + an isolated synthetic-only Supabase Free project, subject to exact app compatibility, provider quotas, private project visibility and owner authorization.** The original Vercel Hobby recommendation was superseded after checking commercial-use terms on 2026-11-22.
 
 This is a recommendation only. No Vercel project, deployment, Supabase connection, secret or external resource was created or changed.
 
@@ -25,6 +25,33 @@ compatibility pass**: https://developers.cloudflare.com/workers/framework-guides
 and https://developers.cloudflare.com/workers/tutorials/postgres/.
 A paid-only or unverified hosting path is NO-GO under the owner's free-only rule.
 No hosting account was provisioned as part of this correction.
+
+## 2026-11-22 zero-cash provider decision and acceptance checklist
+
+**Preferred trial: Netlify Free. Status: RESEARCHED / NOT DEPLOYED / NOT COMPATIBILITY VERIFIED.** Netlify explicitly permits commercial projects on Free and supports Next.js App Router through its OpenNext adapter. Its credit-based Free account has 300 monthly credits, a hard limit, no automatic recharge and site pause when exhausted. Do not upgrade or add a paid payment method. References:
+- https://www.netlify.com/blog/introducing-netlify-free-plan/
+- https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/
+- https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/
+- https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/billing-faq-for-credit-based-plans/
+- https://docs.netlify.com/manage/security/secure-access-to-sites/project-visibility/
+
+**Private review:** On credit-based Free, choose private project visibility, verify its preview exposure with an unauthenticated request, and confirm the owner-only access limitation before adding reviewers. Do **not** assume password protection is available on Free. Prefer a separate synthetic-only staging database; if the user's free Supabase quota does not permit it, stop and request an alternative rather than connect staging to production.
+
+### Exact project compatibility gates — before first external deploy
+
+1. Run the existing complete exact-head quality and disposable PostgreSQL jobs after all source edits. Fix new failures before provisioning.
+2. Build the unchanged Next.js 16 application using Netlify's currently supported adapter and Node runtime. Confirm the deployed Node APIs (including pg and sharp), SSR/API routes, safe startup validation, and no missing external binaries. Do not add vinext/Workers-specific changes to the Netlify path.
+3. Verify external transaction-pooler connectivity, CA hostname verification with `sslmode=verify-full`, custom non-superuser database role, pool max 1, timeouts and least-privilege RLS against a **new synthetic-only** Supabase project. No production data or credentials.
+4. Verify Netlify's **private** access control, HTTPS/origin equality, CSP/HSTS decisions, `robots` noindex, log redaction, secret-only environment injection and no runtime migration/backup credentials.
+5. Run browser checkout, staff MFA, order review/cancellation, stock race, preview screenshot, accessibility, dependency audits and deterministic rollback against the isolated staging environment. Real payments, real courier calls, email/SMS and real customer traffic must remain disabled.
+6. Measure actual credits and free-project quota impact, and rehearse zero-cost account pause/recovery. If the hard limits make customer COD transactions unreliable, keep **production NO-GO** even if staging works.
+
+**Fallback:** Cloudflare Workers Free is a separate compatibility experiment, not an approved replacement. Official Next.js route currently recommends vinext for Next.js 16; the existing Node pg / TLS / image and operator assumptions require independent evidence. Render Free sleeps after inactivity and its own docs say not to use free services for production. Vercel Hobby is non-commercial only.
+- https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/
+- https://render.com/docs/free
+- https://vercel.com/legal/terms
+
+**No external resource creation, provider connection, charge, live migration or production release is authorized by this document.** Owner account access and a separate, exact scoped provisioning approval are required.
 
 ## Why this fits the repository
 
