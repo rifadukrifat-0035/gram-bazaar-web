@@ -42,9 +42,14 @@ export async function verifyMigrationSources(root, expected) {
 }
 
 export function verifyStagingTemplate(template) {
-  const entries = new Map(template.split(/\r?\n/).filter((line)=>/^[A-Z][A-Z0-9_]*=/.test(line)).map((line)=>{
-    const index=line.indexOf("="); return [line.slice(0,index),line.slice(index+1)];
-  }));
+  const entries = new Map();
+  for (const line of template.split(/\r?\n/)) {
+    if (!/^[A-Z][A-Z0-9_]*=/.test(line)) continue;
+    const index = line.indexOf("=");
+    const key = line.slice(0, index);
+    assert(!entries.has(key), "duplicate staging runtime variable " + key);
+    entries.set(key, line.slice(index + 1));
+  }
   assert.equal(entries.get("NODE_ENV"), "production");
   assert.equal(entries.get("DATABASE_RUNTIME_MODE"), "serverless-transaction-pooler");
   assert.equal(entries.get("DATABASE_POOL_MAX"), "1");
