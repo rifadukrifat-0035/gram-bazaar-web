@@ -6,7 +6,7 @@ import {
   createHash,
 } from "node:crypto";
 import { promisify } from "node:util";
-import { query } from "./db";
+import { query, type DB } from "./db";
 import { setRuntimeScope, withinRuntimeScope } from "./runtime-scope";
 import { publicAddresses } from "./public-order";
 import { PRIVILEGED_ROLES, staffNeedsMfa, mfaKeyring, decryptMfaSecretWithKeyring } from "./mfa";
@@ -36,6 +36,32 @@ export async function passwordMatchesAsync(password: string, stored: string): Pr
   const expected = Buffer.from(encodedKey, "hex");
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
+async function hasPasswordProjection(db: DB) {
+  const { rows: [projection] } = await db.query(
+    "SELECT pg_catalog.to_regclass('gram_runtime_private.password_accounts') IS NOT NULL AS installed",
+  );
+  return projection?.installed === true;
+}
+
+export async function readPasswordAccount(email: string) {
+  const sql = (await hasPasswordProjection({ query }))
+    ? "SELECT id,email,name,password,role FROM gram_runtime_private.password_accounts WHERE email=$1"
+    : "SELECT id,email,name,password,role FROM users WHERE email=$1";
+  return (await query(sql, [email])).rows[0];
+}
+
+export async function lockPasswordAccount(db: DB, id: string) {
+  if (!(await hasPasswordProjection(db)))
+    return (await db.query("SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE", [id])).rows[0];
+  // Keep the account lock that orders password/session changes before reading
+  // the credential projection. The general users ACL cannot read the hash.
+  const locked = (await db.query("SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE", [id])).rows[0];
+  if (!locked) return null;
+  return (await db.query(
+    "SELECT password,role FROM gram_runtime_private.password_accounts WHERE id=$1", [id],
+  )).rows[0];
+}
+
 export async function userFor(request: Request) {
   const token = request.headers
     .get("cookie")

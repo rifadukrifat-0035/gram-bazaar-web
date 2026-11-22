@@ -142,15 +142,24 @@ try {
   }
   for (const sql of [
     "SELECT * FROM public.schema_migrations",
+    "SELECT password FROM public.users",
     "CREATE TABLE public.w02_forbidden(id int)",
     "CREATE TEMP TABLE w02_forbidden(id int)",
     "TRUNCATE public.audit",
+    "DROP TABLE public.orders",
     "UPDATE public.audit SET action='forbidden'",
     "DELETE FROM public.audit",
     "SET ROLE postgres",
     "ALTER TABLE public.orders DISABLE ROW LEVEL SECURITY",
   ])
     await deny(runtime, sql);
+  await assert.rejects(
+    transaction(async (db) => {
+      await db.query("SET LOCAL row_security=off");
+      await db.query("SELECT id FROM public.orders");
+    }, runtime),
+    { code: "42501" },
+  );
   const unscoped = await runtime.query("SELECT id FROM users");
   assert.deepEqual(unscoped.rows, []);
   const catalog = (await api("catalog", 200)).data;
@@ -503,6 +512,14 @@ try {
           );
           assert.deepEqual(
             (await db.query("SELECT user_id FROM public.staff_mfa")).rows,
+            [],
+          );
+          assert.deepEqual(
+            (
+              await db.query(
+                "SELECT id FROM gram_runtime_private.password_accounts",
+              )
+            ).rows,
             [],
           );
           throw new Error("synthetic rollback");

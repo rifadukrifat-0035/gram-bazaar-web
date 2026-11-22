@@ -64,6 +64,8 @@ import {
   hash,
   passwordHashAsync,
   passwordMatchesAsync,
+  readPasswordAccount,
+  lockPasswordAccount,
   rateLimit,
   userFor,
   requireRole,
@@ -190,8 +192,7 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
     await rateLimit("login:" + v.email, 15);
     await rateLimit("login-global", 300, 60);
     setRuntimeScope({ email: v.email });
-    let u = (await query("SELECT id,email,name,password,role FROM users WHERE email=$1", [v.email]))
-      .rows[0];
+    let u = await readPasswordAccount(v.email);
     const token = randomBytes(32).toString("hex");
     if (route === "auth/register") {
       if (u || !v.name)
@@ -224,7 +225,7 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
         )).rows[0]?.enabled === true;
         const pending = randomBytes(32).toString("hex");
         await transaction(async (tx) => {
-          const account=(await tx.query("SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE",[u.id])).rows[0];
+          const account=await lockPasswordAccount(tx, u.id);
           if(!account || account.password!==u.password || account.role!==u.role) throw new Error("Invalid email or password");
           await tx.query(
             "DELETE FROM mfa_challenges WHERE user_id=$1", [u.id]
@@ -240,7 +241,7 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
         return r;
       }
       await transaction(async tx=>{
-        const account=(await tx.query("SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE",[u.id])).rows[0];
+        const account=await lockPasswordAccount(tx, u.id);
         if(!account || account.password!==u.password || account.role!==u.role) throw new Error("Invalid email or password");
         await tx.query(
           "INSERT INTO sessions(token,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",
@@ -397,9 +398,7 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
       // Two different presenting sessions must not each hold a row that the
       // other transaction needs to delete. NO KEY UPDATE also permits the
       // FK key-share acquired by concurrent MFA session creation.
-      const account = (await tx.query(
-        "SELECT password,role FROM users WHERE id=$1 FOR NO KEY UPDATE", [user.id],
-      )).rows[0];
+      const account = await lockPasswordAccount(tx, user.id);
       if (!account || !PRIVILEGED_ROLES.has(account.role)) return null;
       const current = (await tx.query(
         "SELECT token FROM sessions WHERE token=$1 AND user_id=$2 AND expires_at>now() AND mfa_verified_at IS NOT NULL FOR UPDATE",

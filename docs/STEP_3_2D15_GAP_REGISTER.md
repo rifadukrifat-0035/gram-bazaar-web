@@ -343,7 +343,7 @@ before reading or writing application rows.
 
 | Table | Runtime actions and row scope | Write and lock boundary |
 | --- | --- | --- |
-| `users` | Login email, presented session or challenge, the current account, and limited staff privacy review | Customer registration and address update. Account locks use UPDATE eligibility and reject other writes. |
+| `users` | Login email, presented session or challenge, the current account, and limited staff privacy review | Customer registration and address update. Account locks use UPDATE eligibility and reject other writes. A password-only projection serves login and credential rechecks. |
 | `sessions` | Presented token, own session operations, and expired-session counts for owner retention preview | Insert and revoke within account or token scope. Rotation may lock its presenting session. |
 | `categories` | Catalogue or authorized category maintenance | Owner/admin upsert of the reviewed name fields. |
 | `products` | Sellable catalogue, product IDs in checkout or a scoped order, and authorized inventory/catalogue staff | Row locks for stock safety. Stock and catalogue updates are limited to the relevant product scope. |
@@ -372,7 +372,7 @@ after migrations 001–016. The full install rejects unexpected roles,
 memberships, table ACLs, policies, DDL capability or temporary-table
 privileges on the runtime login. The operator owns policy evidence and the
 migration ledger. The private login can read the restricted digest view.
-The collision and tracking projection owners are independent NOLOGIN
+The collision, tracking and password projection owners are independent NOLOGIN
 roles. PUBLIC, anon, and authenticated receive no application-table grants.
 The artifact remains gated off from startup and live use.
 [Operator entry point](../scripts/runtime-compatibility.sql) · [Column grants and policies](../scripts/runtime-business-access.sql)

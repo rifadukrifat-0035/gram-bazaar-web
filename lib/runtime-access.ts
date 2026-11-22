@@ -20,7 +20,8 @@ export async function assertRuntimeBusinessAccess(db: DB, required: boolean) {
     public.notification_outbox, public.staff_mfa, public.mfa_challenges,
     public.mfa_recovery_codes, public.privacy_requests,
     public.courier_bookings, public.courier_booking_commands,
-    gram_runtime_private.tracking_bookings, gram_runtime_private.checkout_key_collision
+    gram_runtime_private.tracking_bookings, gram_runtime_private.checkout_key_collision,
+    gram_runtime_private.password_accounts
     WHERE false`);
   const {
     rows: [evidence],

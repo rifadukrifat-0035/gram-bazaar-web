@@ -7,7 +7,7 @@ REVOKE ALL ON FUNCTION gram_runtime_private.scope_value(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION gram_runtime_private.scope_value(text) TO :"runtime_role";
 
 
-GRANT SELECT (id, email, name, password, role, addresses) ON public.users TO :"runtime_role";
+GRANT SELECT (id, email, name, role, addresses) ON public.users TO :"runtime_role";
 
 GRANT INSERT (id, email, name, password) ON public.users TO :"runtime_role";
 
@@ -386,6 +386,31 @@ WHERE n.nspname = 'gram_runtime_private'
 REVOKE ALL ON gram_runtime_private.checkout_key_collision, gram_runtime_private.tracking_bookings FROM PUBLIC;
 GRANT SELECT ON gram_runtime_private.checkout_key_collision, gram_runtime_private.tracking_bookings TO :"runtime_role";
 
+-- Credential hashes are outside the normal application's users column ACL.
+-- The read-only projection is available only to the two password flows.
+CREATE ROLE gram_password_reader NOLOGIN NOINHERIT NOSUPERUSER
+  NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+GRANT USAGE ON SCHEMA public, gram_runtime_private TO gram_password_reader;
+GRANT EXECUTE ON FUNCTION gram_runtime_private.scope_value(text) TO gram_password_reader;
+GRANT SELECT (id, email, name, password, role) ON public.users TO gram_password_reader;
+CREATE POLICY w02_password_read ON public.users FOR SELECT TO gram_password_reader
+  USING ((gram_runtime_private.scope_value('operation') IN ('auth/login','auth/register')
+      AND email = gram_runtime_private.scope_value('email'))
+    OR (gram_runtime_private.scope_value('operation') = 'auth/mfa/recovery/regenerate'
+      AND id = gram_runtime_private.scope_value('account')));
+CREATE VIEW gram_runtime_private.password_accounts WITH (security_barrier=true) AS
+SELECT id,email,name,password,role FROM public.users;
+GRANT CREATE ON SCHEMA gram_runtime_private TO gram_password_reader;
+ALTER VIEW gram_runtime_private.password_accounts OWNER TO gram_password_reader;
+REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_password_reader;
+SELECT DISTINCT format('REVOKE ALL ON gram_runtime_private.password_accounts FROM %I', r.rolname)
+FROM pg_class c CROSS JOIN LATERAL aclexplode(c.relacl) a
+JOIN pg_roles r ON r.oid=a.grantee
+WHERE c.oid='gram_runtime_private.password_accounts'::regclass AND a.grantee<>c.relowner
+\gexec
+REVOKE ALL ON gram_runtime_private.password_accounts FROM PUBLIC;
+GRANT SELECT ON gram_runtime_private.password_accounts TO :"runtime_role";
+
 -- Snapshot catalog facts after the exact grants above have been installed.
 -- The runtime has read-only access to the operator-owned expected result.
 CREATE FUNCTION gram_runtime_private.runtime_access_fingerprint(runtime_login name) RETURNS text
@@ -399,7 +424,7 @@ AS $fingerprint$
   ), roles AS (
     SELECT r.* FROM pg_roles r
     WHERE r.rolname IN (runtime_login,'anon','authenticated','gram_courier_collision_reader',
-      'gram_checkout_collision_reader','gram_tracking_reader')
+      'gram_checkout_collision_reader','gram_tracking_reader','gram_password_reader')
   ), facts AS (
     SELECT 'relation:'||oid AS item,
       jsonb_build_array(nspname,relname,relowner,relacl,relrowsecurity,relforcerowsecurity,
