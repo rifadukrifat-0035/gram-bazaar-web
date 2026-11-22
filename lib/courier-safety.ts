@@ -72,6 +72,7 @@ const courierPolicies = [
 
 // Compare the stored query as well as its owner, dependency and ACL. A
 // security-barrier view with a different body or a bypassing owner is unsafe.
+// PostgreSQL 17 gives the creating table owner an admin-only membership.
 const collisionViewDefinition = `SELECT CASE WHEN ((NULLIF(current_setting('${orderScope}'::text, true), ''::text) IS NOT NULL) AND (NULLIF(current_setting('${commandScope}'::text, true), ''::text) IS NOT NULL)) THEN (EXISTS ( SELECT 1 FROM courier_booking_commands WHERE (courier_booking_commands.key = (NULLIF(current_setting('${commandScope}'::text, true), ''::text))::uuid))) ELSE NULL::boolean END AS occupied;`;
 
 async function assertCourierCollisionLookup(db: DB) {
@@ -94,8 +95,11 @@ async function assertCourierCollisionLookup(db: DB) {
         AND NOT pg_catalog.pg_has_role(current_user, owner.oid, 'MEMBER')
         AND NOT pg_catalog.has_schema_privilege(current_user, v.relnamespace, 'CREATE')
         AND NOT EXISTS (
-          SELECT 1 FROM pg_catalog.pg_auth_members
-          WHERE roleid = owner.oid OR member = owner.oid
+          SELECT 1 FROM pg_catalog.pg_auth_members m
+          WHERE m.member = owner.oid OR (m.roleid = owner.oid AND NOT (
+            m.member = c.relowner AND m.admin_option
+            AND NOT m.inherit_option AND NOT m.set_option
+          ))
         )
         AND NOT EXISTS (
           SELECT 1 FROM pg_catalog.aclexplode(v.relacl) a

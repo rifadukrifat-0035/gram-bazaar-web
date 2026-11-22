@@ -21,6 +21,7 @@ try {
   docker(["run", "--detach", "--name", name, "--network", "none",
     "--tmpfs", "/var/lib/postgresql/data",
     "-e", "POSTGRES_HOST_AUTH_METHOD=trust",
+    ...(business ? ["-e", "POSTGRES_USER=gram_fixture_admin", "-e", "POSTGRES_DB=postgres"] : []),
     ...["lib", "migrations", "node_modules", "package.json", "tsconfig.json"].flatMap(
       (entry) => mount(entry, "/app/" + entry),
     ),

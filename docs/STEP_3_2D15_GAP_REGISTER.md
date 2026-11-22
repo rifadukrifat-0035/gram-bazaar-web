@@ -369,8 +369,8 @@ before reading or writing application rows.
 
 The operator enters the role names explicitly and installs the package
 after migrations 001–016. The full install rejects unexpected roles,
-memberships, table ACLs, policies, DDL capability or temporary-table
-privileges on the runtime login. The operator owns policy evidence and the
+memberships, table ACLs, policies, persistent DDL capability or explicit
+temporary-table privileges on the runtime login. The operator owns policy evidence and the
 migration ledger. The private login can read the restricted digest view.
 The collision, tracking and password projection owners are independent NOLOGIN
 roles. PUBLIC, anon, and authenticated receive no application-table grants.
@@ -418,8 +418,14 @@ starting checkout.
 
 For disposable provisioning, use the explicit full-package entry point
 `psql -X -v ON_ERROR_STOP=1 -v operator_role=OPERATOR -v runtime_role=RUNTIME -v install_business_access=true -f scripts/runtime-compatibility.sql`.
-The starting runtime login has no inherited roles, CREATE or TEMP rights,
-and the operator provides the 001–016 schema and ledger.
+The starting runtime login has no outbound role memberships, persistent
+CREATE rights, or named TEMP grants. PostgreSQL's default PUBLIC TEMP is
+supported. PostgreSQL application transactions resolve catalog and public
+relations before temporary names. The operator provides the 001–016 schema
+and ledger. Dashboard-style inbound membership is accepted when it grants
+the operator ADMIN with INHERIT and SET disabled. The operator's temporary
+SET and INHERIT grants for transferring and securing the projection views
+are revoked during the same installation transaction.
 
 The package is source-verified on PostgreSQL 17 with disposable synthetic
 data. Protected staging still needs owner approval and host-specific review

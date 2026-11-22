@@ -132,7 +132,7 @@ export async function assertLeastPrivilegeRuntimeIdentity(
       r.rolbypassrls,
       session_user <> current_user AS switched_identity,
       EXISTS (
-        SELECT 1 FROM pg_roles inherited
+        SELECT 1 FROM pg_catalog.pg_roles inherited
         WHERE pg_has_role(current_user, inherited.oid, 'MEMBER')
           AND (inherited.rolsuper OR inherited.rolcreatedb
             OR inherited.rolcreaterole OR inherited.rolreplication
@@ -140,33 +140,33 @@ export async function assertLeastPrivilegeRuntimeIdentity(
             OR left(inherited.rolname, 3) = 'pg_')
       ) AS member_of_privileged_role,
       EXISTS (
-        SELECT 1 FROM pg_database d
+        SELECT 1 FROM pg_catalog.pg_database d
         WHERE d.datname = current_database()
           AND pg_has_role(current_user, d.datdba, 'MEMBER')
       ) AS owns_database,
       EXISTS (
-        SELECT 1 FROM pg_namespace n
+        SELECT 1 FROM pg_catalog.pg_namespace n
         WHERE n.nspname = 'public'
           AND pg_has_role(current_user, n.nspowner, 'MEMBER')
       ) AS owns_public_schema,
       EXISTS (
-        SELECT 1 FROM pg_class c
-        JOIN pg_namespace n ON n.oid = c.relnamespace
+        SELECT 1 FROM pg_catalog.pg_class c
+        JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'public'
           AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
           AND pg_has_role(current_user, c.relowner, 'MEMBER')
       ) AS owns_public_object,
       EXISTS (
-        SELECT 1 FROM pg_roles candidate
+        SELECT 1 FROM pg_catalog.pg_roles candidate
         WHERE pg_has_role(current_user, candidate.oid, 'MEMBER')
           AND has_database_privilege(candidate.oid, current_database(), 'CREATE')
       ) AS can_create_in_database,
       EXISTS (
-        SELECT 1 FROM pg_roles candidate
+        SELECT 1 FROM pg_catalog.pg_roles candidate
         WHERE pg_has_role(current_user, candidate.oid, 'MEMBER')
           AND has_schema_privilege(candidate.oid, 'public', 'CREATE')
       ) AS can_create_in_public
-    FROM pg_roles r
+    FROM pg_catalog.pg_roles r
     WHERE r.rolname = current_user
   `);
   const row = result.rows[0];

@@ -333,6 +333,7 @@ SELECT CASE WHEN gram_runtime_private.scope_value('operation') = 'checkout'
        THEN EXISTS (SELECT 1 FROM public.orders WHERE request_key = gram_runtime_private.scope_value('requestKey'))
        END AS occupied;
 GRANT CREATE ON SCHEMA gram_runtime_private TO gram_checkout_collision_reader;
+GRANT gram_checkout_collision_reader TO CURRENT_USER WITH SET TRUE, INHERIT TRUE GRANTED BY CURRENT_USER;
 ALTER VIEW gram_runtime_private.checkout_key_collision OWNER TO gram_checkout_collision_reader;
 REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_checkout_collision_reader;
 
@@ -373,6 +374,7 @@ SELECT order_id, booking_state, updated_at, mode, created_at, id,
        ELSE '[]'::jsonb END AS history
 FROM public.courier_bookings;
 GRANT CREATE ON SCHEMA gram_runtime_private TO gram_tracking_reader;
+GRANT gram_tracking_reader TO CURRENT_USER WITH SET TRUE, INHERIT TRUE GRANTED BY CURRENT_USER;
 ALTER VIEW gram_runtime_private.tracking_bookings OWNER TO gram_tracking_reader;
 REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_tracking_reader;
 
@@ -385,6 +387,8 @@ WHERE n.nspname = 'gram_runtime_private'
 \gexec
 REVOKE ALL ON gram_runtime_private.checkout_key_collision, gram_runtime_private.tracking_bookings FROM PUBLIC;
 GRANT SELECT ON gram_runtime_private.checkout_key_collision, gram_runtime_private.tracking_bookings TO :"runtime_role";
+REVOKE gram_tracking_reader FROM CURRENT_USER GRANTED BY CURRENT_USER;
+REVOKE gram_checkout_collision_reader FROM CURRENT_USER GRANTED BY CURRENT_USER;
 
 -- Credential hashes are outside the normal application's users column ACL.
 -- The read-only projection is available only to the two password flows.
@@ -401,6 +405,7 @@ CREATE POLICY w02_password_read ON public.users FOR SELECT TO gram_password_read
 CREATE VIEW gram_runtime_private.password_accounts WITH (security_barrier=true) AS
 SELECT id,email,name,password,role FROM public.users;
 GRANT CREATE ON SCHEMA gram_runtime_private TO gram_password_reader;
+GRANT gram_password_reader TO CURRENT_USER WITH SET TRUE, INHERIT TRUE GRANTED BY CURRENT_USER;
 ALTER VIEW gram_runtime_private.password_accounts OWNER TO gram_password_reader;
 REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_password_reader;
 SELECT DISTINCT format('REVOKE ALL ON gram_runtime_private.password_accounts FROM %I', r.rolname)
@@ -410,11 +415,12 @@ WHERE c.oid='gram_runtime_private.password_accounts'::regclass AND a.grantee<>c.
 \gexec
 REVOKE ALL ON gram_runtime_private.password_accounts FROM PUBLIC;
 GRANT SELECT ON gram_runtime_private.password_accounts TO :"runtime_role";
+REVOKE gram_password_reader FROM CURRENT_USER GRANTED BY CURRENT_USER;
 
 -- Snapshot catalog facts after the exact grants above have been installed.
 -- The runtime has read-only access to the operator-owned expected result.
 CREATE FUNCTION gram_runtime_private.runtime_access_fingerprint(runtime_login name) RETURNS text
-LANGUAGE SQL STABLE SECURITY INVOKER SET search_path = pg_catalog
+LANGUAGE SQL STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp
 AS $fingerprint$
   WITH relations AS (
     SELECT c.*, n.nspname

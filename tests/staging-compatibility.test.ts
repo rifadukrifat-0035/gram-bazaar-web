@@ -145,7 +145,11 @@ test("failed transactions roll back and always release the client", async () => 
     }, pool),
     /synthetic failure/,
   );
-  assert.deepEqual(calls, ["BEGIN", "ROLLBACK"]);
+  assert.deepEqual(calls, [
+    "BEGIN",
+    "SET LOCAL search_path = public, pg_temp",
+    "ROLLBACK",
+  ]);
   assert.equal(releases, 1);
 });
 

@@ -73,7 +73,10 @@ export async function database(): Promise<any> {
 }
 export async function query(sql: string, args: any[] = []) {
   const db = await database();
-  if (db instanceof PGlite || runtimeScopeValue() === undefined)
+  if (
+    db instanceof PGlite ||
+    (process.env.NODE_ENV !== "production" && runtimeScopeValue() === undefined)
+  )
     return db.query(sql, args);
   return transaction((client) => client.query(sql, args), db);
 }
@@ -87,6 +90,8 @@ export async function transaction<T>(
   let releaseError: Error | undefined;
   try {
     await c.query("BEGIN");
+    // Keep implicit pg_catalog first and explicitly put temporary relations last.
+    await c.query("SET LOCAL search_path = public, pg_temp");
     let appliedScope: string | undefined;
     let grantsChecked = false;
     const scoped = {

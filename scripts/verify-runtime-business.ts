@@ -7,6 +7,10 @@ import { Pool } from "pg";
 import { GET, POST } from "../app/api/[...path]/route";
 import { passwordHashAsync } from "../lib/auth";
 import { initialize, query, transaction } from "../lib/db";
+import {
+  assertCourierVisibility,
+  CourierVisibilityError,
+} from "../lib/courier-safety";
 import { assertLeastPrivilegeRuntimeIdentity } from "../lib/db-connection";
 import { migrationStatus, readMigrationFiles } from "../lib/migration-plan";
 import { seedDemo } from "../lib/seed";
@@ -40,7 +44,9 @@ function connect(user: string, max = 1) {
   pools.push(pool);
   return pool;
 }
-const operator = connect("postgres");
+const bootstrap = connect("gram_fixture_admin");
+const operatorRole = "postgres";
+const operator = connect(operatorRole);
 const runtime = connect("gram_business", 4);
 const deny = async (pool: Pool, sql: string) =>
   assert.rejects(pool.query(sql), { code: "42501" });
@@ -82,8 +88,18 @@ async function api(
 }
 
 try {
+  await bootstrap.query(`
+    CREATE ROLE anon LOGIN;
+    CREATE ROLE authenticated LOGIN;
+    CREATE ROLE gram_public_only LOGIN;
+    CREATE ROLE service_role NOLOGIN BYPASSRLS;
+    CREATE ROLE gram_business LOGIN;
+    CREATE ROLE postgres LOGIN CREATEROLE CREATEDB BYPASSRLS;
+    ALTER DATABASE postgres OWNER TO postgres;
+    GRANT gram_business TO postgres WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+  `);
   await operator.query(
-    "CREATE ROLE anon LOGIN; CREATE ROLE authenticated LOGIN; CREATE ROLE gram_business LOGIN; CREATE ROLE gram_public_only LOGIN; REVOKE TEMP ON DATABASE postgres FROM PUBLIC",
+    "ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role",
   );
   await initialize(operator);
   const manifest = await readMigrationFiles();
@@ -98,6 +114,8 @@ try {
       [
         "-X",
         "-U",
+        operatorRole,
+        "-d",
         "postgres",
         "-v",
         "ON_ERROR_STOP=1",
@@ -113,7 +131,73 @@ try {
       { stdio: "pipe" },
     );
   assert.throws(() => install("gram_business"), /explicit operator role/);
-  install("postgres");
+  for (const [grant, restore] of [
+    [
+      "GRANT pg_read_all_data TO gram_business WITH INHERIT TRUE, SET FALSE",
+      "REVOKE pg_read_all_data FROM gram_business",
+    ],
+    [
+      "GRANT pg_write_all_data TO gram_business WITH INHERIT FALSE, SET TRUE",
+      "REVOKE pg_write_all_data FROM gram_business",
+    ],
+    [
+      "GRANT gram_business TO gram_public_only",
+      "REVOKE gram_business FROM gram_public_only",
+    ],
+    [
+      "GRANT TEMP ON DATABASE postgres TO gram_business",
+      "REVOKE TEMP ON DATABASE postgres FROM gram_business",
+    ],
+    [
+      "GRANT CREATE ON DATABASE postgres TO gram_business",
+      "REVOKE CREATE ON DATABASE postgres FROM gram_business",
+    ],
+  ]) {
+    await bootstrap.query(grant);
+    try {
+      assert.throws(
+        () => install(operatorRole),
+        /Unexpected privileges on runtime login/,
+      );
+    } finally {
+      await bootstrap.query(restore);
+    }
+  }
+  install(operatorRole);
+  const {
+    rows: [platformDefaults],
+  } = await operator.query(`
+    SELECT has_database_privilege('gram_public_only',current_database(),'TEMP') AS public_temp,
+      has_table_privilege('service_role','public.orders','SELECT') AS service_orders,
+      has_table_privilege('service_role','public.runtime_migration_evidence','SELECT') AS service_evidence
+  `);
+  assert.deepEqual(platformDefaults, {
+    public_temp: true,
+    service_orders: true,
+    service_evidence: false,
+  });
+  assert.deepEqual(
+    (
+      await operator.query(`
+    SELECT rolname FROM pg_roles
+    WHERE rolname IN ('gram_business','gram_courier_collision_reader',
+      'gram_checkout_collision_reader','gram_tracking_reader','gram_password_reader')
+      AND (pg_has_role(oid,'SET') OR pg_has_role(oid,'USAGE'))
+  `)
+    ).rows,
+    [],
+  );
+  assert.equal(
+    (
+      await operator.query(
+        "SELECT count(*)::int AS count FROM pg_policies WHERE schemaname='public'",
+      )
+    ).rows[0].count,
+    68,
+  );
+  console.log(
+    "PASS Dashboard-style ADMIN membership and default PUBLIC TEMP with a non-superuser operator",
+  );
   await seedDemo(operator);
   const password = "Synthetic W02 Test Password";
   await operator.query(
@@ -123,6 +207,20 @@ try {
   await assertLeastPrivilegeRuntimeIdentity(runtime);
   (globalThis as any).gramDB = Promise.resolve(runtime);
   assert.equal((await api("ready", 200)).data.ready, true);
+  await operator.query(
+    "GRANT gram_courier_collision_reader TO CURRENT_USER WITH SET TRUE, INHERIT FALSE GRANTED BY CURRENT_USER",
+  );
+  try {
+    await assert.rejects(
+      assertCourierVisibility(runtime),
+      CourierVisibilityError,
+    );
+  } finally {
+    await operator.query(
+      "REVOKE gram_courier_collision_reader FROM CURRENT_USER GRANTED BY CURRENT_USER",
+    );
+  }
+  assert.equal(await assertCourierVisibility(runtime), true);
   const publicRoles = ["anon", "authenticated", "gram_public_only"].map(
     (role) => connect(role),
   );
@@ -144,12 +242,12 @@ try {
     "SELECT * FROM public.schema_migrations",
     "SELECT password FROM public.users",
     "CREATE TABLE public.w02_forbidden(id int)",
-    "CREATE TEMP TABLE w02_forbidden(id int)",
     "TRUNCATE public.audit",
     "DROP TABLE public.orders",
     "UPDATE public.audit SET action='forbidden'",
     "DELETE FROM public.audit",
     "SET ROLE postgres",
+    "SET ROLE gram_courier_collision_reader",
     "ALTER TABLE public.orders DISABLE ROW LEVEL SECURITY",
   ])
     await deny(runtime, sql);
@@ -159,6 +257,28 @@ try {
       await db.query("SELECT id FROM public.orders");
     }, runtime),
     { code: "42501" },
+  );
+  const shadowProbe = connect("gram_business");
+  await shadowProbe.query("CREATE TEMP TABLE users (id text)");
+  await shadowProbe.query("INSERT INTO pg_temp.users VALUES ('shadow')");
+  await shadowProbe.query("CREATE TEMP TABLE pg_class (oid oid)");
+  await shadowProbe.query("CREATE TEMP TABLE pg_roles (oid oid)");
+  await assertLeastPrivilegeRuntimeIdentity(shadowProbe);
+  await transaction(async (db) => {
+    assert.deepEqual((await db.query("SELECT id FROM users")).rows, []);
+    assert.deepEqual((await db.query("SELECT id FROM pg_temp.users")).rows, [
+      { id: "shadow" },
+    ]);
+    const {
+      rows: [evidence],
+    } = await db.query(`
+      SELECT gram_runtime_private.runtime_access_fingerprint(current_user) = digest AS intact
+      FROM gram_runtime_private.runtime_access_evidence
+    `);
+    assert.equal(evidence.intact, true);
+  }, shadowProbe);
+  console.log(
+    "PASS temporary names cannot shadow application relations or fingerprint catalogs",
   );
   const unscoped = await runtime.query("SELECT id FROM users");
   assert.deepEqual(unscoped.rows, []);
@@ -551,11 +671,11 @@ try {
     (await api("catalog", 200)).data.products.length,
     catalog.products.length,
   );
-  await operator.query(
+  await bootstrap.query(
     "CREATE ROLE gram_w02_membership_drift NOLOGIN; GRANT gram_w02_membership_drift TO gram_business",
   );
   assert.equal((await api("ready", 503)).data.ready, false);
-  await operator.query(
+  await bootstrap.query(
     "REVOKE gram_w02_membership_drift FROM gram_business; DROP ROLE gram_w02_membership_drift",
   );
   const {

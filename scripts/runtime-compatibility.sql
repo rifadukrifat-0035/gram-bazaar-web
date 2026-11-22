@@ -25,8 +25,24 @@ BEGIN
   IF NOT login.rolcanlogin OR login.rolsuper OR login.rolcreatedb
     OR login.rolcreaterole OR login.rolreplication OR login.rolbypassrls
     OR login.rolname = current_user
-    OR EXISTS (SELECT 1 FROM pg_auth_members WHERE member = login.oid OR roleid = login.oid)
-    OR has_database_privilege(login.oid, current_database(), 'CREATE,TEMPORARY')
+    -- Reject every outbound membership, including SET-only and indirect paths.
+    -- Permit the verified operator's inbound Dashboard ADMIN grant only.
+    OR EXISTS (
+      SELECT 1 FROM pg_auth_members m
+      WHERE m.member = login.oid OR (m.roleid = login.oid AND NOT (
+        m.member = (SELECT oid FROM pg_roles WHERE rolname = current_user)
+        AND m.admin_option AND NOT m.inherit_option AND NOT m.set_option
+      ))
+    )
+    OR has_database_privilege(login.oid, current_database(), 'CREATE')
+    -- TEMP inherited from PUBLIC is a database default. Reject named TEMP
+    -- grants to the runtime and TEMP grant authority.
+    OR has_database_privilege(login.oid, current_database(), 'TEMPORARY WITH GRANT OPTION')
+    OR EXISTS (
+      SELECT 1 FROM pg_database d CROSS JOIN LATERAL aclexplode(d.datacl) a
+      WHERE d.datname = current_database() AND a.grantee = login.oid
+        AND a.privilege_type = 'TEMPORARY'
+    )
     OR EXISTS (SELECT 1 FROM pg_namespace WHERE has_schema_privilege(login.oid, oid, 'CREATE'))
     OR EXISTS (
       SELECT 1 FROM pg_shdepend d
@@ -57,6 +73,8 @@ BEGIN
   THEN RAISE EXCEPTION 'Unexpected migrated catalog or existing policies/ACLs';
   END IF;
 END $install$;
+-- Keep role creation deterministic even if the operator has a custom default.
+SET LOCAL createrole_self_grant = '';
 GRANT USAGE ON SCHEMA public TO :"runtime_role";
 \endif
 
@@ -147,9 +165,17 @@ JOIN pg_roles r ON r.oid = a.grantee
 WHERE c.oid = 'gram_runtime_private.courier_command_collision'::regclass AND a.grantee <> c.relowner
 \gexec
 GRANT CREATE ON SCHEMA gram_runtime_private TO gram_courier_collision_reader;
+\if :install_business_access
+-- A PostgreSQL 17 CREATEROLE operator has ADMIN on a newly created role.
+-- Borrow SET and owner privileges for the transfer and final view ACLs.
+GRANT gram_courier_collision_reader TO CURRENT_USER WITH SET TRUE, INHERIT TRUE GRANTED BY CURRENT_USER;
+\endif
 ALTER VIEW gram_runtime_private.courier_command_collision OWNER TO gram_courier_collision_reader;
 REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_courier_collision_reader;
 GRANT SELECT ON gram_runtime_private.courier_command_collision TO :"runtime_role";
+\if :install_business_access
+REVOKE gram_courier_collision_reader FROM CURRENT_USER GRANTED BY CURRENT_USER;
+\endif
 
 \if :install_business_access
 \ir runtime-business-access.sql
