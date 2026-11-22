@@ -501,3 +501,11 @@ checkout before release. Original rejection, cart contents and revision
 assertions remain required. The revised fixture passed on disposable
 PostgreSQL 17. Check both push jobs at the latest branch HEAD before applying
 SOURCE_VERIFIED to the new changes.
+
+## W05 source packaging and protected hosting
+
+| Finding | Result and remaining acceptance |
+| --- | --- |
+| Warm-worker idle PostgreSQL disconnect | Handles the pool's out-of-request error and allows the next query to use a replacement connection. Disposable PostgreSQL terminates the prior idle backend and verifies a new backend serves the same pool. |
+| Serverless readiness assets and native upload | Explicit API SQL tracing and a built trace check cover migration sources, `pg` and native `sharp`. Provider adapter and hosted packaging are tracked in the [trial handoff](W05_NETLIFY_FREE_TRIAL.md). |
+| Private free hosting | Netlify credit-based Free offers owner-only private visibility. Multiple private reviewers and Functions-only secret scopes are plan blockers. Deployed protection, TLS, RLS, cold start, quotas and rollback remain BLOCKED_EXTERNAL. |

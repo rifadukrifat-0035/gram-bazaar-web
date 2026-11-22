@@ -5,7 +5,11 @@ import { validateStartupConfig } from "./lib/startup-config";
 
 const config: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  serverExternalPackages: ["@electric-sql/pglite", "pg", "sharp"],
+  outputFileTracingIncludes: {
+    // Readiness reads the migration directory at runtime to verify the ledger.
+    "/api/\\[\\.\\.\\.path\\]": ["./migrations/*.sql"],
+  },
   async headers() {
     return [
       {

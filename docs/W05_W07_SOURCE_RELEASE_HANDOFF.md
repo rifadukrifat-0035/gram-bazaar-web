@@ -2,15 +2,21 @@
 
 **Classification: SOURCE_IN_PROGRESS; production NO-GO.** This file is a conservative verification record, not an authorization to deploy, access production secrets, run migrations or use paid services.
 
-## Starting and source change
-- Starting branch: `feat/w03-w05-integrated-source-20261122`; independently compared against `e68900e4d3638fad5e10ac9df66f0321781817c2`: identical (0 ahead, 0 behind) before the new change.
-- Added `tests/hosting-release-boundaries.test.ts` in `9a411b4d4ba9bd8b240571e00c7fe5e59bcd3ae5`. It exercises production startup refusal, operator URL isolation, verified TLS mode, serverless pool ceiling, Node API runtime and robots/noindex boundary. This file is included in existing `npm test` glob. Test execution and exact-head CI conclusions **not yet verified**.
-- No migration 001–016 edits, third-party credentials, provider operations, production DB access, public staging or main merge were performed in this checkpoint.
+## Master Execution 2/3
 
-## Provider trial decision (not compatibility acceptance)
-- **Netlify Free — preferred investigation:** Netlify explicitly allows commercial projects on its Free tier; current Next.js integration documentation covers modern Next.js. Confirm the account's current credit limits, hard-stop behavior, site visibility and Node/Sharp/native build compatibility before approval. Netlify's local Next build or generic docs do **not** establish deployed `pg` TLS, connection pooling, `sharp`, private access, or production security. Sources: https://www.netlify.com/blog/introducing-netlify-free-plan/ and https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/ and https://www.netlify.com/pricing/
-- **Cloudflare Workers Free — research fallback only:** The current Cloudflare Next.js guidance prefers vinext for new deployments; workerd and native Node have differences and Free size/CPU restrictions. Do not assume existing native Node `pg`, TLS CA, `sharp` or Next.js server behavior will survive adapter migration. Sources: https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/ and https://developers.cloudflare.com/workers/platform/limits/
-- No site/protected-preview is provisioned; owner authorization and a synthetic-only Supabase project are prerequisites. No paid plan or payment method.
+The starting branch was `feat/w03-w05-integrated-source-20261122` at
+`86e4cc8a0cd3c624cfca51870be9b3f8f240c5e6`. Both required jobs passed with no
+skipped steps in [baseline run 45011352218](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45011352218).
+The W03 recovery changes and concurrent disposable checkout fixture correction
+are ancestors of this implementation.
+
+W05 adds explicit migration SQL tracing for the Node API and handles the
+idle `pg.Pool` disconnect event without logging the driver error. The generated
+API trace and an actual disposable PostgreSQL idle-backend replacement are
+checked by CI. See the [Netlify Free trial](W05_NETLIFY_FREE_TRIAL.md) for
+current plan terms, deploy procedure, capacity and external acceptance gates.
+Use the GitHub Actions push run for this document's revision to establish
+exact-SHA source evidence.
 
 ## Release gates (independent of historical R6/R7 successes)
 

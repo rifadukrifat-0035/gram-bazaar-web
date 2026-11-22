@@ -380,3 +380,15 @@ owner authorization and independent evidence. Production remains NO-GO.
 Independent QA also tightened the disposable checkout concurrency fixture
 after a timing-sensitive local failure. See the same gap-register checkpoint
 for the failed run, retry and revised verification.
+
+## W05 / Master Execution 2/3
+
+The implementation starts at `86e4cc8a0cd3c624cfca51870be9b3f8f240c5e6` on
+`feat/w03-w05-integrated-source-20261122`, with both jobs green in
+[45011352218](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45011352218).
+W05 exercises a warm-pool reconnect in disposable PostgreSQL and checks
+migration SQL, `pg` and native `sharp` in the production API bundle trace.
+The [trial decision and operator steps](W05_NETLIFY_FREE_TRIAL.md) identify
+Netlify Free for an owner-only synthetic trial after authorization. Hosted
+acceptance is BLOCKED_EXTERNAL. W06/W07 follow the [release handoff](W05_W07_SOURCE_RELEASE_HANDOFF.md).
+Production remains NO-GO.

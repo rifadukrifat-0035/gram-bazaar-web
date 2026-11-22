@@ -2,6 +2,23 @@
 import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+
+const { files: tracedFiles } = JSON.parse(
+  readFileSync(".next/server/app/api/[...path]/route.js.nft.json", "utf8"),
+);
+const migrations = readdirSync("migrations").filter((name) => name.endsWith(".sql")).sort();
+assert.deepEqual(
+  tracedFiles
+    .filter((file) => file.includes("/migrations/") && file.endsWith(".sql"))
+    .map((file) => file.split("/").at(-1))
+    .sort(),
+  migrations,
+  "The serverless API trace must include the complete migration ledger sources",
+);
+assert(tracedFiles.some((file) => file.endsWith("/node_modules/pg/package.json")));
+assert(tracedFiles.some((file) => /\/sharp-[^/]+\.node$/.test(file)));
+console.log("PASS built API trace includes migration SQL, pg and native sharp");
 
 for (const fixture of [
   { SITE_URL: "https://ci-preview.example.invalid" },

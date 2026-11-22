@@ -2,6 +2,8 @@
 
 Date: 2026-11-09 (Asia/Dhaka)
 
+[Current W05 provider decision and trial procedure](W05_NETLIFY_FREE_TRIAL.md)
+
 ## Recommendation
 
 **Current zero-cost commercial staging candidate: Netlify Free + an isolated synthetic-only Supabase Free project, subject to exact app compatibility, provider quotas, private project visibility and owner authorization.** The original Vercel Hobby recommendation was superseded after checking commercial-use terms on 2026-11-22.

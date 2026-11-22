@@ -35,6 +35,12 @@ export async function database(): Promise<any> {
       if (process.env.DATABASE_URL) {
         validateDatabaseUrl(process.env.DATABASE_URL);
         const pool = new Pool(runtimeDatabasePoolConfig(process.env));
+        // pg discards failed idle clients and emits a pool error outside any
+        // request. Consume that event so the next request can reconnect.
+        pool.on("error", () => {
+          if (process.env.APP_LOG_EVENTS === "true")
+            console.warn(JSON.stringify({ event: "database.idle_connection_lost" }));
+        });
         if (process.env.NODE_ENV === "production") {
           try {
             await assertLeastPrivilegeRuntimeIdentity(pool);

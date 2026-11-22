@@ -4,7 +4,7 @@ Date: 2026-11-09 (Asia/Dhaka)
 
 ## Source contract
 
-Branch: `feat/r7h-staging-db-compatibility-20261109`
+See the [current Netlify Free trial decision](W05_NETLIFY_FREE_TRIAL.md) for provider selection, private access and runtime acceptance.
 
 Protected staging source expects:
 - exact HTTPS `SITE_URL`;
@@ -20,12 +20,12 @@ Use `.env.staging.example` only as a names/template reference. It intentionally 
 ## Before any cloud provisioning
 
 Owner-controlled actions still required:
-1. authorize creation of non-production Vercel/Supabase resources;
+1. authorize creation of dedicated synthetic staging and Supabase resources;
 2. choose the exact staging hostname;
 3. create a custom least-privilege runtime role;
 4. create/control the separate migration/recovery identity;
 5. obtain the approved CA chain for the actual database endpoint;
-6. configure Vercel Authentication or another separately approved access-control mechanism;
+6. configure private production and preview visibility on the selected provider;
 7. keep the database synthetic/demo-data only;
 8. verify robots/noindex, CSP, HSTS, host/origin behavior and secret redaction on the real deployment.
 
@@ -49,7 +49,7 @@ Backup and restore remain operator-only. The existing disposable CI proves repos
 ## Explicit stop line
 
 Do not:
-- create or change Vercel/Supabase resources without owner approval;
+- create or change hosting or Supabase resources without owner approval;
 - connect this branch to a persistent database;
 - rotate or enter live credentials in repository files;
 - merge to `main`;

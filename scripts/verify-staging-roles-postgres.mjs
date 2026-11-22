@@ -59,7 +59,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { assertLeastPrivilegeRuntimeIdentity } from "./lib/db-connection.ts";
-import { initialize, transaction } from "./lib/db.ts";
+import { database, initialize, transaction } from "./lib/db.ts";
 import { migrationStatus, readMigrationFiles } from "./lib/migration-plan.ts";
 import { createOrder, reviewOrder, updateOrder } from "./lib/orders.ts";
 import { courierSnapshot, initiateCourierBooking, reconcileCourierBooking } from "./lib/courier-dispatch.ts";
@@ -111,6 +111,22 @@ try {
       AND has_table_privilege(rolname, pg_class.oid, 'SELECT, INSERT, UPDATE, DELETE')
   \`)).rows, []);
   console.log("PASS exact migrations 001–016 and checksums; RLS enabled on all 23 business tables");
+
+  // An idle backend disconnect must leave the app's warm pool reusable.
+  process.env.DATABASE_URL = "postgresql://gram_runtime@127.0.0.1/postgres";
+  process.env.DATABASE_POOL_MAX = "1";
+  const warmPool = await database();
+  pools.push(warmPool);
+  const { rows: [{ pid }] } = await warmPool.query("SELECT pg_backend_pid() AS pid");
+  const removed = new Promise((resolve) => warmPool.once("remove", resolve));
+  assert.equal((await migrator.query("SELECT pg_terminate_backend($1) AS stopped", [pid])).rows[0].stopped, true);
+  await removed;
+  assert.equal(await database(), warmPool);
+  const replacement = await warmPool.query("SELECT pg_backend_pid() AS pid");
+  assert.notEqual(replacement.rows[0].pid, pid);
+  delete process.env.DATABASE_URL;
+  delete process.env.DATABASE_POOL_MAX;
+  console.log("PASS warm application pool recovers after idle PostgreSQL disconnect");
 
   await assertLeastPrivilegeRuntimeIdentity(runtime);
   await migrator.query(\`
