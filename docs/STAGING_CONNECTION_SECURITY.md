@@ -17,7 +17,7 @@ Timeouts are bounded before connection:
 - query: 10 seconds default, maximum 30 seconds in production;
 - serverless idle: 10 seconds default, maximum 60 seconds in production.
 
-Existing transaction semantics remain unchanged: BEGIN, COMMIT, ROLLBACK on failure, and client release in `finally`.
+Transactions use BEGIN, COMMIT, ROLLBACK on failure and client release in `finally`. The pool discards failed idle clients. When `APP_LOG_EVENTS=true`, the handler emits only a fixed event name, without driver details.
 
 ## TLS
 
@@ -55,25 +55,14 @@ The disposable PostgreSQL verification proves a runtime role cannot perform DDL 
 
 Migration and recovery use a separate operator-controlled connection. They are not bundled into browser code or the application runtime.
 
-A safe initial role pattern is:
-
-```sql
-CREATE ROLE gram_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '<operator-secret>';
-CREATE ROLE gram_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '<runtime-secret>';
-
--- Run as an authorized database owner/operator:
-GRANT CONNECT ON DATABASE <db> TO gram_migrator, gram_runtime;
-GRANT USAGE ON SCHEMA public TO gram_runtime;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO gram_runtime;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO gram_runtime;
-
-ALTER DEFAULT PRIVILEGES FOR ROLE gram_migrator IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO gram_runtime;
-ALTER DEFAULT PRIVILEGES FOR ROLE gram_migrator IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO gram_runtime;
-```
-
-Exact ownership/grants must be reviewed against the real Supabase project before use. Do not paste this into a persistent project without separate authorization.
+Use the [reviewed W02 operator procedure](STEP_3_2D15_GAP_REGISTER.md#w02-runtime-grant-and-rls-matrix)
+and [scoped provisioning SQL](../scripts/runtime-compatibility.sql) after the
+isolated project's migrations are applied. Supply the owner-approved operator
+and runtime role names, and use `install_business_access=true` for the full
+application policy matrix. That script and its [business SQL](../scripts/runtime-business-access.sql)
+pair column grants with RLS policies. Blanket public-schema grants are
+incompatible with the application contract. Verify the provisioned role
+against the exact synthetic target after separate authorization.
 
 ## Operator connection rules
 
@@ -81,5 +70,5 @@ Exact ownership/grants must be reviewed against the real Supabase project before
 - Migration: direct/approved operator connection, invoked manually.
 - Backup/restore: direct/approved operator connection, invoked manually.
 - Never reuse the runtime password for migration/recovery.
-- Never expose operator URLs in Vercel request-runtime variables.
+- Keep operator URLs out of all hosting environment variables.
 - Never run automatic persistent migrations during app startup.
