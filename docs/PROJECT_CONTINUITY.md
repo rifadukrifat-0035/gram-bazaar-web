@@ -356,7 +356,7 @@ On `feat/w03-w05-integrated-source-20261122`, source commits `52567637f58f986e57
 | --- | --- | --- |
 | B1 / W03–W05 source inventory, migration hashes, staging template | SOURCE_IN_PROGRESS | Current exact-head workflow result; isolated execution on the branch checkout. |
 | B2 / W03 managed recovery | SOURCE_IN_PROGRESS | Provider-compatible restore actions and real independent read-back are not implemented by the new adapter contract. Supabase clone documentation confirms Storage objects and settings require separate handling. |
-| B3 / W04 migration rehearsal | SOURCE_IN_PROGRESS | Existing PostgreSQL verifier lists catalog, rows, drift, privilege, extension and conflicting courier cases; run it on exact current HEAD. Interrupted migration and restart acceptance remains to be confirmed. Current live catalog and ledger are unknown. |
+| B3 / W04 migration rehearsal | SOURCE_IN_PROGRESS | Existing PostgreSQL verifier lists catalog, rows, drift, privilege, extension and conflicting courier cases; run it on exact current HEAD. Interrupted migration and restart source coverage is added; exact-head execution remains pending. Current live catalog and ledger are unknown. |
 | W05 protected staging | OWNER_PENDING / BLOCKED_EXTERNAL | No hosted resource, provider access, real TLS handshake, or owner-approved synthetic deployment was used. |
 | Recovery operations | OWNER_PENDING | RPO/RTO, cadence, retention, independent copy and key custody remain unset; no export, real key or project data was accessed. |
 

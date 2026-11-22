@@ -608,6 +608,47 @@ try {
       );
     },
   );
+  check(
+    "interrupted migration 007 rolls back atomically and restart preserves legacy rows",
+    () => {
+      const db = "recovery_restart";
+      create(db);
+      apply(db, 0, 3);
+      sql(
+        db,
+        `INSERT INTO users(id,email,name,password) VALUES('restart-user','restart@example.test','Restart','fixture-only');
+        INSERT INTO categories VALUES('restart-category','Restart','Restart');
+        INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,stock)
+          VALUES('restart-product','restart-sku','Restart','Restart','','','restart-category',100,10);
+        INSERT INTO orders(id,token_hash,request_key,request_hash,user_id,customer,items,subtotal,shipping,total,method,status)
+          VALUES('restart-order','restart-hash','restart-request','restart-hash','restart-user','{}','[]',100,0,100,'cod','delivered');
+        INSERT INTO inventory(id,product_id,order_id,delta,kind)
+          VALUES('restart-inventory','restart-product','restart-order',-2,'sale');`,
+      );
+      apply(db, 3, 6);
+      const beforeCatalog = catalog(db);
+      const beforeRows = JSON.parse(rows(db));
+      assert.throws(() =>
+        sql(db, "BEGIN;\\n" + migrations[6].source + "\\nSELECT 1/0;\\nCOMMIT;"),
+      );
+      assert.deepEqual(catalog(db), beforeCatalog, "failed migration must roll back all DDL");
+      assert.deepEqual(JSON.parse(rows(db)), beforeRows, "failed migration must preserve existing rows");
+      assert.equal(sql(db, "SELECT to_regclass('schema_migrations') IS NULL"), "t");
+
+      // A new process applies the failed version and remaining prefix from the
+      // last committed migration. No ledger repair or row deletion is allowed.
+      apply(db, 6);
+      accept(catalog(db), expected);
+      const afterRows = JSON.parse(rows(db));
+      for (const table of ["orders", "inventory", "products"])
+        for (const oldRow of beforeRows[table]) {
+          const current = afterRows[table].find((row: { id: string }) => row.id === oldRow.id);
+          assert(current, `restart lost ${table} row ${oldRow.id}`);
+          for (const [field, value] of Object.entries(oldRow))
+            assert.deepEqual(current[field], value, `restart changed ${table}.${field}`);
+        }
+    },
+  );
   const encrypted = await readFile(dir + "/sealed");
   for (const variant of ["corrupt", "truncated"]) {
     const bytes = Buffer.from(encrypted);
