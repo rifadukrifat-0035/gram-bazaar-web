@@ -53,6 +53,9 @@ jobs:
           node scripts/verify-w03-w05-source.mjs
           node --test tests/w03-w05-source.test.mjs
 
+      - name: Verify W03 managed-service synthetic recovery evidence and refusals
+        run: node --test tests/managed-recovery.test.mjs
+
       - name: Verify manual backup source with synthetic archive (offline container)
         run: node scripts/verify-backup-postgres.mjs
 
