@@ -41,6 +41,8 @@ test("W05 staging template rejects unsafe role and TLS/runtime configuration",()
   assert.equal(verifyStagingTemplate(template),true);
   assert.throws(()=>verifyStagingTemplate(template.replace("DATABASE_POOL_MAX=1","DATABASE_POOL_MAX=5")));
   assert.throws(()=>verifyStagingTemplate(template.replace("sslmode=verify-full","sslmode=require")));
+  assert.throws(()=>verifyStagingTemplate(template+"\nDATABASE_POOL_MAX=1\n"), /duplicate staging runtime variable DATABASE_POOL_MAX/);
+  assert.throws(()=>verifyStagingTemplate("NODE_ENV=development\n"+template), /duplicate staging runtime variable NODE_ENV/);
   assert.throws(()=>verifyStagingTemplate(template+"\nNODE_TLS_REJECT_UNAUTHORIZED=0\n"));
   assert.throws(()=>verifyStagingTemplate(template+"\nBACKUP_DATABASE_URL=postgresql://example.invalid\n"));
 });
