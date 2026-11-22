@@ -2,9 +2,9 @@
 
 **2026-11-21 · W00 PARTIAL · W00-05/06/07 SOURCE_VERIFIED**
 
-See the [W02 source blocker](#2026-11-22--w02-courier-replay-contract-blocker) for the current W02 disposition.
+See the [W02 source acceptance](#2026-11-22--w02-source-acceptance) for the current W02 disposition.
 
-See the [latest bounded acceptance](#2026-11-21--bounded-exact-head-acceptance) for exact-head evidence, W01 closure and the current next action.
+See the [latest bounded acceptance](#2026-11-21--bounded-exact-head-acceptance) for the earlier exact-head W00/W01 evidence.
 
 The audited starting commit on `feat/step-3-2d15-unified-execution-baseline-20261120` was [`e61e2ed7bb9926919658071e4ce30db8ebfc06c4`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/e61e2ed7bb9926919658071e4ce30db8ebfc06c4). The isolated checkout matched Git tree `42b1e333b692e5cc299ec5f9555a2b91a3be0913`. The [execution baseline](STEP_3_2D15_UNIFIED_EXECUTION_BASELINE.md) governs workstream ordering and authority. The [work order](STEP_3_2D15_CODEX_W00_WORK_ORDER.md) governs W00 acceptance.
 
@@ -329,7 +329,7 @@ recovery and legacy reconciliation, protected staging, merchant readiness,
 manual accessibility and production release remain separately owner-gated.
 Production remains NO-GO.
 
-**Single next action** Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee.
+**Action recorded at the W02 blocker** Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee.
 
 ## W02 runtime grant and RLS matrix
 
@@ -376,3 +376,56 @@ The collision, tracking and password projection owners are independent NOLOGIN
 roles. PUBLIC, anon, and authenticated receive no application-table grants.
 The artifact remains gated off from startup and live use.
 [Operator entry point](../scripts/runtime-compatibility.sql) · [Column grants and policies](../scripts/runtime-business-access.sql)
+
+## 2026-11-22 — W02 source acceptance
+
+**W02 `SOURCE_VERIFIED`.** Integrated implementation
+[`0b652d016e384ba565a3e25bfc13cc33e92be082`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/0b652d016e384ba565a3e25bfc13cc33e92be082) on the existing feature branch. The
+starting head was `f02fdce958dcb49ccffd83499882305a89b3f61e`. The first correction
+[`18daf506bd91d9733f19dc2244af87fb60261403`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/18daf506bd91d9733f19dc2244af87fb60261403) passed
+[separate push run 44936615277](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44936615277).
+Migrations 001–016 and the strict audit policies are byte-identical to the
+starting checkout.
+
+- **Courier privacy and concurrency.** Disposable PostgreSQL 17 reproduced
+  the older cross-order command receipt exposure before implementation.
+  The corrected raw receipt policy requires the same order and key. A
+  separate key-only NOLOGIN owner exposes one Boolean through a private
+  security-barrier view. The runtime guard verifies its owner, ACL, recorded
+  query, table dependency and RLS. Native checks cover same-order replay,
+  missing and occupied keys, denial of foreign receipt and role access,
+  commit/rollback reset, policy and view drift, cancellation, and unknown
+  outcomes. A two-connection collision while a synthetic status poll was
+  in flight produced one committed command and one provider call. The
+  losing order received a generic conflict before polling.
+  [Native courier verifier](../scripts/verify-staging-roles-postgres.mjs)
+- **Full runtime.** The matrix above and the SQL provision all 23 business
+  tables with named grants, command predicates and transaction-local scope.
+  Dedicated collision, tracking and credential projections prevent direct
+  foreign receipt access and keep password hashes out of general order
+  work. The full limited-login verifier uses the actual API, two-account
+  order isolation, PostgreSQL row locks, checkout races and cart revision,
+  review and courier transitions, analytics, reports, media, inventory,
+  notifications and privacy workflows. It verifies MFA enrollment and
+  one-time recovery, expected refusal of a complete retirement snapshot
+  under active RLS, denied ledger and DDL access, closed public ACLs,
+  timeout rollback, pool reuse and refusal after policy or membership drift.
+  [Application verifier](../scripts/verify-runtime-business.ts) ·
+  [Operator SQL](../scripts/runtime-compatibility.sql)
+- **Verification.** Local locked install, 345 unit/API tests, security scan and dependency floors, TypeScript, ESLint, isolated build/startup, synthetic TLS and both new native verifiers passed. The existing native MFA identity and R5/R7 commerce verifiers passed. The earlier cart-ordering assertion failure did not recur. Production npm audit found zero vulnerabilities and the strict review passed with only the existing moderate development-only chain.
+  The exact-head [push run 44969641927](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44969641927) completed successfully.
+  The [quality job](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44969641927/job/137046442875) passed all 36 steps and the [disposable-postgres job](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44969641927/job/137046442715) passed all 14. CI reported 345 unit/API tests passed, one privileged MFA case passed, one owner preview passed, four gallery contrast cases passed, and 89 passed with three expected viewport skips on each browser project. Both jobs had zero failed or skipped steps.
+
+For disposable provisioning, use the explicit full-package entry point
+`psql -X -v ON_ERROR_STOP=1 -v operator_role=OPERATOR -v runtime_role=RUNTIME -v install_business_access=true -f scripts/runtime-compatibility.sql`.
+The starting runtime login has no inherited roles, CREATE or TEMP rights,
+and the operator provides the 001–016 schema and ledger.
+
+The package is source-verified on PostgreSQL 17 with disposable synthetic
+data. Protected staging still needs owner approval and host-specific review
+of the private login, role provisioning, effective grants, CA, pooler mode
+and workload limits. Recovery and legacy reconciliation, merchant facts,
+manual accessibility on physical devices, and production release remain
+separate owner gates. Production remains NO-GO.
+
+**Single next action** Review and approve W03 recovery scope, recovery objectives and copy/key custody before any backup or live operation.

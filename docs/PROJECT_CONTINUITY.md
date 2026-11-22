@@ -6,19 +6,17 @@ milestone.
 
 ## One-line new-chat resume
 
-**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120. Fetch the latest head and read the W02 blocker in docs/STEP_3_2D15_GAP_REGISTER.md. The PostgreSQL 17 proof at 2c82f0f64e0716173c87bf1649224852a0872d95 shows that the exact W00-05 courier receipt read conflicts with W02 database-level cross-order and actor isolation. Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee. Keep execution source-only and retain the existing owner gates.`
+**Copy/paste:** `Resume Gram Bazaar in rifadukrifat-0035/gram-bazaar-web on feat/step-3-2d15-unified-execution-baseline-20261120. Fetch the latest head and read PROJECT_CONTINUITY.md and STEP_3_2D15_GAP_REGISTER.md. W02 source acceptance passed at 0b652d016e384ba565a3e25bfc13cc33e92be082, Actions 44969641927. Review and approve W03 recovery scope, recovery objectives and copy/key custody before any backup or live operation. Keep hosted verification and production separately owner-gated.`
 
-**Latest W02 handoff (2026-11-22)** W02 stopped at a source contract
-conflict reproduced on network-disabled PostgreSQL 17. The order A
-transaction can read order B's courier receipt and staff actor when the
-replay key collides. Adding the order predicate makes the existing exact
-policy guard fail readiness and refuse valid replay. The application
-returned a generic conflict and made no additional provider call during
-the original collision test. The tested baseline was [`2c82f0f64e0716173c87bf1649224852a0872d95`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/2c82f0f64e0716173c87bf1649224852a0872d95).
-W02 has no implementation SHA or acceptance run.
-See the [native proof and baseline checks](STEP_3_2D15_GAP_REGISTER.md#2026-11-22--w02-courier-replay-contract-blocker).
+**Latest W02 handoff (2026-11-22)** W02 is `SOURCE_VERIFIED` at
+[`0b652d016e384ba565a3e25bfc13cc33e92be082`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/0b652d016e384ba565a3e25bfc13cc33e92be082). The owner-authorized courier correction
+limits cross-order replay to a database Boolean and claims status polls
+before contacting the adapter. The operator package covers all 23 business
+tables with scoped grants and RLS. The limited-login PostgreSQL 17 fixture
+and both exact-head push jobs passed. [CI run](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/44969641927) ·
+[Grant matrix and acceptance](STEP_3_2D15_GAP_REGISTER.md#2026-11-22--w02-source-acceptance)
 
-**Single next action** Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee.
+**Single next action** Review and approve W03 recovery scope, recovery objectives and copy/key custody before any backup or live operation.
 
 **Prior W00/W01 acceptance (2026-11-21)** W00-05, W00-06 and W00-07 are
 `SOURCE_VERIFIED` on tested SHA [`ae8036ec895bff64281549e64deec066c0e6abf2`](https://github.com/rifadukrifat-0035/gram-bazaar-web/commit/ae8036ec895bff64281549e64deec066c0e6abf2).
