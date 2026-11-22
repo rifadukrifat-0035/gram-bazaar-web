@@ -28,11 +28,24 @@ adapter build, use a clean copy with Netlify CLI `27.20.1` and
 `[[plugins]]` with `package = "@netlify/plugin-nextjs"` in `netlify.toml`.
 Run `netlify build --offline` with an empty environment apart from normal
 local tool settings and without linking a Netlify project. Inspect the
-generated function as well as the Next API trace. The local adapter generated
-the Node function ZIP with all 16 migrations, `pg`, Linux native `sharp` and
-`libvips`. It generated the Node proxy Edge entry point as well. Edge bundling
-requires the provider's Edge toolchain inputs, and executing the packaged
-functions outside Netlify requires a local or provider Blobs context. Use `node scripts/verify-r6-startup.mjs` against the isolated build for positive and negative startup probes. Use `node scripts/verify-staging-tls.mjs` for synthetic TLS and `node scripts/verify-staging-roles-postgres.mjs` for the disposable role and warm-pool checks. The hosted acceptance requires a separately approved deployment and account-level protection checks.
+generated function as well as the Next API trace.
+
+The offline adapter retry with Deno 2.4.2 produced a 36 MB Node function ZIP
+and a 1.8 MB Edge bundle. Netlify's remote Edge type lookup was unavailable.
+The generated Edge wrapper passed local CSP nonce propagation and API
+exclusion probes. The extracted Node ZIP loaded `pg` and native `sharp`,
+processed a PNG, served a no-index SSR fallback, refused a foreign origin
+and unsafe runtime configuration, and returned 503 readiness for an
+unavailable database. The function probe used a loopback-only Blobs fixture.
+The ZIP contained all 16 migration files and no environment files or keys.
+
+Use `node scripts/verify-r6-startup.mjs` against an isolated Next production
+build and `node scripts/verify-staging-tls.mjs` for the synthetic TLS checks.
+Use `node scripts/verify-staging-roles-postgres.mjs` for the disposable role
+and warm-pool checks. An additional disposable PostgreSQL 17 handshake with
+the application pool options verified TLS and refused a mismatched hostname
+and an untrusted CA. Hosted acceptance requires a separately approved
+deployment and account-level protection checks.
 
 ## Owner-authorized setup and acceptance
 

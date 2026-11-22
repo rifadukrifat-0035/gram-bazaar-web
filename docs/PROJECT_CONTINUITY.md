@@ -392,3 +392,12 @@ The [trial decision and operator steps](W05_NETLIFY_FREE_TRIAL.md) identify
 Netlify Free for an owner-only synthetic trial after authorization. Hosted
 acceptance is BLOCKED_EXTERNAL. W06/W07 follow the [release handoff](W05_W07_SOURCE_RELEASE_HANDOFF.md).
 Production remains NO-GO.
+
+W05 engineering source at `4cdcd4a90390cb4cd76e120021a6618041a3aaae` is SOURCE_VERIFIED. Exact-SHA
+[quality](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191312) and
+[disposable-postgres](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191559) passed
+in [run 45016607274](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274)
+with no failed or skipped workflow steps. Local unit/API ran 349 passing
+tests. The Netlify adapter generated a Node ZIP and an Edge bundle locally.
+Isolated invocation verified Node probes and the proxy CSP nonce. Provider
+runtime and private access acceptance remain BLOCKED_EXTERNAL.

@@ -509,3 +509,10 @@ SOURCE_VERIFIED to the new changes.
 | Warm-worker idle PostgreSQL disconnect | Handles the pool's out-of-request error and allows the next query to use a replacement connection. Disposable PostgreSQL terminates the prior idle backend and verifies a new backend serves the same pool. |
 | Serverless readiness assets and native upload | Explicit API SQL tracing and a built trace check cover migration sources, `pg` and native `sharp`. Provider adapter and hosted packaging are tracked in the [trial handoff](W05_NETLIFY_FREE_TRIAL.md). |
 | Private free hosting | Netlify credit-based Free offers owner-only private visibility. Multiple private reviewers and Functions-only secret scopes are plan blockers. Deployed protection, TLS, RLS, cold start, quotas and rollback remain BLOCKED_EXTERNAL. |
+
+Engineering evidence for `4cdcd4a90390cb4cd76e120021a6618041a3aaae` is recorded in
+[continuity](PROJECT_CONTINUITY.md#w05--master-execution-23).
+The exact-SHA [quality](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191312) and
+[disposable-postgres](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191559) jobs
+passed. B4 source is SOURCE_VERIFIED at that revision. W00-10 hosted acceptance
+remains BLOCKED_EXTERNAL pending the authorized synthetic provider trial.

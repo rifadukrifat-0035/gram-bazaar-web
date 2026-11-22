@@ -1,6 +1,6 @@
 # W05–W07 source release handoff (2026-11-22)
 
-**Classification: SOURCE_IN_PROGRESS; production NO-GO.** This file is a conservative verification record, not an authorization to deploy, access production secrets, run migrations or use paid services.
+**W05 engineering SOURCE_VERIFIED at `4cdcd4a90390cb4cd76e120021a6618041a3aaae`. Production NO-GO.** This file is a conservative verification record, not an authorization to deploy, access production secrets, run migrations or use paid services.
 
 ## Master Execution 2/3
 
@@ -15,14 +15,15 @@ idle `pg.Pool` disconnect event without logging the driver error. The generated
 API trace and an actual disposable PostgreSQL idle-backend replacement are
 checked by CI. See the [Netlify Free trial](W05_NETLIFY_FREE_TRIAL.md) for
 current plan terms, deploy procedure, capacity and external acceptance gates.
-Use the GitHub Actions push run for this document's revision to establish
-exact-SHA source evidence.
+The exact-SHA [quality](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191312) and
+[disposable-postgres](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191559) jobs passed.
+The trial document records the local adapter and native PostgreSQL evidence.
 
 ## Release gates (independent of historical R6/R7 successes)
 
 | Gate | Source state | Acceptance blocker |
 | --- | --- | --- |
-| A — engineering | SOURCE_IN_PROGRESS | Fresh exact-head `quality` and `disposable-postgres` conclusions and test counts; npm audits, TypeScript, lint, build, full desktop/mobile Playwright, native PostgreSQL 17, synthetic recovery, migration rehearsal, MFA, security, accessibility and no secret/migration diffs must be inspected. Historical green runs are not evidence for new HEAD. |
+| A — engineering | SOURCE_VERIFIED for the W05 source revision above | Repeat exact-release-SHA verification for W06/W07 and complete manual accessibility/device acceptance. |
 | B — merchant | OWNER_PENDING | Final catalogue and 5L oil packaging, measured gross weight, verified rights/photos and claims, pricing and unit semantics, measured sellable stock, courier charges, COD settlement, business identity, support contact, privacy, returns and delivery policies. Unknown data must remain draft/non-orderable. |
 | C — infrastructure | BLOCKED_EXTERNAL | Owner-selected free commercial hosting, private noindex staging, isolated synthetic-only DB, least-privilege role, Supabase transaction-pooler effective TLS hostname/CA, real deployed Node/`pg`/`sharp`, retries, observability, quota failure, incident rollback and tested complete-project encrypted offsite recovery with key custody. |
 | Production | NO-GO | A+B+C and explicit owner sign-off, including live restore and legacy preservation evidence before destructive actions. |
