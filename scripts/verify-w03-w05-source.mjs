@@ -17,7 +17,7 @@ export function validateRecoveryScope(scope) {
     const entry = scope.services[name];
     assert.equal(entry.included, true, name + " is not accounted for");
     assert.equal(entry.realRecoveryVerified, false, name + " cannot be preapproved");
-    assert.match(entry.restoreContract, /^[A-Za-z0-9 .,:/()_-]{12,}$/);
+    assert.match(entry.restoreContract, /^[A-Za-z0-9 .,:;/()_-]{12,}$/);
   }
   for (const key of ["rpo", "rto", "cadence", "retention", "keyCustody", "offsiteCopies"]) {
     assert.equal(scope.ownerDecisions[key], null, key + " requires owner decision");
