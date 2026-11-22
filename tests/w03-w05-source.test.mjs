@@ -24,6 +24,15 @@ test("W03 inventory is complete, explicit, and cannot silently omit providers", 
   const fake=structuredClone(scope);
   fake.services.storageObjectBytes.realRecoveryVerified=true;
   assert.throws(()=>validateRecoveryScope(fake));
+  const unknownServiceField=structuredClone(scope);
+  unknownServiceField.services.auth.unsafeExtra="ignored";
+  assert.throws(()=>validateRecoveryScope(unknownServiceField), /unexpected recovery attributes/);
+  const unknownOwnerField=structuredClone(scope);
+  unknownOwnerField.ownerDecisions.untrackedApproval=null;
+  assert.throws(()=>validateRecoveryScope(unknownOwnerField), /unexpected recovery owner decision/);
+  const unknownTopLevelField=structuredClone(scope);
+  unknownTopLevelField.untrackedOverride=true;
+  assert.throws(()=>validateRecoveryScope(unknownTopLevelField), /unexpected recovery scope field/);
 });
 test("W04 immutable hashes and table count reject mutated migration evidence", async () => {
   await verifyMigrationSources(process.cwd(), manifest);
@@ -36,6 +45,21 @@ test("W04 immutable hashes and table count reject mutated migration evidence", a
   const reduced=structuredClone(manifest);
   reduced.expected.tables.pop();
   await assert.rejects(verifyMigrationSources(process.cwd(), reduced));
+  const swapped=structuredClone(manifest);
+  [swapped.migrationFiles[0],swapped.migrationFiles[1]]=[swapped.migrationFiles[1],swapped.migrationFiles[0]];
+  await assert.rejects(verifyMigrationSources(process.cwd(), swapped), /invalid migration sequence/);
+  const duplicated=structuredClone(manifest);
+  duplicated.migrationFiles[1].filename=duplicated.migrationFiles[0].filename;
+  await assert.rejects(verifyMigrationSources(process.cwd(), duplicated), /duplicate migration filename/);
+  const malformedHash=structuredClone(manifest);
+  malformedHash.migrationFiles[0].sha256="not-a-hash";
+  await assert.rejects(verifyMigrationSources(process.cwd(), malformedHash), /invalid migration SHA-256/);
+  const duplicateTable=structuredClone(manifest);
+  duplicateTable.expected.tables[1].name=duplicateTable.expected.tables[0].name;
+  await assert.rejects(verifyMigrationSources(process.cwd(), duplicateTable), /duplicate expected table/);
+  const duplicateColumn=structuredClone(manifest);
+  duplicateColumn.expected.tables[0].columns[1].name=duplicateColumn.expected.tables[0].columns[0].name;
+  await assert.rejects(verifyMigrationSources(process.cwd(), duplicateColumn), /duplicate column/);
 });
 test("W05 staging template rejects unsafe role and TLS/runtime configuration",()=>{
   assert.equal(verifyStagingTemplate(template),true);
@@ -43,6 +67,8 @@ test("W05 staging template rejects unsafe role and TLS/runtime configuration",()
   assert.throws(()=>verifyStagingTemplate(template.replace("sslmode=verify-full","sslmode=require")));
   assert.throws(()=>verifyStagingTemplate(template+"\nDATABASE_POOL_MAX=1\n"), /duplicate staging runtime variable DATABASE_POOL_MAX/);
   assert.throws(()=>verifyStagingTemplate("NODE_ENV=development\n"+template), /duplicate staging runtime variable NODE_ENV/);
+  assert.throws(()=>verifyStagingTemplate("export NODE_ENV=production\n"+template), /malformed staging environment assignment/);
+  assert.throws(()=>verifyStagingTemplate("DATABASE_POOL_MAX = 5\n"+template), /malformed staging environment assignment/);
   assert.throws(()=>verifyStagingTemplate(template+"\nNODE_TLS_REJECT_UNAUTHORIZED=0\n"));
   assert.throws(()=>verifyStagingTemplate(template+"\nBACKUP_DATABASE_URL=postgresql://example.invalid\n"));
 });
