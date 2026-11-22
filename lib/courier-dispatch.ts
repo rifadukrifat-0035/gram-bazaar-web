@@ -1,3 +1,4 @@
+import { setRuntimeScope, withinRuntimeScope } from "./runtime-scope";
 import { randomUUID, createHash } from "node:crypto";
 import { z } from "./zod-config";
 import type { DB } from "./db";
@@ -121,6 +122,7 @@ export async function lockDispatchActor(db: DB, actorId: string) {
   ).rows[0];
   if (!u || !["owner", "admin", "orders"].includes(u.role))
     throw Error("Forbidden");
+  setRuntimeScope({ role: u.role });
   return u.role as string;
 }
 export async function lockDispatchOrder(db: DB, id: string) {
@@ -400,7 +402,16 @@ export async function initiateCourierBooking(
   actorId: string,
   options?: { customAdapter?: ICourierAdapter; timeoutMs?: number },
 ) {
-  const v = bookCourierSchema.parse(input),
+  const v = bookCourierSchema.parse(input);
+  return withinRuntimeScope({ operation: "order-work", account: actorId, order: v.orderId },
+    () => initiateCourierBookingScoped(v, actorId, options));
+}
+async function initiateCourierBookingScoped(
+  v: z.output<typeof bookCourierSchema>,
+  actorId: string,
+  options?: { customAdapter?: ICourierAdapter; timeoutMs?: number },
+) {
+  const
     key = v.idempotencyKey ?? randomUUID(),
     hash = fingerprint("book", v, actorId),
     manual = v.mode === "manual" || v.provider === "manual";
@@ -598,7 +609,16 @@ export async function reconcileCourierBooking(
   actorId: string,
   options?: { customAdapter?: ICourierAdapter; timeoutMs?: number },
 ) {
-  const v = reconcileCourierSchema.parse(input),
+  const v = reconcileCourierSchema.parse(input);
+  return withinRuntimeScope({ operation: "order-work", account: actorId, order: v.orderId },
+    () => reconcileCourierBookingScoped(v, actorId, options));
+}
+async function reconcileCourierBookingScoped(
+  v: z.output<typeof reconcileCourierSchema>,
+  actorId: string,
+  options?: { customAdapter?: ICourierAdapter; timeoutMs?: number },
+) {
+  const
     key = v.idempotencyKey ?? randomUUID(),
     hash = fingerprint("reconcile", v, actorId);
   let observed: any;

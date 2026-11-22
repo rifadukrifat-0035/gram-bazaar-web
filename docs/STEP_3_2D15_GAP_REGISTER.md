@@ -330,3 +330,49 @@ manual accessibility and production release remain separately owner-gated.
 Production remains NO-GO.
 
 **Single next action** Authorize replacing the W00-05 cross-order receipt read with a database lookup that returns only a collision result across orders while preserving same-order replay and the no-provider-call guarantee.
+
+## W02 runtime grant and RLS matrix
+
+The named-column ACLs and the command-specific predicates are the source
+of truth. The inventory covers all 23 migrated business tables. Application
+scope originates in the admitted route, a validated request parameter, a
+verified identity, or a row returned by an authorized query. PostgreSQL
+receives it as a bound transaction-local JSON value. Scoped operations
+pin the protected relations and verify the operator's catalog fingerprint
+before reading or writing application rows.
+
+| Table | Runtime actions and row scope | Write and lock boundary |
+| --- | --- | --- |
+| `users` | Login email, presented session or challenge, the current account, and limited staff privacy review | Customer registration and address update. Account locks use UPDATE eligibility and reject other writes. |
+| `sessions` | Presented token, own session operations, and expired-session counts for owner retention preview | Insert and revoke within account or token scope. Rotation may lock its presenting session. |
+| `categories` | Catalogue or authorized category maintenance | Owner/admin upsert of the reviewed name fields. |
+| `products` | Sellable catalogue, product IDs in checkout or a scoped order, and authorized inventory/catalogue staff | Row locks for stock safety. Stock and catalogue updates are limited to the relevant product scope. |
+| `settings` | Shipping and content keys only | Shipping may be share-locked by checkout and order work. Configuration writes bind the exact key to an owner/admin request. |
+| `orders` | Exact tracking token and order, own account, fingerprint-matched checkout replay, scoped staff order, or authorized reporting | Checkout insert and scoped staff order updates. Other-order key collisions yield only occupancy. |
+| `inventory` | Authorized movement history or the actor's exact adjustment replay | Append reservations, releases, and approved adjustments. |
+| `audit` | Authorized overview | Append only, with the identified actor or guest checkout. |
+| `events` | Authorized analytics and aged retention counts | Append finite analytics dimensions and checkout completions. |
+| `rate_limits` | One bound hashed limiter key or expired counts | Atomic key-local upsert and counter increment. |
+| `media` | One requested image ID or owner/admin management | Authorized image insert. |
+| `carts` | Own account or authenticated checkout | Row locks, revision upsert, and the checkout revision fence. |
+| `preferences` | Own account preferences and export | Own language upsert. |
+| `customer_notes` | Exact authorized contact lookup | Authorized write at the same normalized phone number. |
+| `reviews` | Approved public reviews, own submission, or owner/admin moderation | Own review upsert only into pending state. Owner/admin moderation. |
+| `shipment_events` | Scoped staff order or order visible to the authenticated customer or tracking token | Append under the scoped staff actor and order. |
+| `notification_outbox` | Order/product event context, staff function, individual notification, or authorized worker | Append and deduplicate, acknowledge, claim, recover and retry with the existing leases. |
+| `staff_mfa` | Presented authenticated session, password-verified login, or the scoped enrollment/verification/rotation account | MFA lifecycle fields and row locks. Limited-login retirement remains unverified by the existing safety check. |
+| `mfa_challenges` | Presented challenge token or scoped account revocation | Bounded attempts and account/token-scoped creation or deletion. |
+| `mfa_recovery_codes` | Scoped MFA verification or rotation | Atomic use, issue and replacement of codes. |
+| `privacy_requests` | Own requests or authorized staff review of pending requests | Own request creation. The current API exposes review as a read. |
+| `courier_bookings` | Exact staff order scope or a separate limited tracking/report projection | Existing lifecycle and lease mutations under the exact order policy. |
+| `courier_booking_commands` | Same-order receipt at the exact replay key. A separate single-column reader projects collision occupancy only. | Append at the exact order and key. Polls claim the globally unique receipt before an external call. |
+
+The operator enters the role names explicitly and installs the package
+after migrations 001–016. The full install rejects unexpected roles,
+memberships, table ACLs, policies, DDL capability or temporary-table
+privileges on the runtime login. The operator owns policy evidence and the
+migration ledger. The private login can read the restricted digest view.
+The collision and tracking projection owners are independent NOLOGIN
+roles. PUBLIC, anon, and authenticated receive no application-table grants.
+The artifact remains gated off from startup and live use.
+[Operator entry point](../scripts/runtime-compatibility.sql) · [Column grants and policies](../scripts/runtime-business-access.sql)

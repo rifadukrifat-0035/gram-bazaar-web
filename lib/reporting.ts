@@ -1,5 +1,6 @@
+import { setRuntimeScope } from "./runtime-scope";
 import { publicTracking } from "./tracking";
-import { trackingFields } from "./tracking-query";
+import { hasRuntimeTrackingProjection, trackingFields } from "./tracking-query";
 import { assertCourierVisibility as assertBookingVisibility } from "./courier-safety";
 import { publicOrderItems, publicOrderHistory } from "./public-order";
 import { z } from "@/lib/zod-config";
@@ -65,6 +66,7 @@ export function orderFilters(url: URL) {
 export function orderWhere(
   url: URL,
   extra: { userId?: string; phone?: string } = {},
+  privateProjection = false,
 ) {
   const filters = orderFilters(url),
     args: unknown[] = [],
@@ -101,7 +103,7 @@ export function orderWhere(
           ]
         : [filters.booking];
     clauses.push(
-      `EXISTS(SELECT 1 FROM courier_bookings cb WHERE cb.order_id=orders.id AND cb.booking_state=ANY(${bind(states)}::text[]))`,
+      `EXISTS(SELECT 1 FROM ${privateProjection ? "gram_runtime_private.tracking_bookings" : "public.courier_bookings"} cb WHERE cb.order_id=orders.id AND cb.booking_state=ANY(${bind(states)}::text[]))`,
     );
   }
   if (filters.from)
@@ -128,7 +130,8 @@ export async function orderPage(
     .min(1)
     .max(100)
     .parse(url.searchParams.get("limit") ?? 25);
-  const { filters, args, clauses, bind } = orderWhere(url, extra),
+  const privateProjection = await hasRuntimeTrackingProjection();
+  const { filters, args, clauses, bind } = orderWhere(url, extra, privateProjection),
     scope = cursorScope("orders", { filters, ...extra });
   if (filters.booking && extra.userId) throw new Error("Forbidden");
   if (filters.booking) await assertBookingVisibility({ query });
@@ -140,7 +143,7 @@ export async function orderPage(
     );
   }
   const fields = extra.userId
-    ? `id,items,total,status,payment,history,review_status,created_at,${trackingFields}`
+    ? `id,items,total,status,payment,history,review_status,created_at,${trackingFields(privateProjection)}`
     : "id,jsonb_build_object('name',customer->>'name','phone',customer->>'phone','district',customer->>'district') AS customer,total,status,payment,method,review_status,created_at";
   const rows = (
     await query(
@@ -184,7 +187,7 @@ const numberRow = (row: any) =>
   );
 export async function financialReport(url: URL) {
   if (orderFilters(url).booking) await assertBookingVisibility({ query });
-  const { filters, args, clauses } = orderWhere(url),
+  const { filters, args, clauses } = orderWhere(url, {}, await hasRuntimeTrackingProjection()),
     where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
   // A repeatable-read snapshot keeps all sections consistent during concurrent order edits.
   return transaction(async (db) => {
@@ -239,7 +242,7 @@ export function csvCell(value: unknown) {
 }
 export async function exportOrders(url: URL) {
   if (orderFilters(url).booking) await assertBookingVisibility({ query });
-  const { args, clauses } = orderWhere(url);
+  const { args, clauses } = orderWhere(url, {}, await hasRuntimeTrackingProjection());
   const rows = (
     await query(
       `SELECT id,status,payment,method,shipment->>'courier' AS courier,subtotal,shipping,total,${cursorTimeSql("created_at")} AS created_utc FROM orders ${clauses.length ? "WHERE " + clauses.join(" AND ") : ""} ORDER BY COALESCE(created_at,'-infinity') DESC,id DESC LIMIT 1001`,
@@ -283,6 +286,7 @@ export async function exportOrders(url: URL) {
 }
 export async function customerRecord(url: URL) {
   const normalized = phone.parse(url.searchParams.get("phone"));
+  setRuntimeScope({ resource: normalized });
   const page = await orderPage(url, { phone: normalized });
   const summary = (
     await query(

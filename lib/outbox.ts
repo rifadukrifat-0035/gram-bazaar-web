@@ -1,3 +1,4 @@
+import { setRuntimeScope, withinRuntimeScope } from "./runtime-scope";
 import { randomUUID } from "node:crypto";
 import { z } from "@/lib/zod-config";
 import { query, transaction, type DB } from "./db";
@@ -196,6 +197,7 @@ export async function previewNotification(
     )
   ).rows[0];
   if (!row || !visible(role, row.kind)) throw new Error("Forbidden");
+  if (row.order_id) setRuntimeScope({ order: row.order_id });
   const order = row.order_id
     ? (await query("SELECT id,total FROM orders WHERE id=$1", [row.order_id]))
         .rows[0]
@@ -308,9 +310,9 @@ export async function processOutboxBatch(
     };
     const order = row.order_id
       ? (
-          await query("SELECT id,total,customer FROM orders WHERE id=$1", [
-            row.order_id,
-          ])
+          await withinRuntimeScope({ order: row.order_id }, () =>
+            query("SELECT id,total,customer FROM orders WHERE id=$1", [row.order_id]),
+          )
         ).rows[0]
       : null;
     const recipient =

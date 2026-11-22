@@ -1,7 +1,64 @@
 -- Operator-owned runtime provisioning after migrations 001–016.
 -- Supply runtime_role as a psql variable for the application's login role.
+\set ON_ERROR_STOP on
+\if :{?install_business_access}
+\else
+\set install_business_access false
+\endif
 BEGIN;
 SET LOCAL search_path = pg_catalog, pg_temp;
+
+\if :install_business_access
+-- The full policy package is a one-time operator action after all migrations.
+-- Role names are values here and quoted identifiers in the GRANT statements.
+SELECT pg_catalog.set_config('gram_bazaar.install_operator', :'operator_role', true);
+SELECT pg_catalog.set_config('gram_bazaar.install_runtime', :'runtime_role', true);
+DO $install$
+DECLARE
+  login pg_roles%ROWTYPE;
+BEGIN
+  IF current_user <> current_setting('gram_bazaar.install_operator') THEN
+    RAISE EXCEPTION 'Runtime provisioning requires the explicit operator role';
+  END IF;
+  SELECT * INTO STRICT login FROM pg_roles
+    WHERE rolname = current_setting('gram_bazaar.install_runtime');
+  IF NOT login.rolcanlogin OR login.rolsuper OR login.rolcreatedb
+    OR login.rolcreaterole OR login.rolreplication OR login.rolbypassrls
+    OR login.rolname = current_user
+    OR EXISTS (SELECT 1 FROM pg_auth_members WHERE member = login.oid OR roleid = login.oid)
+    OR has_database_privilege(login.oid, current_database(), 'CREATE,TEMPORARY')
+    OR EXISTS (SELECT 1 FROM pg_namespace WHERE has_schema_privilege(login.oid, oid, 'CREATE'))
+    OR EXISTS (
+      SELECT 1 FROM pg_shdepend d
+      WHERE d.refclassid = 'pg_authid'::regclass AND d.refobjid = login.oid
+        AND d.deptype = 'o' AND (d.dbid = 0 OR d.dbid = (SELECT oid FROM pg_database WHERE datname=current_database()))
+    )
+  THEN RAISE EXCEPTION 'Unexpected privileges on runtime login';
+  END IF;
+  IF (SELECT count(*) FROM public.schema_migrations) <> 16
+    OR (SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r') <> 24
+    OR (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname <> 'schema_migrations'
+         AND c.relrowsecurity) <> 23
+    OR EXISTS (SELECT 1 FROM pg_policy p JOIN pg_class c ON c.oid=p.polrelid
+               JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public')
+    OR EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      JOIN pg_roles r ON r.rolname IN ('anon','authenticated',login.rolname)
+      WHERE n.nspname='public' AND c.relkind='r'
+        AND (has_table_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+          OR has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,REFERENCES'))
+    )
+    OR EXISTS (
+      SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      CROSS JOIN LATERAL aclexplode(c.relacl) a
+      WHERE n.nspname='public' AND c.relkind='r' AND a.grantee=0
+    )
+  THEN RAISE EXCEPTION 'Unexpected migrated catalog or existing policies/ACLs';
+  END IF;
+END $install$;
+GRANT USAGE ON SCHEMA public TO :"runtime_role";
+\endif
 
 CREATE VIEW public.runtime_migration_evidence WITH (security_barrier = true) AS
 SELECT count(*)::int AS applied,
@@ -68,6 +125,11 @@ CREATE POLICY runtime_courier_command_collision ON public.courier_booking_comman
 
 CREATE SCHEMA gram_runtime_private;
 REVOKE ALL ON SCHEMA gram_runtime_private FROM PUBLIC;
+SELECT DISTINCT format('REVOKE ALL ON SCHEMA gram_runtime_private FROM %I', r.rolname)
+FROM pg_namespace n CROSS JOIN LATERAL aclexplode(n.nspacl) a
+JOIN pg_roles r ON r.oid=a.grantee
+WHERE n.nspname='gram_runtime_private' AND a.grantee<>n.nspowner
+\gexec
 GRANT USAGE ON SCHEMA gram_runtime_private TO :"runtime_role";
 CREATE VIEW gram_runtime_private.courier_command_collision
   WITH (security_barrier = true) AS
@@ -88,5 +150,9 @@ GRANT CREATE ON SCHEMA gram_runtime_private TO gram_courier_collision_reader;
 ALTER VIEW gram_runtime_private.courier_command_collision OWNER TO gram_courier_collision_reader;
 REVOKE CREATE ON SCHEMA gram_runtime_private FROM gram_courier_collision_reader;
 GRANT SELECT ON gram_runtime_private.courier_command_collision TO :"runtime_role";
+
+\if :install_business_access
+\ir runtime-business-access.sql
+\endif
 
 COMMIT;

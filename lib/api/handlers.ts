@@ -1,5 +1,6 @@
+import { setRuntimeScope, withinRuntimeScope } from "@/lib/runtime-scope";
 import { publicTracking } from "@/lib/tracking";
-import { trackingFields } from "@/lib/tracking-query";
+import { hasRuntimeTrackingProjection, trackingFields } from "@/lib/tracking-query";
 import { reviewActionSchema, dispatchEligible } from "@/lib/order-review";
 import {
   bookCourierPayloadSchema,
@@ -102,14 +103,20 @@ const challengeFailure = () => new Error("Invalid verification code");
 async function lockChallengeAccount(tx: DB, challenge: string) {
   const pending=(await tx.query("SELECT user_id FROM mfa_challenges WHERE token_hash=$1",[hash(challenge)])).rows[0];
   if(!pending) return false;
+  setRuntimeScope({ account: pending.user_id });
   return !!(await tx.query("SELECT id FROM users WHERE id=$1 FOR NO KEY UPDATE",[pending.user_id])).rows[0];
 }
 
 
 
-export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
+export function dispatchApiRequest(req: Request, parsed: ApiRequest) {
+  return withinRuntimeScope({ operation: parsed.route, write: parsed.mut }, () => dispatchScopedRequest(req, parsed));
+}
+
+async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
   const { path, route, mut, body: b } = parsed;
   if (route.startsWith("media/") && !mut) {
+    setRuntimeScope({ operation: "media", resource: path[1] });
     const m = (
       await query("SELECT mime,data FROM media WHERE id=$1", [path[1]])
     ).rows[0];
@@ -140,11 +147,17 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const t = req.headers
       .get("cookie")
       ?.match(/(?:^|; )gram_session=([^;]+)/)?.[1];
-    if (t) await query("DELETE FROM sessions WHERE token=$1", [hash(t)]);
+    if (t) {
+      setRuntimeScope({ session: hash(t) });
+      await query("DELETE FROM sessions WHERE token=$1", [hash(t)]);
+    }
     const r = json({ ok: true });
     r.cookies.set("gram_session", "", { maxAge: 0, path: "/" });
     const challenge = getChallenge(req);
-    if (challenge) await query("DELETE FROM mfa_challenges WHERE token_hash=$1", [hash(challenge)]);
+    if (challenge) {
+      setRuntimeScope({ challenge: hash(challenge) });
+      await query("DELETE FROM mfa_challenges WHERE token_hash=$1", [hash(challenge)]);
+    }
     clearChallengeCookie(r);
     return r;
   }
@@ -176,13 +189,15 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       .parse(b);
     await rateLimit("login:" + v.email, 15);
     await rateLimit("login-global", 300, 60);
-    let u = (await query("SELECT * FROM users WHERE email=$1", [v.email]))
+    setRuntimeScope({ email: v.email });
+    let u = (await query("SELECT id,email,name,password,role FROM users WHERE email=$1", [v.email]))
       .rows[0];
     const token = randomBytes(32).toString("hex");
     if (route === "auth/register") {
       if (u || !v.name)
         throw new Error("Unable to register with these details");
       const id = randomUUID();
+      setRuntimeScope({ account: id });
       const derivedPassword = await passwordHashAsync(v.password);
       // An account and its initial session commit atomically.
       await transaction(async (db) => {
@@ -199,6 +214,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     } else {
       if (!u || !(await passwordMatchesAsync(v.password, u.password)))
         throw new Error("Invalid email or password");
+      setRuntimeScope({ account: u.id });
       if (PRIVILEGED_ROLES.has(u.role) && staffNeedsMfa()) {
         // No password-only privileged session, even if MFA is not yet enrolled.
         // Missing key fails closed without impacting guest/customer checkout.
@@ -245,6 +261,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const input = z.object({ enrollmentCode: z.string().min(1).max(256) }).strict().parse(b);
     const challenge = getChallenge(req);
     if (!challenge) throw challengeFailure();
+    setRuntimeScope({ challenge: hash(challenge) });
     await rateLimit("mfa-setup:" + hash(challenge), 5, 300);
     if (!validMfaEnrollmentInvite(input.enrollmentCode)) throw challengeFailure();
     const keyring = mfaKeyring();
@@ -275,6 +292,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const value = z.object({ code: z.string().min(6).max(80) }).strict().parse(b);
     const challenge = getChallenge(req);
     if (!challenge) throw challengeFailure();
+    setRuntimeScope({ challenge: hash(challenge) });
     await rateLimit("mfa-global", 500, 60);
     await rateLimit("mfa-challenge:" + hash(challenge), 8, 300);
     const keyring = mfaKeyring();
@@ -456,9 +474,11 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
     const v = z
       .object({ id: z.string().max(30), token: z.string().max(100) })
       .parse(b);
+    setRuntimeScope({ order: v.id, orderToken: hash(v.token) });
+    const privateProjection = await hasRuntimeTrackingProjection();
     const o = (
       await query(
-        `SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,review_status,created_at,${trackingFields} FROM orders WHERE id=$1 AND token_hash=$2`,
+        `SELECT id,items,subtotal,shipping,total,status,payment,method,shipment,history,review_status,created_at,${trackingFields(privateProjection)} FROM orders WHERE id=$1 AND token_hash=$2`,
         [v.id, hash(v.token)],
       )
     ).rows[0];
@@ -668,6 +688,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
       const locale = z
         .enum(["bn", "en"])
         .parse(parsed.url.searchParams.get("locale") ?? "en");
+      setRuntimeScope({ resource: id });
       return json(await previewNotification(id, u.role, locale));
     }
     if (route === "admin/notifications/acknowledge" && mut) {
@@ -675,6 +696,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         .object({ id: z.string().min(1).max(100) })
         .strict()
         .parse(b);
+      setRuntimeScope({ resource: value.id });
       return json(await acknowledgeNotification(value.id, u));
     }
     if (route === "admin/notifications/sweep" && mut) {
@@ -721,6 +743,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           note: z.string().max(1500),
         })
         .parse(b);
+      setRuntimeScope({ resource: v.phone });
       await query(
         "INSERT INTO customer_notes(phone,note) VALUES($1,$2) ON CONFLICT(phone) DO UPDATE SET note=$2",
         [v.phone, v.note],
@@ -817,6 +840,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         .min(1)
         .max(80)
         .parse(parsed.url.searchParams.get("id"));
+      setRuntimeScope({ order: id });
       const snapshot = await transaction(async (db) => {
         const order = (
           await db.query(
@@ -876,6 +900,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
         const revision=z.number().int().nonnegative().max(2147483646).parse(v.expectedRevision);
         return json(await updateOrder(v.id,v.status,u.id,revision));
       }
+      setRuntimeScope({ order: v.id });
       await transaction(async (db) => {
         // Serialize role revocation before locking the order, as review services do.
         const actor=(await db.query("SELECT role FROM users WHERE id=$1 FOR SHARE",[u.id])).rows[0];
@@ -991,6 +1016,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
           "Non-mass package pricing is not supported for sale yet",
           400,
         );
+      setRuntimeScope({ resource: v.id });
       await transaction(async (db) => {
         const old = (
           await db.query("SELECT * FROM products WHERE id=$1 FOR UPDATE", [
@@ -1139,6 +1165,7 @@ export async function dispatchApiRequest(req: Request, parsed: ApiRequest) {
               .record(z.string().max(50), z.string().max(5000))
               .parse(b.expectedContent)
           : undefined;
+      setRuntimeScope({ resource: key });
       await transaction(async (db) => {
         if (key === "shipping") {
           if (b.expectedShipping === undefined)

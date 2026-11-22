@@ -1,3 +1,4 @@
+import { setRuntimeScope } from "./runtime-scope";
 import {
   assertCourierDispatchClear,
   assertCourierReviewMutable,
@@ -13,7 +14,7 @@ import { assertProductDelivery } from "./shipping-rules";
 import { quantityAllowed } from "./purchase-rules";
 import { supportsCurrentWeightPricing } from "./product-package";
 import { randomUUID } from "node:crypto";
-import { transaction, DB } from "./db";
+import { scopedTransaction, DB } from "./db";
 import {
   checkoutSchema,
   lineTotal,
@@ -30,7 +31,10 @@ export async function createOrder(
 ) {
   const v = checkoutSchema.parse(input);
   const fingerprint = hash(JSON.stringify(v));
-  return transaction(async (db) => {
+  return scopedTransaction({
+    operation: "checkout", account: userId, requestKey: v.key,
+    requestHash: fingerprint, products: v.items.map(({ id }) => id),
+  }, async (db) => {
     // Serialize only retries of this submission. Hash collisions merely wait;
     // product/account row locks still protect stock and the post-checkout cart fence.
     await db.query(
@@ -47,6 +51,16 @@ export async function createOrder(
       if (prior.request_hash !== fingerprint || prior.user_id !== userId)
         throw new Error("Submission key already used");
       return { id: prior.id, total: prior.total };
+    }
+    const collisionView = (await db.query(
+      "SELECT pg_catalog.to_regclass('gram_runtime_private.checkout_key_collision') IS NOT NULL AS installed",
+    )).rows[0]?.installed;
+    if (collisionView) {
+      const { rows: [collision] } = await db.query(
+        "SELECT occupied FROM gram_runtime_private.checkout_key_collision",
+      );
+      if (collision?.occupied === true) throw new Error("Submission key already used");
+      if (collision?.occupied !== false) throw new Error("Checkout replay is unavailable");
     }
     if (userId)
       await db.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
@@ -123,6 +137,7 @@ export async function createOrder(
         v.customer.district,
       ),
       id = "GB-" + randomUUID().slice(0, 8).toUpperCase();
+    setRuntimeScope({ order: id });
     if (
       ![subtotal, cost, subtotal + shipping].every(
         (n) => Number.isSafeInteger(n) && n >= 0 && n <= 2000000000,
@@ -248,6 +263,7 @@ async function lockOrderActor(db: DB, actor: string) {
   ).rows[0];
   if (!u || !["owner", "admin", "orders"].includes(u.role))
     throw new Error("Forbidden");
+  setRuntimeScope({ role: u.role });
 }
 async function lockedOrder(db: DB, id: string) {
   const o = (
@@ -339,7 +355,7 @@ export async function updateOrder(
 ) {
   if (status === "confirmed")
     throw new OrderReviewError("Use the explicit order approval action");
-  return transaction(async (db) => {
+  return scopedTransaction({ operation: "order-work", account: actor, order: id }, async (db) => {
     await lockOrderActor(db, actor);
     const o = await lockedOrder(db, id);
     if (expectedRevision !== undefined)
@@ -354,7 +370,7 @@ export async function updateOrder(
 }
 export async function reviewOrder(id: string, input: unknown, actor: string) {
   const v = reviewActionSchema.parse(input);
-  return transaction(async (db) => {
+  return scopedTransaction({ operation: "order-work", account: actor, order: id }, async (db) => {
     await lockOrderActor(db, actor);
     const o = await lockedOrder(db, id);
     assertReviewRevision(o, v.expectedRevision);

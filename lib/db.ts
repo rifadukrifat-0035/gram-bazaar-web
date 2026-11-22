@@ -4,6 +4,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { readMigrationFiles, migrationStatus } from "./migration-plan";
 import { validateStartupConfig } from "./startup-config";
+import { assertRuntimeBusinessAccess } from "./runtime-access";
+import { runtimeScopeValue, withinRuntimeScope, type RuntimeScope } from "./runtime-scope";
 import {
   assertLeastPrivilegeRuntimeIdentity,
   runtimeDatabasePoolConfig,
@@ -64,7 +66,10 @@ export async function database(): Promise<any> {
   }
 }
 export async function query(sql: string, args: any[] = []) {
-  return (await database()).query(sql, args);
+  const db = await database();
+  if (db instanceof PGlite || runtimeScopeValue() === undefined)
+    return db.query(sql, args);
+  return transaction((client) => client.query(sql, args), db);
 }
 export async function transaction<T>(
   fn: (db: DB) => Promise<T>,
@@ -73,18 +78,46 @@ export async function transaction<T>(
   const db = provided ?? (await database());
   if (db instanceof PGlite) return db.transaction(fn);
   const c = await db.connect();
+  let releaseError: Error | undefined;
   try {
     await c.query("BEGIN");
-    const result = await fn(c);
+    let appliedScope: string | undefined;
+    let grantsChecked = false;
+    const scoped = {
+      async query(sql: string, args?: any[]) {
+        const desired = runtimeScopeValue();
+        // Isolation level and read-only mode must precede the first query.
+        if (desired !== undefined && !/^SET TRANSACTION\b/i.test(sql.trim())) {
+          if (!grantsChecked) {
+            await assertRuntimeBusinessAccess(c, process.env.NODE_ENV === "production");
+            grantsChecked = true;
+          }
+          if (desired !== appliedScope) {
+            await c.query("SELECT pg_catalog.set_config('gram_bazaar.runtime_scope', $1, true)", [desired]);
+            appliedScope = desired;
+          }
+        }
+        return c.query(sql, args);
+      },
+    };
+    const result = await fn(scoped);
     await c.query("COMMIT");
     return result;
-  } catch (e) {
-    await c.query("ROLLBACK");
-    throw e;
+  } catch (error) {
+    try {
+      await c.query("ROLLBACK");
+    } catch (rollbackError) {
+      releaseError = rollbackError instanceof Error ? rollbackError : new Error("Rollback failed");
+    }
+    throw error;
   } finally {
-    c.release();
+    c.release(releaseError);
   }
 }
+export function scopedTransaction<T>(scope: RuntimeScope, fn: (db: DB) => Promise<T>) {
+  return withinRuntimeScope(scope, () => transaction(fn));
+}
+
 // Shared transaction-scoped advisory lock coordinates concurrent PostgreSQL
 // migrators; never use this SQL on embedded PGlite test transactions.
 const MIGRATION_LOCK_ID = "73429160502026";

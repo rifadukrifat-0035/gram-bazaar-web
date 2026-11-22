@@ -1,7 +1,7 @@
 import { lowStockEvent } from "./outbox";
 import { z } from "@/lib/zod-config";
 import { randomUUID } from "node:crypto";
-import { query, transaction, type DB } from "./db";
+import { query, scopedTransaction, type DB } from "./db";
 import { audit } from "./orders";
 import { hash } from "./auth";
 const adjustmentSchema = z.object({
@@ -46,7 +46,8 @@ export async function adjustInventory(
   )
     throw new Error("Forbidden");
   const fingerprint = hash(JSON.stringify({ ...v, actor: actor.id }));
-  return transaction(async (db) => {
+  return scopedTransaction({ operation: "admin/inventory/adjust", account: actor.id,
+    role: actor.role, order: v.orderId, resource: v.productId, requestKey: v.key }, async (db) => {
     let order: any;
     if (v.kind === "return_quarantine") {
       if (!v.orderId)

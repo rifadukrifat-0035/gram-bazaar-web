@@ -1,5 +1,9 @@
+import { withinRuntimeScope } from "./runtime-scope";
 import { query } from "./db";
-export async function getCatalog() {
+export function getCatalog() {
+  return withinRuntimeScope({ operation: "catalog", account: null, role: null }, readCatalog);
+}
+async function readCatalog() {
   const products = (
     await query(
       "SELECT id,sku,en,bn,description_en,description_bn,category,price,stock-reserved AS stock,threshold,status,weights,package_value,package_unit,shipping_weight_grams,image,featured,gallery,min_quantity,max_quantity,quantity_step,delivery_rules FROM products WHERE status NOT IN ('draft','discontinued') ORDER BY created_at,id",

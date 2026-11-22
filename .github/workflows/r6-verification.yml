@@ -59,6 +59,8 @@ jobs:
         run: node scripts/verify-r5-review-postgres.mjs
       - name: Verify staging least-privilege roles and RLS (offline container)
         run: node scripts/verify-staging-roles-postgres.mjs
+      - name: Verify complete runtime grants and scoped API flows (offline container)
+        run: node scripts/verify-staging-roles-postgres.mjs --business
 
   quality:
     runs-on: ubuntu-latest

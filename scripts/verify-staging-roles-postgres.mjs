@@ -14,6 +14,7 @@ const docker = (args, options = {}) => execFileSync(
 const mount = (source, target) => [
   "--mount", `type=bind,src=${path.resolve(source)},dst=${target},readonly`,
 ];
+const business = process.argv.includes("--business");
 let created = false;
 
 try {
@@ -25,6 +26,11 @@ try {
     ),
     ...mount(process.execPath, "/runtime/node"),
     ...mount("scripts/runtime-compatibility.sql", "/runtime/compatibility.sql"),
+    ...(business ? [
+      ...mount("app/api", "/app/app/api"),
+      ...mount("scripts/runtime-business-access.sql", "/runtime/runtime-business-access.sql"),
+      ...mount("scripts/verify-runtime-business.ts", "/app/scripts/verify-runtime-business.ts"),
+    ] : []),
     "postgres:17-bookworm"]);
   created = true;
   let ready = false;
@@ -40,7 +46,12 @@ try {
     }
   }
   if (!ready) throw new Error("Disposable PostgreSQL failed to start");
-  docker(["exec", "-i", "--workdir", "/app", "--env", "NODE_ENV=test",
+  if (business) {
+    docker(["exec", "--workdir", "/app", "--env", "NODE_ENV=test",
+      "--env", "GRAM_W02_DISPOSABLE=owned-network-none",
+      name, "/runtime/node", "--import", "tsx", "scripts/verify-runtime-business.ts"],
+      { stdio: "inherit", timeout: 120000 });
+  } else docker(["exec", "-i", "--workdir", "/app", "--env", "NODE_ENV=test",
     name, "/runtime/node", "--import", "tsx", "--input-type=module", "-"],
   { input: `
 import assert from "node:assert/strict";
