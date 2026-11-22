@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { randomId } from "@/lib/browser-id";
-import { assertProductDelivery } from "@/lib/shipping-rules";
+import { assertProductDelivery, shipmentGrams } from "@/lib/shipping-rules";
 import { errorLabel } from "@/lib/locale";
 import { shippingFee } from "@/lib/domain";
 import { api, money } from "./client";
@@ -111,16 +111,21 @@ export default function Checkout({
     confirmationHeading.current?.focus({ preventScroll: true });
     confirmationHeading.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [result]);
-  const grams = lines.reduce(
-    (s: number, i: any) => s + i.weight * i.quantity,
-    0,
-  );
   let fee = 0, deliveryError = "";
   try {
-    fee = shippingFee(data.shipping,method,grams,form.district);
-    const needed = new Map<string,{id:string;grams:number;delivery_rules:any}>();
-    for(const line of lines){const current=needed.get(line.id);needed.set(line.id,{id:line.id,grams:(current?.grams??0)+line.weight*line.quantity,delivery_rules:line.p?.delivery_rules});}
-    assertProductDelivery([...needed.values()],method,form.district);
+    const requireEvidence = data.requireMerchantFulfillmentEvidence === true;
+    const needed = new Map<string, { id: string; grams: number; delivery_rules?: NonNullable<CartLine["p"]>["delivery_rules"] }>();
+    let grams = 0;
+    for (const line of lines) {
+      const current = needed.get(line.id);
+      const gross = shipmentGrams(line.p ?? { weights: [] }, line.weight, line.quantity, requireEvidence);
+      grams += gross;
+      needed.set(line.id, { id: line.id, grams: (current?.grams ?? 0) + gross, delivery_rules: line.p?.delivery_rules });
+    }
+    if (lines.length) {
+      fee = shippingFee(data.shipping, method, grams, form.district, requireEvidence);
+      assertProductDelivery([...needed.values()], method, form.district);
+    }
   } catch(error:any) { deliveryError = errorLabel(error.message,lang); }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -338,11 +343,11 @@ export default function Checkout({
           </div>
           <div className="total">
             <span>{t("ডেলিভারি", "Delivery")}</span>
-            <b>{money(fee)}</b>
+            <b>{deliveryError ? t("পাওয়া যায়নি", "Unavailable") : money(fee)}</b>
           </div>
           <div className="total final">
             <span>{t("সর্বমোট", "Total")}</span>
-            <b>{money(subtotal + fee)}</b>
+            <b>{deliveryError ? "—" : money(subtotal + fee)}</b>
           </div>
           <label className="check policy-check">
             <input

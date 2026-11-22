@@ -12,6 +12,7 @@ export default function ShippingSettingsForm({
 }) {
   const [draft, setDraft] = useState(initial),
     [expected, setExpected] = useState(initial),
+    [approved, setApproved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
@@ -86,6 +87,8 @@ export default function ShippingSettingsForm({
         setError("");
         setMessage("");
         const payload = structuredClone(draft);
+        delete payload.merchantApproved;
+        if (approved) payload.merchantApproved = true;
         payload.hubs = payload.hubs.map((s) => s.trim()).filter(Boolean);
         if (payload.zones)
           payload.zones = payload.zones.map((zone) => ({
@@ -99,6 +102,7 @@ export default function ShippingSettingsForm({
             expectedShipping: expected,
           });
           setExpected(payload);
+          setApproved(false);
           setMessage(
             "Delivery settings saved. These are merchant charges, not courier quotations.",
           );
@@ -117,6 +121,10 @@ export default function ShippingSettingsForm({
         delivery timing is promised by a provider.
       </p>
       <fieldset disabled={busy} className="shipping-controls">
+        <label className="check">
+          <input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
+          I confirm these rates, destinations and pickup hubs are approved for customer checkout
+        </label>
         <div className="form-grid">
           {rateFields("home")}
           {rateFields("hub")}

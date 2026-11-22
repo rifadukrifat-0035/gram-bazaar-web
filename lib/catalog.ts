@@ -1,5 +1,6 @@
 import { withinRuntimeScope } from "./runtime-scope";
 import { query } from "./db";
+import { requiresMerchantFulfillmentEvidence } from "./merchant-fulfillment";
 export function getCatalog() {
   return withinRuntimeScope({ operation: "catalog", account: null, role: null }, readCatalog);
 }
@@ -12,6 +13,7 @@ async function readCatalog() {
   const settings = (await query("SELECT * FROM settings WHERE key IN ('shipping','content')")).rows;
   return {
     products,
+    requireMerchantFulfillmentEvidence: requiresMerchantFulfillmentEvidence(),
     reviews:(await query("SELECT product_id,rating,message FROM reviews WHERE moderation='approved' ORDER BY created_at DESC LIMIT 24")).rows,
     categories: (await query("SELECT * FROM categories ORDER BY id")).rows,
     ...Object.fromEntries(settings.map((s: any) => [s.key, s.value])),

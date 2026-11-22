@@ -1007,14 +1007,6 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
       const v = productSchema.parse(
         u.role === "inventory" ? { ...b, cost: 0 } : b,
       );
-      if (
-        v.status === "active" &&
-        !supportsCurrentWeightPricing(v.package_unit)
-      )
-        throw new ApiError(
-          "Non-mass package pricing is not supported for sale yet",
-          400,
-        );
       setRuntimeScope({ resource: v.id });
       await transaction(async (db) => {
         const old = (
@@ -1022,6 +1014,9 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
             v.id,
           ])
         ).rows[0];
+        const packageUnit = v.package_unit ?? old?.package_unit ?? "kg";
+        if (v.status === "active" && !supportsCurrentWeightPricing(packageUnit))
+          throw new ApiError("Non-mass package pricing is not supported for sale yet", 400);
         if (old && v.stock < old.reserved)
           throw new Error("Stock cannot be below reserved quantity");
         if (u.role === "inventory" && (!old || v.price !== old.price))
@@ -1091,7 +1086,7 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
             v.package_value === undefined
               ? (old?.package_value ?? null)
               : v.package_value,
-            v.package_unit ?? old?.package_unit ?? "kg",
+            packageUnit,
             v.shipping_weight_grams === undefined
               ? (old?.shipping_weight_grams ?? null)
               : v.shipping_weight_grams,
@@ -1186,6 +1181,8 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
               row?.value[field] !== undefined
             )
               (value as any)[field] = row.value[field];
+          // Approval is an explicit attestation on this save. An old editor
+          // can update rates, but cannot carry forward a previous attestation.
           shippingSettingsSchema.parse(value);
         }
         if (key === "content") {

@@ -219,6 +219,9 @@ export const KNOWN_SAFE_CLIENT_MESSAGES = new Set([
   "Unsupported price precision",
   // Shipping & Delivery
   "Delivery method unavailable",
+  "Delivery rates are awaiting merchant approval",
+  "A product is missing a verified shipping weight",
+  "Invalid shipping weight",
   "Destination is not supported by the configured delivery zones",
   "Package exceeds the delivery zone weight limit",
   "Delivery quote exceeds supported money limits",

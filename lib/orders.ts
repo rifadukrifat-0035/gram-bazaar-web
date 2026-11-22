@@ -10,7 +10,8 @@ import {
   assertOrderAvailability,
   OrderReviewError,
 } from "./order-review";
-import { assertProductDelivery } from "./shipping-rules";
+import { assertProductDelivery, shipmentGrams } from "./shipping-rules";
+import { requiresMerchantFulfillmentEvidence } from "./merchant-fulfillment";
 import { quantityAllowed } from "./purchase-rules";
 import { supportsCurrentWeightPricing } from "./product-package";
 import { randomUUID } from "node:crypto";
@@ -64,11 +65,13 @@ export async function createOrder(
     }
     if (userId)
       await db.query("SELECT id FROM users WHERE id=$1 FOR UPDATE", [userId]);
+    const requireEvidence = requiresMerchantFulfillmentEvidence();
     const settings = (
       await db.query(
         "SELECT value FROM settings WHERE key='shipping' FOR SHARE",
       )
-    ).rows[0].value;
+    ).rows[0]?.value;
+    if (!settings) throw new Error("Delivery method unavailable");
     if (v.method === "hub" && !settings.hubs.includes(v.customer.hub))
       throw new Error("Unsupported pickup hub");
     const needed = new Map<string, number>();
@@ -105,13 +108,16 @@ export async function createOrder(
     let subtotal = 0,
       cost = 0,
       grams = 0;
+    const deliveryWeights = new Map<string, number>();
     const items = v.items.map((i) => {
       const p = products.get(i.id);
       if (!p.weights.includes(i.weight)) throw new Error("Invalid weight");
       const total = lineTotal(p.price, i.weight, i.quantity);
       subtotal += total;
       cost += lineTotal(p.cost, i.weight, i.quantity);
-      grams += i.weight * i.quantity;
+      const gross = shipmentGrams(p, i.weight, i.quantity, requireEvidence);
+      grams += gross;
+      deliveryWeights.set(i.id, (deliveryWeights.get(i.id) ?? 0) + gross);
       return {
         ...i,
         en: p.en,
@@ -122,7 +128,7 @@ export async function createOrder(
       };
     });
     assertProductDelivery(
-      [...needed].map(([id, grams]) => ({
+      [...deliveryWeights].map(([id, grams]) => ({
         id,
         grams,
         delivery_rules: products.get(id).delivery_rules,
@@ -135,6 +141,7 @@ export async function createOrder(
         v.method,
         grams,
         v.customer.district,
+        requireEvidence,
       ),
       id = "GB-" + randomUUID().slice(0, 8).toUpperCase();
     setRuntimeScope({ order: id });

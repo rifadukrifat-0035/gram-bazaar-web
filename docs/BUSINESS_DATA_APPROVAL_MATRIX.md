@@ -1,47 +1,52 @@
 # Business Data Approval Matrix
 
-Date: 2026-11-09 (Asia/Dhaka)
+Date: 2026-11-22 (Asia/Dhaka)
 
-Status values: `OPEN`, `EVIDENCE NEEDED`, `OWNER APPROVED`, `PROVIDER VERIFIED`, `NOT APPLICABLE`.
+Statuses are `SOURCE_VERIFIED`, `OWNER_PENDING`, `PROVIDER_VERIFICATION_REQUIRED`, `BLOCKED_EXTERNAL`, and `NOT_APPLICABLE`. Engineering verification does not grant merchant approval.
 
 Do not replace an unknown with a guessed value. Every release-critical item needs a source of truth and an explicit approval record.
 
 | Area | Required fact | Source of truth | Current evidence | Approval status | Gate affected |
 | --- | --- | --- | --- | --- | --- |
-| Catalogue | Final active product list | Owner inventory/catalogue | Engineering catalogue is demonstrative | OPEN | B |
-| Catalogue | Final category mapping | Owner | Existing categories | OPEN | B |
-| Media | Authentic photos | Owner/original photographer | Demo/illustrative media only in some areas | EVIDENCE NEEDED | B |
-| Media | Rights/permission | Owner/licensor | Not established by CI | EVIDENCE NEEDED | B |
-| Copy | Bengali descriptions | Owner | Development copy exists | OPEN | B |
-| Copy | English descriptions | Owner | Development copy exists | OPEN | B |
-| Pricing | Selling price per product | Owner/accounting | Development values may exist | OPEN | B |
-| Pricing | Promotion rules | Owner | Not production-approved | OPEN | B |
-| Inventory | Actual sellable stock | Owner/stock count | Test/dev stock not authoritative | OPEN | B |
-| Claims | Origin/source claims | Supplier/production records | Not externally verified | EVIDENCE NEEDED | B |
-| Claims | Fresh/chemical-free/organic claims | Documentary evidence | Must not be inferred | EVIDENCE NEEDED | B |
-| Mustard oil | 5 L package confirmation | Owner/product packaging | Metadata says 5 L draft | OPEN | B |
-| Mustard oil | Approved selling price | Owner | Draft intention exists; not approval | OPEN | B |
-| Mustard oil | Production/acquisition cost | Owner/accounting | Unknown | OPEN | B |
-| Mustard oil | Gross shipping weight | Physical measurement | `shipping_weight_grams=NULL` | EVIDENCE NEEDED | B |
-| Mustard oil | Available stock | Physical stock count | Current stock is 0 | OPEN | B |
-| Mustard oil | Unit-pricing semantics | Owner/business rule | Non-mass pricing fails closed | OPEN | B |
-| Mustard oil | Liquid-delivery restrictions | Courier/provider + owner | No approved rule | PROVIDER VERIFIED required | B/C |
-| Mustard oil | Explicit sale authorization | Owner | Draft/non-orderable | OPEN | B |
-| Delivery | Home-delivery charges | Courier contract + owner policy | Development config not authoritative | PROVIDER VERIFIED required | B/C |
-| Delivery | Alternative/hub charges | Courier contract + owner policy | Development config not authoritative | PROVIDER VERIFIED required | B/C |
-| Delivery | Extra-weight rules | Courier/provider | Not verified for production | PROVIDER VERIFIED required | C |
-| Delivery | Coverage/exceptions | Courier/provider | Steadfast public site claims nationwide service | PROVIDER VERIFIED required for merchant terms | C |
-| COD | Collection/settlement procedure | Provider contract/account | Engineering ledger only | PROVIDER VERIFIED required | B/C |
-| Returns | Failed delivery handling | Provider contract + owner policy | App supports states, not business contract | OPEN | B/C |
-| Returns | Return charge/policy | Provider contract + owner policy | Must be approved | OPEN | B/C |
-| Support | Public phone/email | Owner | Not approved | OPEN | B |
-| Privacy | Privacy notice | Owner/legal review | Draft route exists | OPEN | B |
-| Terms | Terms | Owner/legal review | Draft route exists | OPEN | B |
-| Returns policy | Public wording | Owner/legal review | Draft route exists | OPEN | B |
-| Delivery policy | Public wording | Owner/provider facts | Draft route exists | OPEN | B |
-| Business identity | Legal/trading identity | Owner | Not verified by engineering | OPEN | B |
-| Domain | Public domain | Owner | Not authorized | OPEN | B/C |
-| Indexing | Search-engine launch approval | Owner | Current app is noindex/disallow-all | OPEN | B/C |
+| Catalogue | Final active product list | Owner inventory/catalogue | Engineering catalogue is demonstrative | OWNER_PENDING | B |
+| Jaggery | Sellable variants, pack sizes and measured gross weight for each | Owner / physical measurement | Development variants require confirmation | OWNER_PENDING | B |
+| Seasonal produce | Mango and future items, season, sellable packs, price, stock and measured weight | Owner / physical measurement | Keep future items unavailable until evidence is complete | OWNER_PENDING | B |
+| Catalogue | Final category mapping | Owner | Existing categories | OWNER_PENDING | B |
+| Media | Authentic photos | Owner/original photographer | Demo/illustrative media only in some areas | OWNER_PENDING | B |
+| Media | Rights/permission | Owner/licensor | Not established by CI | OWNER_PENDING | B |
+| Copy | Bengali descriptions | Owner | Development copy exists | OWNER_PENDING | B |
+| Copy | English descriptions | Owner | Development copy exists | OWNER_PENDING | B |
+| Pricing | Selling price per product | Owner/accounting | Development values may exist | OWNER_PENDING | B |
+| Pricing | Promotion rules | Owner | Not production-approved | OWNER_PENDING | B |
+| Inventory | Actual sellable stock | Owner/stock count | Test/dev stock not authoritative | OWNER_PENDING | B |
+| Claims | Origin/source claims | Supplier/production records | Not externally verified | OWNER_PENDING | B |
+| Claims | Fresh/chemical-free/organic claims | Documentary evidence | Must not be inferred | OWNER_PENDING | B |
+| Mustard oil | 5 L package confirmation | Owner/product packaging | Metadata says 5 L draft | OWNER_PENDING | B |
+| Mustard oil | Approved selling price | Owner | Draft intention exists; not approval | OWNER_PENDING | B |
+| Mustard oil | Production/acquisition cost | Owner/accounting | Unknown | OWNER_PENDING | B |
+| Mustard oil | Gross shipping weight | Physical measurement | `shipping_weight_grams=NULL` | OWNER_PENDING | B |
+| Mustard oil | Available stock | Physical stock count | Current stock is 0 | OWNER_PENDING | B |
+| Mustard oil | Unit-pricing semantics | Owner/business rule | Non-mass pricing fails closed | OWNER_PENDING | B |
+| Mustard oil | Liquid-delivery restrictions | Courier/provider + owner | No approved rule | PROVIDER_VERIFICATION_REQUIRED | B/C |
+| Mustard oil | Explicit sale authorization | Owner | Draft/non-orderable | OWNER_PENDING | B |
+| Delivery | Gross parcel weight per sellable variant | Owner / physical measurement | One gross weight can represent a product with one supported net-weight option. Separate product entries can represent individually weighed packs. | OWNER_PENDING | B |
+| Delivery | Home-delivery charges | Courier contract + owner policy | Development config not authoritative | PROVIDER_VERIFICATION_REQUIRED | B/C |
+| Delivery | Alternative/hub charges | Courier contract + owner policy | Development config not authoritative | PROVIDER_VERIFICATION_REQUIRED | B/C |
+| Delivery | Extra-weight rules | Courier/provider | Not verified for production | PROVIDER_VERIFICATION_REQUIRED | C |
+| Delivery | Coverage/exceptions | Courier/provider | Steadfast public site claims nationwide service | PROVIDER_VERIFICATION_REQUIRED | C |
+| COD | Collection/settlement procedure | Provider contract/account | Engineering ledger only | PROVIDER_VERIFICATION_REQUIRED | B/C |
+| Returns | Failed delivery handling | Provider contract + owner policy | App supports states, not business contract | PROVIDER_VERIFICATION_REQUIRED | B/C |
+| Returns | Return charge/policy | Provider contract + owner policy | Must be approved | PROVIDER_VERIFICATION_REQUIRED | B/C |
+| Support | Public phone/email | Owner | Not approved | OWNER_PENDING | B |
+| Privacy | Privacy notice | Owner/legal review | Draft route exists | OWNER_PENDING | B |
+| Terms | Terms | Owner/legal review | Draft route exists | OWNER_PENDING | B |
+| Returns policy | Public wording | Owner/legal review | Draft route exists | OWNER_PENDING | B |
+| Delivery policy | Public wording | Owner/provider facts | Draft route exists | OWNER_PENDING | B |
+| Business identity | Legal/trading identity | Owner | Not verified by engineering | OWNER_PENDING | B |
+| Domain | Public domain | Owner | Not authorized | OWNER_PENDING | B/C |
+| Infrastructure | Protected synthetic hosting and independent recovery | Authorized provider evidence | See the release packet | BLOCKED_EXTERNAL | C |
+| Payments | Online payment activation for this COD-only release | Owner | Outside the release scope | NOT_APPLICABLE | B/C |
+| Indexing | Search-engine launch approval | Owner | Current app is noindex/disallow-all | OWNER_PENDING | B/C |
 
 ## Mustard-oil release rule
 
@@ -58,7 +63,7 @@ Official references:
 
 ## Blocking issues
 
-Any row still OPEN/EVIDENCE NEEDED/PROVIDER VERIFIED prevents a production GO when that fact affects customer charges, legality, fulfilment or public claims.
+Every applicable OWNER_PENDING, PROVIDER_VERIFICATION_REQUIRED or BLOCKED_EXTERNAL row needs its own evidence and approval before GO.
 
 ## Safe next action
 

@@ -75,8 +75,9 @@ export function shippingFee(
   method: string,
   grams: number,
   district = "",
+  requireApproval = false,
 ) {
-  return deliveryQuote(settings, method, grams, district).amount;
+  return deliveryQuote(settings, method, grams, district, requireApproval).amount;
 }
 export function canTransition(from: string, to: string) {
   return transitions[from]?.includes(to) || false;

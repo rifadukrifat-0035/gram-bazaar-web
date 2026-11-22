@@ -28,6 +28,7 @@ export const shippingSettingsSchema = z
     hub: rateSchema,
     hubs: z.array(z.string().trim().min(1).max(100)).max(100),
     allowUnlisted: z.boolean().optional(),
+    merchantApproved: z.literal(true).optional(),
     zones: z
       .array(
         z.object({
@@ -73,12 +74,32 @@ export class ShippingConflictError extends Error {
 }
 export const normalizeDistrict = (value: string) =>
   value.normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+export function shipmentGrams(
+  product: { weights: number[]; shipping_weight_grams?: number | null },
+  netGrams: number,
+  quantity: number,
+  requireMeasuredWeight: boolean,
+) {
+  const gross = product.shipping_weight_grams;
+  if (product.weights.length === 1 && product.weights[0] === netGrams && gross != null &&
+      Number.isSafeInteger(gross) && gross >= netGrams)
+    return gross * quantity;
+  if (requireMeasuredWeight)
+    throw new Error("A product is missing a verified shipping weight");
+  return netGrams * quantity;
+}
+
 export function deliveryQuote(
   settings: ShippingSettings,
   method: string,
   grams: number,
   destination = "",
+  requireApproval = false,
 ) {
+  if (requireApproval && settings?.merchantApproved !== true)
+    throw new Error("Delivery rates are awaiting merchant approval");
+  if (!Number.isSafeInteger(grams) || grams <= 0)
+    throw new Error("Invalid shipping weight");
   if (
     !["home", "hub"].includes(method) ||
     !settings[method as "home" | "hub"]?.enabled
@@ -88,7 +109,8 @@ export function deliveryQuote(
     zone = settings.zones?.find((z) =>
       z.districts.some((d) => normalizeDistrict(d) === district),
     );
-  if ((zone && !zone.enabled) || (!zone && settings.allowUnlisted === false))
+  if ((requireApproval && district.length < 2) || (zone && !zone.enabled) ||
+      (!zone && (requireApproval ? settings.allowUnlisted !== true : settings.allowUnlisted === false)))
     throw new Error(
       "Destination is not supported by the configured delivery zones",
     );

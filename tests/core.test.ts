@@ -280,6 +280,12 @@ test("non-mass package metadata stays draft and cannot bypass weight-priced chec
     shipping_weight_grams: null,
   });
 
+  const { package_unit: omitted, ...legacyEdit } = volume;
+  assert.equal(omitted, "l");
+  const publish = await request("admin/product", legacyEdit, cookie);
+  assert.equal(publish.status, 400);
+  assert.match((await publish.json()).error, /Non-mass package pricing/);
+
   await query("UPDATE products SET package_unit='l' WHERE id='test'");
   try {
     await assert.rejects(() => createOrder(input()), /product unavailable/);

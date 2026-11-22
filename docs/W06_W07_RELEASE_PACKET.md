@@ -1,0 +1,34 @@
+# W06/W07 release packet
+
+**Production NO-GO.** Execution began from `a01347a1679949cd18bdc07a568da2cf4dece854` on `feat/w03-w05-integrated-source-20261122`. GitHub independently reported success for both jobs at that SHA. [Starting run](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45018138432)
+
+## Gate A · Engineering
+
+The source review found that checkout and order review used net product weight for delivery, that a settings row containing demonstration charges could be used without an explicit rate approval, and that an admin edit could omit the package unit during validation and inherit a prohibited unit when saved.
+
+Customer checkout and review now use measured gross weight when available for a single pack. Non-isolated production requires it. Net weight still drives prices and inventory reservations. A multi-weight entry has no per-variant gross weight in the current schema. Represent approved packs with separately weighed entries, or keep those variants unavailable. The synthetic development and verified isolated browser harness retain net-weight fallback. The production quote also requires a saved merchant rate attestation and explicit destination coverage. An authorized settings save must explicitly renew the attestation for that version of the settings. The attestation records an operator statement and cannot establish the provider's actual terms. The exact saved configuration still uses the existing compare-and-swap contract. Checkout displays an unavailable quote in Bengali or English and blocks submission when the quote cannot be calculated.
+
+The active-product check now evaluates the effective package unit under the existing product row lock. The 5 L oil seed and the non-mass pricing prohibition stay in place. Unit/package sales require a separate approved pricing and inventory model before sale. The review and dispatch paths recheck product and delivery eligibility using current settings. Stored order totals retain their original amounts. Hold or escalate existing orders when a changed configuration makes them ineligible.
+
+The existing full regression workflow builds isolated production assets, verifies startup refusal and dependency gates, exercises actual disposable PostgreSQL 17 and the recovery/migration contracts, and runs bilingual desktop/mobile Chromium, Axe, screenshots and privileged MFA replay. Find the tested implementation SHA in the workflow run's head commit. Its job logs are the record of outcomes and skips. GitHub Actions artifact `r7h-owner-review-<sha>` is listed under the run when retained. [Branch verification runs](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/workflows/r6-verification.yml?query=branch%3Afeat%2Fw03-w05-integrated-source-20261122)
+
+## Gate B · Merchant · OWNER_PENDING
+
+Approve each applicable row and attach an evidence source. For mustard oil this includes sale authorization, package semantics, price and acquisition cost, physically measured gross parcel weight, counted stock, liquid transport restrictions, and product claims. For jaggery and seasonal produce approve the sellable packs, prices, stock, gross weights, availability dates, translations and claims. Verify rights to authentic media before publishing it. Confirm legal/trading identity, licenses or standards claims where applicable, contact channels, return and privacy policies, and delivery copy. Confirm home/hub coverage, base and extra-weight charges, liquid permissions, failed-delivery fees and COD collection and settlement with the actual provider before attesting settings. [Business approval matrix](BUSINESS_DATA_APPROVAL_MATRIX.md)
+
+## Gate C · Infrastructure · BLOCKED_EXTERNAL
+
+Authorize protected synthetic staging separately. Verify access on every URL and alias, noindex, deployed Node/pg/sharp, actual TLS role and RLS, cold and warm behavior, observable failures, quota behavior and rollback. Record manual keyboard, zoom, screen-reader and physical-device acceptance in both languages. Approve recovery scope, tolerances, cadence, retention and independent encrypted copy/key custody. Authorize real backup and independent restore separately, verify read-back and service completeness, then review live legacy inventory and migration readiness under separate approval. [Hosting trial](W05_NETLIFY_FREE_TRIAL.md) · [Recovery acceptance](W03_MANAGED_RECOVERY_SOURCE_ACCEPTANCE.md)
+
+## Incident and customer support
+
+Keep incident records private. Record UTC time, release SHA, affected order reference or diagnostic event, scope, operator, actions and verification. Use an approved support channel and verify identity before discussing private order details. Share only the minimum details needed to resolve the case.
+
+| Incident | Contain and verify | Recover and close |
+| --- | --- | --- |
+| Checkout failed or timed out | Look up the order and reservation before inviting a retry. Preserve the original checkout attempt and avoid duplicate submissions. Record whether readiness or pricing changed. | Confirm the persisted outcome, or retry the same unchanged attempt when safe. If details changed, confirm that the original was not accepted before starting a new attempt. |
+| Incorrect stock or unavailable item | Hold affected orders and remove the item from sale. Reconcile physical count, reservations and audit history. | Use authorized stock adjustments with a reason. Resume only after checking each reservation. Reject or cancel through the normal workflow if fulfillment is impossible. |
+| Unauthorized account access | Contain affected access and revoke sessions using approved controls. Escalate privileged access to the owner, preserve redacted evidence and check staff activity. | Verify credential and MFA recovery, revocation and restored least privilege. Handle any customer notification through the approved incident process. |
+| Database outage | Compare liveness and readiness. Treat partial or timed-out writes as unknown until checked. Escalate persistent downtime with redacted evidence. | Verify recovery with synthetic read/write probes where authorized. Reconcile pending orders and dispatches. Escalate restore under the separate recovery procedure. |
+| Delivery dispute, failed delivery or unknown dispatch | Check tracking and the existing booking before any retry. Compare courier evidence with order, shipment and COD records. Keep returned goods out of sellable stock until inspected. | Reconcile unknown booking outcomes before a repeat dispatch. Use approved return and settlement policy. Record evidence, adjustments and customer communications. |
+| Quota exhaustion or bad deployment | Stop nonessential traffic and builds. Check the affected limit, previous release compatibility and protection settings. | With authorization, restore a compatible previous private deploy and verify access, readiness, checkout and MFA. Escalate database recovery separately. |

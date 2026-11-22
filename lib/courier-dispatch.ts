@@ -168,7 +168,7 @@ export async function assertDispatchEligibility(db: DB, o: any, latest?: any) {
     throw new CourierBookingConflictError(
       "Reconcile the existing manual reference before another booking",
     );
-  await assertOrderAvailability(db, o);
+  return assertOrderAvailability(db, o);
 }
 export function assertCourierProductCompatibility(o: any, provider: string) {
   for (const item of o.items)
@@ -436,7 +436,7 @@ async function initiateCourierBookingScoped(
       if (prior) return { prior };
       assertReviewRevision(o, v.expectedRevision);
       const active = await activeCourierBooking(db, o.id);
-      await assertDispatchEligibility(db, o, active);
+      const grossGrams = await assertDispatchEligibility(db, o, active);
       assertCourierProductCompatibility(o, v.provider);
       await assertCourierCompatibility(db, o, v.provider);
       const id = "CB-" + randomUUID();
@@ -452,10 +452,7 @@ async function initiateCourierBookingScoped(
             district: o.customer.district,
             division: o.customer.division,
           },
-          weightGrams: o.items.reduce(
-            (n: number, i: any) => n + i.weight * i.quantity,
-            0,
-          ),
+          weightGrams: grossGrams,
           codAmount: o.payment === "pending" ? o.total / 100 : 0,
           deliveryType: o.method,
           note: v.note,

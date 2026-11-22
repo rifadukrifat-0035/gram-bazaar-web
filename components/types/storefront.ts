@@ -40,6 +40,7 @@ export interface CartLine extends CartItem {
 }
 
 export interface CheckoutData {
+  requireMerchantFulfillmentEvidence?: boolean;
   shipping: Record<string, { enabled: boolean; [key: string]: unknown }> & {
     hubs: string[];
   };

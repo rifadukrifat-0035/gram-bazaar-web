@@ -1,6 +1,8 @@
 import { z } from "./zod-config";
 import type { DB } from "./db";
-import { deliveryQuote, assertProductDelivery } from "./shipping-rules";
+import { deliveryQuote, assertProductDelivery, shipmentGrams } from "./shipping-rules";
+import { requiresMerchantFulfillmentEvidence } from "./merchant-fulfillment";
+import { supportsCurrentWeightPricing } from "./product-package";
 export const preDispatch = ["awaiting", "confirmed", "packing", "ready"];
 export class OrderReviewConflictError extends Error {
   constructor() {
@@ -48,6 +50,7 @@ export async function assertOrderAvailability(db: DB, order: any) {
     );
   if (!quantities.size)
     throw new OrderReviewError("Order has no verifiable products");
+  const requireEvidence = requiresMerchantFulfillmentEvidence();
   const delivery = [];
   for (const [id, grams] of [...quantities].sort(([a], [b]) =>
     a < b ? -1 : a > b ? 1 : 0,
@@ -58,13 +61,21 @@ export async function assertOrderAvailability(db: DB, order: any) {
     if (
       !p ||
       p.status !== "active" ||
+      !supportsCurrentWeightPricing(p.package_unit) ||
       (preDispatch.includes(order.status) &&
         (p.reserved < grams || p.stock < p.reserved))
     )
       throw new OrderReviewError(
         "Ordered product is unavailable or its reservation is not intact",
       );
-    delivery.push({ id, grams, delivery_rules: p.delivery_rules });
+    const gross = order.items
+      .filter((item: { id: string }) => item.id === id)
+      .reduce((sum: number, item: { weight: number; quantity: number }) => {
+        if (!p.weights.includes(item.weight))
+          throw new OrderReviewError("Ordered product is unavailable or its reservation is not intact");
+        return sum + shipmentGrams(p, item.weight, item.quantity, requireEvidence);
+      }, 0);
+    delivery.push({ id, grams: gross, delivery_rules: p.delivery_rules });
   }
   assertProductDelivery(delivery, order.method, order.customer.district);
   const shipping = (
@@ -76,12 +87,15 @@ export async function assertOrderAvailability(db: DB, order: any) {
     throw new OrderReviewError(
       "The selected pickup hub is no longer available",
     );
+  const grossGrams = delivery.reduce((sum, line) => sum + line.grams, 0);
   deliveryQuote(
     shipping,
     order.method,
-    [...quantities.values()].reduce((sum, n) => sum + n, 0),
+    grossGrams,
     order.customer.district,
+    requireEvidence,
   );
+  return grossGrams;
 }
 export function dispatchEligible(order: any) {
   return (

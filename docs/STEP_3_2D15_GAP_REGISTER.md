@@ -516,3 +516,15 @@ The exact-SHA [quality](https://github.com/rifadukrifat-0035/gram-bazaar-web/act
 [disposable-postgres](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/45016607274/job/137190191559) jobs
 passed. B4 source is SOURCE_VERIFIED at that revision. W00-10 hosted acceptance
 remains BLOCKED_EXTERNAL pending the authorized synthetic provider trial.
+
+## W06/W07 merchant fulfillment and release audit
+
+| Finding | Source correction | Remaining acceptance |
+| --- | --- | --- |
+| Shipping and dispatch used net product weight despite available gross weight | Checkout, order review and the disabled-by-default courier booking path share measured gross weight for a single pack. The production path refuses missing, ambiguous or less-than-net weight. | Measure each actual pack and approve packaging and transport terms. |
+| Stored demonstration rates could be used without a merchant attestation | Non-isolated production requires explicit approval of the saved rate configuration and coverage. The settings update keeps the existing stale-write check and drops approval on omission. | Obtain provider terms and owner approval before attesting rates. |
+| A legacy product save could inherit a volume unit after passing the activation check | Activation validates the effective unit under the product lock. The 5 L draft remains non-orderable. | Approve the real oil facts and establish supported volume-package economics before sale. |
+
+The [release packet](W06_W07_RELEASE_PACKET.md) links the exact-commit workflow
+and records the incident and support procedure. Merchant approvals, hosted
+acceptance, provider recovery and explicit production GO remain open.

@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
 import { createOrder, updateOrder, reviewOrder } from "../lib/orders";
-import { deliveryQuote, shippingSettingsSchema } from "../lib/shipping-rules";
+import { deliveryQuote, shipmentGrams, shippingSettingsSchema } from "../lib/shipping-rules";
 import { courierAdapter, courierCapabilities } from "../lib/couriers";
 import { GET, POST } from "../app/api/[...path]/route";
 let dir: string;
@@ -380,4 +380,42 @@ test("order money overflow is rejected before stock reservation or order inserti
       .reserved,
     0,
   );
+});
+
+test("merchant quotes require explicit rate and destination approval and positive gross weight", () => {
+  const approved = shippingSettingsSchema.parse({ ...rates, merchantApproved: true, allowUnlisted: true });
+  assert.throws(() => deliveryQuote(rates, "home", 1000, "Dhaka", true), /awaiting merchant approval/);
+  assert.throws(() => deliveryQuote({ ...approved, allowUnlisted: undefined }, "home", 1000, "Dhaka", true), /Destination is not supported/);
+  for (const grams of [0, -1, NaN, Infinity, 10.5])
+    assert.throws(() => deliveryQuote(approved, "home", grams, "Dhaka", true), /Invalid shipping weight/);
+  const product = { weights: [500], shipping_weight_grams: 600 };
+  assert.equal(shipmentGrams(product, 500, 2, true), 1200);
+  for (const invalid of [
+    { ...product, shipping_weight_grams: null },
+    { ...product, shipping_weight_grams: 499 },
+    { ...product, weights: [500, 1000] },
+  ]) assert.throws(() => shipmentGrams(invalid, 500, 1, true), /verified shipping weight/);
+});
+
+test("checkout uses gross shipment weight while stock and pricing use net weight", async () => {
+  await query("UPDATE products SET weights='[500]', shipping_weight_grams=600 WHERE id='item'");
+  try {
+    const result = await createOrder(input("item", 2));
+    assert.equal(result.total, 50000 + 15000 + 2000);
+    const { rows: [order] } = await query("SELECT shipping, subtotal FROM orders WHERE id=$1", [result.id]);
+    assert.deepEqual(order, { shipping: 17000, subtotal: 50000 });
+  } finally {
+    await query("UPDATE products SET weights=DEFAULT, shipping_weight_grams=NULL WHERE id='item'");
+  }
+});
+
+test("approval is recorded only when explicitly included in the current settings update", async () => {
+  const { rows: [{ value: original }] } = await query("SELECT value FROM settings WHERE key='shipping'");
+  const approved = { ...original, merchantApproved: true };
+  const save = (value: unknown, expectedShipping: unknown) =>
+    request("admin/settings", { key: "shipping", value, expectedShipping });
+  assert.equal((await save(approved, original)).status, 200);
+  assert.equal((await save(original, approved)).status, 200);
+  const { rows: [{ value }] } = await query("SELECT value FROM settings WHERE key='shipping'");
+  assert.equal(value.merchantApproved, undefined);
 });
