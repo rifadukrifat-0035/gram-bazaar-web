@@ -1,6 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateStartupConfig } from "../lib/startup-config";
+import {
+  StartupConfigurationError,
+  startupConfigDiagnostic,
+  validateStartupConfig,
+} from "../lib/startup-config";
 import nextConfig from "../next.config";
 import { PHASE_PRODUCTION_SERVER } from "next/constants";
 
@@ -24,6 +28,49 @@ test("R6G startup accepts complete server configuration without connecting or re
     () => validateStartupConfig({ NODE_ENV: "development" }),
     /Production startup configuration/,
   );
+});
+test("Netlify-like startup diagnostics classify synthetic failures without values or connections", () => {
+  const cases = [
+    [{ NODE_ENV: "staging" }, "runtime.mode"],
+    [{ OWNER_PREVIEW: "true" }, "runtime.override"],
+    [{ SITE_URL: "https://staging.example.invalid" }, "origin.site"],
+    [
+      { ALLOWED_ORIGINS: "http://preview.synthetic-domain.org" },
+      "origin.allowlist",
+    ],
+    [
+      { DATABASE_URL: valid().DATABASE_URL.replace("verify-full", "require") },
+      "database.url",
+    ],
+    [{ DATABASE_POOL_MAX: "2" }, "database.pool"],
+    [{ DATABASE_CA_CERT: "" }, "database.ca"],
+    [{ NEXT_PUBLIC_SUPABASE_TOKEN: "PRIVATE-CANARY" }, "public.secret"],
+    [{ MFA_ENCRYPTION_KEY: "" }, "mfa.keyring"],
+    [{ MFA_ENROLLMENT_CODE: "short" }, "mfa.enrollment"],
+  ] as const;
+  for (const [patch, category] of cases) {
+    let thrown: unknown;
+    try {
+      validateStartupConfig({
+        ...valid(),
+        URL: "https://staging.synthetic-domain.org",
+        DEPLOY_URL: "https://synthetic-deploy.netlify.app",
+        CONTEXT: "production",
+        ...patch,
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    assert(thrown instanceof StartupConfigurationError);
+    assert.deepEqual(startupConfigDiagnostic(thrown), {
+      event: "startup.config_rejected",
+      category,
+    });
+    const serialized = JSON.stringify(startupConfigDiagnostic(thrown));
+    assert(!serialized.includes("PRIVATE-CANARY"));
+    assert(!serialized.includes("postgresql://"));
+    assert(!serialized.includes("CERTIFICATE"));
+  }
 });
 test("R6G startup refuses placeholders, TLS/role downgrade, public secrets, setup overrides and weak keys without echo", () => {
   const cases = [

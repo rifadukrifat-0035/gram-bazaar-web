@@ -8,10 +8,40 @@ import {
 import { runtimeDatabasePoolConfig } from "./db-connection";
 import { mfaKeyring } from "./mfa";
 
-function fail(): never {
-  throw new ConfigurationError(
-    "Production startup configuration is incomplete or unsafe",
-  );
+export const startupValidationCategories = [
+  "runtime.mode",
+  "runtime.override",
+  "origin.site",
+  "origin.allowlist",
+  "database.url",
+  "database.pool",
+  "database.ca",
+  "public.secret",
+  "mfa.keyring",
+  "mfa.enrollment",
+  "internal.validation",
+] as const;
+export type StartupValidationCategory =
+  (typeof startupValidationCategories)[number];
+
+export class StartupConfigurationError extends ConfigurationError {
+  constructor(readonly category: StartupValidationCategory) {
+    super("Production startup configuration is incomplete or unsafe");
+    this.name = "StartupConfigurationError";
+  }
+}
+
+function fail(category: StartupValidationCategory): never {
+  throw new StartupConfigurationError(category);
+}
+
+function productionConfigCategory(error: unknown): StartupValidationCategory {
+  const message = error instanceof Error ? error.message : "";
+  if (/SITE_URL/.test(message)) return "origin.site";
+  if (/origin|Wildcard/.test(message)) return "origin.allowlist";
+  if (/DATABASE_URL|database protocol|connection string/.test(message))
+    return "database.url";
+  return "runtime.override";
 }
 function realOrigin(value: string) {
   const u = new URL(value);
@@ -28,10 +58,14 @@ function realOrigin(value: string) {
 // This validates shape/boundaries only; it does not connect or prove custody,
 // grant safety, domain ownership or entropy of an operator-provided secret.
 export function validateStartupConfig(env: EnvLike = process.env) {
-  if (env.NODE_ENV !== "production") fail();
+  if (env.NODE_ENV !== "production") fail("runtime.mode");
   try {
-    if (env.OWNER_PREVIEW === "true") fail();
-    validateProductionConfig(env);
+    if (env.OWNER_PREVIEW === "true") fail("runtime.override");
+    try {
+      validateProductionConfig(env);
+    } catch (error) {
+      fail(productionConfigCategory(error));
+    }
     if (isVerifiedIsolatedE2EEnv(env)) return;
     if (
       env.DATA_DIR ||
@@ -42,15 +76,20 @@ export function validateStartupConfig(env: EnvLike = process.env) {
       env.MIGRATION_DATABASE_URL ||
       env.BACKUP_DATABASE_URL
     )
-      fail();
+      fail("runtime.override");
+    if (!realOrigin(env.SITE_URL!)) fail("origin.site");
     if (
-      ![
-        env.SITE_URL!,
-        ...(env.ALLOWED_ORIGINS?.split(",").filter(Boolean) ?? []),
-      ].every(realOrigin)
+      !(env.ALLOWED_ORIGINS?.split(",").filter(Boolean) ?? []).every(
+        realOrigin,
+      )
     )
-      fail();
-    const db = new URL(env.DATABASE_URL!);
+      fail("origin.allowlist");
+    let db: URL;
+    try {
+      db = new URL(env.DATABASE_URL!);
+    } catch {
+      fail("database.url");
+    }
     const connectionOptions = new Set([
       "sslmode",
       "connect_timeout",
@@ -63,7 +102,7 @@ export function validateStartupConfig(env: EnvLike = process.env) {
         !connectionOptions.has(name) ||
         db.searchParams.getAll(name).length !== 1
       )
-        fail();
+        fail("database.url");
     const user = decodeURIComponent(db.username),
       password = decodeURIComponent(db.password);
     if (
@@ -78,10 +117,19 @@ export function validateStartupConfig(env: EnvLike = process.env) {
       db.searchParams.get("sslmode") !== "verify-full" ||
       db.searchParams.has("uselibpqcompat")
     )
-      fail();
+      fail("database.url");
     // Builds the exact pg.Pool options and enforces bounded pooling, CA-backed
     // verification and explicit runtime architecture before any connection.
-    runtimeDatabasePoolConfig(env);
+    try {
+      runtimeDatabasePoolConfig(env);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      fail(
+        /DATABASE_CA_CERT|certificate/.test(message)
+          ? "database.ca"
+          : "database.pool",
+      );
+    }
     for (const [name, value] of Object.entries(env))
       if (
         value &&
@@ -89,16 +137,31 @@ export function validateStartupConfig(env: EnvLike = process.env) {
           name,
         )
       )
-        fail();
-    const keys = mfaKeyring({ ...env, NODE_ENV: "production" });
+        fail("public.secret");
+    let keys: ReturnType<typeof mfaKeyring>;
+    try {
+      keys = mfaKeyring({ ...env, NODE_ENV: "production" });
+    } catch {
+      fail("mfa.keyring");
+    }
     for (const key of [keys.active, keys.previous])
-      if (key && new Set(key).size < 16) fail();
+      if (key && new Set(key).size < 16) fail("mfa.keyring");
     if (
       env.MFA_ENROLLMENT_CODE !== undefined &&
       !/^[\x21-\x7e]{32,256}$/.test(env.MFA_ENROLLMENT_CODE)
     )
-      fail();
-  } catch {
-    fail();
+      fail("mfa.enrollment");
+  } catch (error) {
+    if (error instanceof StartupConfigurationError) throw error;
+    fail("internal.validation");
   }
+}
+
+export function startupConfigDiagnostic(error: unknown): {
+  event: "startup.config_rejected";
+  category: StartupValidationCategory;
+} | null {
+  return error instanceof StartupConfigurationError
+    ? { event: "startup.config_rejected", category: error.category }
+    : null;
 }

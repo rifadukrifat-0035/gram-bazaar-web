@@ -57,6 +57,31 @@ deployment and account-level protection checks.
 6. Run authenticated `GET /api/health` and `GET /api/ready`. Require boolean-only responses. Readiness must return 503 on database, role or schema failure even when liveness remains healthy. Measure cold/warm latency, pooler client counts and each credit dimension with bounded synthetic use. Validate a failed/retried checkout by checking its persisted outcome before retrying. Disable scheduled probes that would mask Free project pauses.
 7. On exposure or quota exhaustion, stop traffic and builds, preserve redacted evidence, and revoke affected synthetic credentials and sessions if needed. Re-publish a prior private deploy only if its schema, variables and access controls are compatible. Repeat signed-out URL checks, TLS/readiness, checkout and MFA. Rollback changes deploy artifacts only. Recovering database state uses a separately approved restore procedure.
 
+### Startup diagnostics
+
+If an API request is rejected before routing, the Node function writes at most
+one log event per validation category and warm worker. The event contains only
+`startup.config_rejected` and one of these fixed category identifiers; the
+public response remains the generic configuration error:
+
+| Category | Netlify setting names to inspect |
+| --- | --- |
+| `runtime.mode` | `NODE_ENV` |
+| `runtime.override` | `OWNER_PREVIEW`, `DATA_DIR`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `NODE_TLS_REJECT_UNAUTHORIZED`, `R6_MFA_BROWSER_TEST`, `MIGRATION_DATABASE_URL`, `BACKUP_DATABASE_URL`, `ALLOW_LOCAL_DB`, `E2E_ISOLATED` |
+| `origin.site` | `SITE_URL` |
+| `origin.allowlist` | `ALLOWED_ORIGINS` |
+| `database.url` | `DATABASE_URL` |
+| `database.pool` | `DATABASE_RUNTIME_MODE`, `DATABASE_POOL_MAX`, `DATABASE_CONNECT_TIMEOUT_MS`, `DATABASE_QUERY_TIMEOUT_MS`, `DATABASE_IDLE_TIMEOUT_MS` |
+| `database.ca` | `DATABASE_CA_CERT` |
+| `public.secret` | any `NEXT_PUBLIC_*` name containing `SECRET`, `PASSWORD`, `TOKEN`, `PRIVATE`, `DATABASE`, `MFA`, or `SUPABASE` |
+| `mfa.keyring` | `MFA_ENCRYPTION_KEY`, `MFA_PREVIOUS_ENCRYPTION_KEY` |
+| `mfa.enrollment` | `MFA_ENROLLMENT_CODE` |
+| `internal.validation` | source/runtime defect; do not change secrets to bypass it |
+
+Only operators with Netlify site log access can read this event. It never
+contains a variable value, database hostname, certificate, key, URL, error
+message or stack. Do not send setting values through tickets or chat.
+
 ## Capacity bounds
 
 At 15 credits per published production deploy, 20 credits per GB, 10 credits per GB-hour, and 2 credits per 10,000 web requests, the single-dimension ceilings are 20 deploys, 15 GB, 30 GB-hours or 1.5 million requests per month. These draw from the same 300 credits. Preview deploys are unmetered as deploy events and their traffic and compute still count. Four staging production deploys, 2 GB bandwidth, 2 GB-hours and 50,000 requests would consume about 130 credits before other usage. These are quota calculations. Hosted throughput and cold starts require measurement. Free Supabase adds a 500 MB database limit and potential pause after a week of inactivity. [Netlify credit rates](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/), [Supabase Free limits](https://supabase.com/pricing).
