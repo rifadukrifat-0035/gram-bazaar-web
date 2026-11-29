@@ -2,6 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { Pool } from "pg";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { X509Certificate } from "node:crypto";
 import { readMigrationFiles, migrationStatus } from "./migration-plan";
 import { validateStartupConfig } from "./startup-config";
 import { assertRuntimeBusinessAccess } from "./runtime-access";
@@ -23,7 +24,9 @@ const g = globalThis as any;
 // Database exceptions remain private. Operator-only logs receive only a small,
 // reviewed classification; never include driver error messages or connection URLs.
 type DatabaseDiagnostic =
-  | "auth" | "tls.chain" | "tls.hostname" | "tls.expired"
+  | "auth" | "tls.chain.leaf" | "tls.chain.issuer"
+  | "tls.chain.self_signed" | "tls.chain.other"
+  | "tls.hostname" | "tls.expired"
   | "network" | "unclassified" | "identity.unsafe" | "identity.query";
 const seenDatabaseDiagnostics = new Set<DatabaseDiagnostic>();
 function classifyConnectionFailure(error: unknown): DatabaseDiagnostic {
@@ -32,19 +35,39 @@ function classifyConnectionFailure(error: unknown): DatabaseDiagnostic {
   if (code === "28P01" || code === "28000") return "auth";
   if (code === "ERR_TLS_CERT_ALTNAME_INVALID") return "tls.hostname";
   if (code === "CERT_HAS_EXPIRED") return "tls.expired";
-  if (["UNABLE_TO_VERIFY_LEAF_SIGNATURE", "SELF_SIGNED_CERT_IN_CHAIN",
-       "DEPTH_ZERO_SELF_SIGNED_CERT", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
-       "UNABLE_TO_GET_ISSUER_CERT", "CERT_UNTRUSTED",
-       "ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED"].includes(code))
-    return "tls.chain";
+  if (code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE") return "tls.chain.leaf";
+  if (code === "SELF_SIGNED_CERT_IN_CHAIN" || code === "DEPTH_ZERO_SELF_SIGNED_CERT")
+    return "tls.chain.self_signed";
+  if (code === "UNABLE_TO_GET_ISSUER_CERT_LOCALLY" ||
+      code === "UNABLE_TO_GET_ISSUER_CERT") return "tls.chain.issuer";
+  if (code === "CERT_UNTRUSTED" ||
+      code === "ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED") return "tls.chain.other";
   if (["ENOTFOUND", "ETIMEDOUT", "ECONNREFUSED", "ECONNRESET",
        "EHOSTUNREACH", "EAI_AGAIN"].includes(code)) return "network";
   return "unclassified";
 }
+// This fingerprint is from the owner-uploaded public Supabase Root 2021 CA.
+// It is an observation-only check; the driver still verifies the full chain.
+const expectedSupabaseRootFingerprint =
+  "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA";
+function installedCaMatch(): "matched" | "different" | "invalid" {
+  try {
+    const pem = process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n").trim();
+    if (!pem) return "invalid";
+    const certificate = new X509Certificate(pem);
+    return certificate.fingerprint256 === expectedSupabaseRootFingerprint
+      ? "matched" : "different";
+  } catch {
+    return "invalid";
+  }
+}
 function reportDatabaseDiagnostic(category: DatabaseDiagnostic) {
   if (process.env.NODE_ENV !== "production" || seenDatabaseDiagnostics.has(category)) return;
   seenDatabaseDiagnostics.add(category);
-  console.error(JSON.stringify({ event: "database.connection_rejected", category }));
+  console.error(JSON.stringify({
+    event: "database.connection_rejected", category,
+    ...(category.startsWith("tls.") ? { ca: installedCaMatch() } : {}),
+  }));
 }
 export async function database(): Promise<any> {
   // Protect direct DB callers, not just the HTTP request entry point.
