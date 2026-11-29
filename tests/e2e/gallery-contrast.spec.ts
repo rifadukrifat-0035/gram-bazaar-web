@@ -9,6 +9,10 @@ for (const locale of ["bn", "en"] as const) {
     const path = `/${locale}/products/patali`;
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole("group", {
+      name: locale === "bn" ? "পণ্যের ছবির গ্যালারি" : "Product image gallery",
+      exact: true,
+    })).toBeVisible();
 
     const computed = await page.evaluate(() => {
       const selectors = [
@@ -72,5 +76,6 @@ for (const locale of ["bn", "en"] as const) {
     console.log("GALLERY_A11Y_DIAGNOSTIC=" + JSON.stringify(evidence));
     expect(computed.some((item) => "missing" in item && item.missing)).toBe(false);
     expect(violations, `${path}: product-gallery Axe violations`).toEqual([]);
+    expect(evidence.incomplete).not.toContain("aria-prohibited-attr");
   });
 }

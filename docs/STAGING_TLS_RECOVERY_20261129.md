@@ -124,3 +124,12 @@ disposable rehearsals.
 | Netlify hosting | FAILED | BLOCKED-EXTERNAL | Owner reported the staging deployment serves liveness. Network restrictions blocked an independent probe. Verify deploy protection, runtime and rollback. |
 | CI and E2E | VERIFIED | SOURCE-VERIFIED | Both baseline jobs succeeded. The patch requires a separate exact-head run and browser evidence. |
 | Final release | BLOCKED-EXTERNAL | BLOCKED-EXTERNAL | Production NO-GO until engineering, owner and provider gates close and the owner gives production GO. |
+
+## Storefront accessibility finding
+
+The bilingual product gallery put its accessible name on a generic
+`div`. The targeted Axe scan flagged the label as an incomplete
+`aria-prohibited-attr` check. A browser probe identified the gallery itself
+as the target and verified that a named group resolved the finding.
+The gallery now exposes a named group in both languages, with desktop
+and mobile assertions in the existing gallery audit.

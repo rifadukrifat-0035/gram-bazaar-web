@@ -21,6 +21,7 @@ export default function ProductGallery({
   return (
     <div
       className="product-gallery"
+      role="group"
       aria-label={
         lang === "bn" ? "পণ্যের ছবির গ্যালারি" : "Product image gallery"
       }
