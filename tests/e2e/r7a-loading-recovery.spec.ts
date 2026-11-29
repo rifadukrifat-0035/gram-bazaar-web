@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { spawn } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
@@ -179,7 +180,7 @@ for (const lang of ["en", "bn"] as const) {
           DATABASE_RUNTIME_MODE: "serverless-transaction-pooler",
           DATABASE_POOL_MAX: "1",
           DATABASE_CA_CERT:
-            "-----BEGIN CERTIFICATE-----\\nU1lOVEhFVElDLUNPTkZJRy1PTkxZ\\n-----END CERTIFICATE-----",
+            readFileSync(new URL("../fixtures/backup-synthetic-ca.pem", import.meta.url), "utf8").trim(),
           MFA_ENCRYPTION_KEY: Array.from({ length: 32 }, (_, i) =>
             i.toString(16).padStart(2, "0"),
           ).join(""),

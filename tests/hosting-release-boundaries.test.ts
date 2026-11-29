@@ -5,7 +5,7 @@ import { validateStartupConfig } from "../lib/startup-config";
 import { runtimeDatabasePoolConfig } from "../lib/db-connection";
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const ca = "-----BEGIN CERTIFICATE-----\nU1lOVEhFVElDLUNBLUZPUi1URVNU\n-----END CERTIFICATE-----";
+const ca = readFileSync(new URL("./fixtures/backup-synthetic-ca.pem", import.meta.url), "utf8").trim();
 const env = () => ({
   NODE_ENV: "production",
   SITE_URL: "https://preview.gram-bazaar.synthetic-domain.org",

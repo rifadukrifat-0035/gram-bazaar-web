@@ -1,3 +1,4 @@
+import { X509Certificate } from "node:crypto";
 import type { PoolConfig } from "pg";
 
 export type DatabaseRuntimeMode =
@@ -22,13 +23,21 @@ function positiveInt(
 function certificateFromEnv(env: DatabaseEnv): string | undefined {
   const value = env.DATABASE_CA_CERT?.replace(/\\n/g, "\n").trim();
   if (!value) return undefined;
-  if (
-    !value.startsWith("-----BEGIN CERTIFICATE-----") ||
-    !value.endsWith("-----END CERTIFICATE-----") ||
-    /PRIVATE KEY/.test(value)
-  )
-    throw new Error("DATABASE_CA_CERT must contain only a PEM CA certificate");
-  return value + "\n";
+  // OpenSSL can accept an SSL context even when its CA input adds no usable
+  // trust anchor. Parse exactly one certificate before allowing a connection.
+  if (!/^-----BEGIN CERTIFICATE-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END CERTIFICATE-----$/.test(value))
+    throw new Error("DATABASE_CA_CERT must contain one PEM CA certificate");
+
+  let certificate: X509Certificate;
+  try {
+    certificate = new X509Certificate(value);
+  } catch {
+    throw new Error("DATABASE_CA_CERT must contain a valid X.509 certificate");
+  }
+  if (!certificate.ca)
+    throw new Error("DATABASE_CA_CERT must contain a CA certificate");
+
+  return certificate.toString();
 }
 
 export function runtimeDatabasePoolConfig(

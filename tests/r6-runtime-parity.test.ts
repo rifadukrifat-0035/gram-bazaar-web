@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { GET } from "../app/api/[...path]/route";
@@ -34,7 +35,7 @@ const valid = {
   DATABASE_RUNTIME_MODE: "serverless-transaction-pooler",
   DATABASE_POOL_MAX: "1",
   DATABASE_CA_CERT:
-    "-----BEGIN CERTIFICATE-----\\nU1lOVEhFVElDLUNPTkZJRy1PTkxZ\\n-----END CERTIFICATE-----",
+    readFileSync(new URL("./fixtures/backup-synthetic-ca.pem", import.meta.url), "utf8").trim(),
   MFA_ENCRYPTION_KEY: Array.from({ length: 32 }, (_, i) =>
     i.toString(16).padStart(2, "0"),
   ).join(""),

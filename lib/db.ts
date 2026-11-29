@@ -50,23 +50,16 @@ function classifyConnectionFailure(error: unknown): DatabaseDiagnostic {
 // It is an observation-only check; the driver still verifies the full chain.
 const expectedSupabaseRootFingerprint =
   "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA";
-function installedCaMatch(): "matched" | "different" | "invalid" {
-  try {
-    const pem = process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n").trim();
-    if (!pem) return "invalid";
-    const certificate = new X509Certificate(pem);
-    return certificate.fingerprint256 === expectedSupabaseRootFingerprint
-      ? "matched" : "different";
-  } catch {
-    return "invalid";
-  }
-}
-function reportDatabaseDiagnostic(category: DatabaseDiagnostic) {
+function reportDatabaseDiagnostic(category: DatabaseDiagnostic, ca?: string) {
   if (process.env.NODE_ENV !== "production" || seenDatabaseDiagnostics.has(category)) return;
   seenDatabaseDiagnostics.add(category);
+  const caMatch = category.startsWith("tls.") && ca
+    ? new X509Certificate(ca).fingerprint256 === expectedSupabaseRootFingerprint
+      ? "matched" : "different"
+    : undefined;
   console.error(JSON.stringify({
     event: "database.connection_rejected", category,
-    ...(category.startsWith("tls.") ? { ca: installedCaMatch() } : {}),
+    ...(caMatch ? { ca: caMatch } : {}),
   }));
 }
 export async function database(): Promise<any> {
@@ -84,7 +77,8 @@ export async function database(): Promise<any> {
       }
       if (process.env.DATABASE_URL) {
         validateDatabaseUrl(process.env.DATABASE_URL);
-        const pool = new Pool(runtimeDatabasePoolConfig(process.env));
+        const config = runtimeDatabasePoolConfig(process.env);
+        const pool = new Pool(config);
         // pg discards failed idle clients and emits a pool error outside any
         // request. Consume that event so the next request can reconnect.
         pool.on("error", () => {
@@ -104,7 +98,9 @@ export async function database(): Promise<any> {
               ? (error instanceof Error &&
                  error.message === "Runtime database identity is privileged or owns protected database objects"
                 ? "identity.unsafe" : "identity.query")
-              : classifyConnectionFailure(error));
+              : classifyConnectionFailure(error),
+              typeof config.ssl === "object" && typeof config.ssl.ca === "string"
+                ? config.ssl.ca : undefined);
             await pool.end().catch(() => undefined);
             throw error;
           }

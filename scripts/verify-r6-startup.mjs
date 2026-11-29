@@ -130,7 +130,7 @@ const valid = spawn(
       DATABASE_RUNTIME_MODE: "serverless-transaction-pooler",
       DATABASE_POOL_MAX: "1",
       DATABASE_CA_CERT:
-        "-----BEGIN CERTIFICATE-----\\nU1lOVEhFVElDLUNPTkZJRy1PTkxZ\\n-----END CERTIFICATE-----",
+        readFileSync(new URL("../tests/fixtures/backup-synthetic-ca.pem", import.meta.url), "utf8"),
       MFA_ENCRYPTION_KEY: randomBytes(32).toString("hex"),
     },
     stdio: ["ignore", "pipe", "pipe"],

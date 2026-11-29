@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client, Pool } from "pg";
@@ -8,9 +9,7 @@ import {
 import { validateStartupConfig } from "../lib/startup-config";
 import { database, transaction } from "../lib/db";
 
-const ca = `-----BEGIN CERTIFICATE-----
-U1lOVEhFVElDLUNBLUZPUi1DT05GSUctU0hBUEUtVEVTVC1PTkxZ
------END CERTIFICATE-----`;
+const ca = readFileSync(new URL("./fixtures/backup-synthetic-ca.pem", import.meta.url), "utf8").trim();
 
 const production = () => ({
   NODE_ENV: "production",
@@ -243,5 +242,33 @@ test("failed warm-worker initialization clears only the rejected cached attempt"
   } finally {
     if (previous === undefined) delete state.gramDB;
     else state.gramDB = previous;
+  }
+});
+
+test("startup rejects invalid, combined and non-CA PEM before connecting", () => {
+  const leaf = readFileSync(
+    new URL("./fixtures/backup-synthetic-pooler.pem", import.meta.url), "utf8",
+  ).trim();
+  for (const value of [
+    "-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----",
+    JSON.stringify(ca),
+    ca + "\n" + ca,
+    leaf,
+  ]) {
+    const env = { ...production(), DATABASE_CA_CERT: value };
+    assert.throws(() => runtimeDatabasePoolConfig(env), /DATABASE_CA_CERT/);
+    assert.throws(() => validateStartupConfig(env), { category: "database.ca" });
+  }
+});
+
+test("pg receives the same CA for multiline, CRLF and escaped-newline settings", () => {
+  for (const value of [ca, ca.replaceAll("\n", "\r\n"), ca.replaceAll("\n", "\\n")]) {
+    const config = runtimeDatabasePoolConfig({ ...production(), DATABASE_CA_CERT: value });
+    assert.deepEqual((new Client(config) as any).connectionParameters.ssl, {
+      ca: ca + "\n",
+      rejectUnauthorized: true,
+      servername: "pooler.synthetic-domain.org",
+      minVersion: "TLSv1.2",
+    });
   }
 });

@@ -413,3 +413,16 @@ provider approvals, test evidence location and incident procedure.
 Gate A depends on both required jobs succeeding for the exact implementation
 SHA and the manual acceptance needed for release. Gate B is OWNER_PENDING.
 Gate C is BLOCKED_EXTERNAL. Production remains NO-GO.
+
+## 2026-11-29 — Netlify staging certificate validation
+
+The integrated source branch started at
+`c0827a5ea4f749fe565902d86e617eac2f441b05`, with both baseline CI jobs verified
+in [run 46217825736](https://github.com/rifadukrifat-0035/gram-bazaar-web/actions/runs/46217825736).
+The source now parses the configured trust anchor before connecting and
+reports the fingerprint match against the actual CA supplied to the pool.
+The staging migration digest matches all 16 repository files. Hosted
+verification remains blocked at the owner/provider boundary. The next
+priority is to confirm the current transaction-pooler endpoint and chain,
+then verify the corrected private Netlify staging context. Production remains
+NO-GO. [TLS recovery evidence and operator steps](STAGING_TLS_RECOVERY_20261129.md)
