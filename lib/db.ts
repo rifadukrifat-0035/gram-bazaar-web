@@ -23,17 +23,20 @@ const g = globalThis as any;
 // Database exceptions remain private. Operator-only logs receive only a small,
 // reviewed classification; never include driver error messages or connection URLs.
 type DatabaseDiagnostic =
-  | "auth" | "tls" | "network" | "unclassified"
-  | "identity.unsafe" | "identity.query";
+  | "auth" | "tls.chain" | "tls.hostname" | "tls.expired"
+  | "network" | "unclassified" | "identity.unsafe" | "identity.query";
 const seenDatabaseDiagnostics = new Set<DatabaseDiagnostic>();
 function classifyConnectionFailure(error: unknown): DatabaseDiagnostic {
   const code = typeof error === "object" && error !== null &&
     "code" in error && typeof error.code === "string" ? error.code : "";
   if (code === "28P01" || code === "28000") return "auth";
+  if (code === "ERR_TLS_CERT_ALTNAME_INVALID") return "tls.hostname";
+  if (code === "CERT_HAS_EXPIRED") return "tls.expired";
   if (["UNABLE_TO_VERIFY_LEAF_SIGNATURE", "SELF_SIGNED_CERT_IN_CHAIN",
-       "DEPTH_ZERO_SELF_SIGNED_CERT", "CERT_HAS_EXPIRED",
-       "ERR_TLS_CERT_ALTNAME_INVALID", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY"].includes(code))
-    return "tls";
+       "DEPTH_ZERO_SELF_SIGNED_CERT", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+       "UNABLE_TO_GET_ISSUER_CERT", "CERT_UNTRUSTED",
+       "ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED"].includes(code))
+    return "tls.chain";
   if (["ENOTFOUND", "ETIMEDOUT", "ECONNREFUSED", "ECONNRESET",
        "EHOSTUNREACH", "EAI_AGAIN"].includes(code)) return "network";
   return "unclassified";
