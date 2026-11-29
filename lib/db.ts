@@ -19,6 +19,30 @@ export type DB = {
   query: (sql: string, args?: any[]) => Promise<{ rows: any[] }>;
 };
 const g = globalThis as any;
+
+// Database exceptions remain private. Operator-only logs receive only a small,
+// reviewed classification; never include driver error messages or connection URLs.
+type DatabaseDiagnostic =
+  | "auth" | "tls" | "network" | "unclassified"
+  | "identity.unsafe" | "identity.query";
+const seenDatabaseDiagnostics = new Set<DatabaseDiagnostic>();
+function classifyConnectionFailure(error: unknown): DatabaseDiagnostic {
+  const code = typeof error === "object" && error !== null &&
+    "code" in error && typeof error.code === "string" ? error.code : "";
+  if (code === "28P01" || code === "28000") return "auth";
+  if (["UNABLE_TO_VERIFY_LEAF_SIGNATURE", "SELF_SIGNED_CERT_IN_CHAIN",
+       "DEPTH_ZERO_SELF_SIGNED_CERT", "CERT_HAS_EXPIRED",
+       "ERR_TLS_CERT_ALTNAME_INVALID", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY"].includes(code))
+    return "tls";
+  if (["ENOTFOUND", "ETIMEDOUT", "ECONNREFUSED", "ECONNRESET",
+       "EHOSTUNREACH", "EAI_AGAIN"].includes(code)) return "network";
+  return "unclassified";
+}
+function reportDatabaseDiagnostic(category: DatabaseDiagnostic) {
+  if (process.env.NODE_ENV !== "production" || seenDatabaseDiagnostics.has(category)) return;
+  seenDatabaseDiagnostics.add(category);
+  console.error(JSON.stringify({ event: "database.connection_rejected", category }));
+}
 export async function database(): Promise<any> {
   // Protect direct DB callers, not just the HTTP request entry point.
   // In production, fail closed even when the pool is already cached.
@@ -42,9 +66,19 @@ export async function database(): Promise<any> {
             console.warn(JSON.stringify({ event: "database.idle_connection_lost" }));
         });
         if (process.env.NODE_ENV === "production") {
+          let connected = false;
           try {
+            // A harmless connectivity query separates pooler/TLS/auth failures
+            // from the strict identity attestation without exposing either.
+            await pool.query("SELECT 1");
+            connected = true;
             await assertLeastPrivilegeRuntimeIdentity(pool);
           } catch (error) {
+            reportDatabaseDiagnostic(connected
+              ? (error instanceof Error &&
+                 error.message === "Runtime database identity is privileged or owns protected database objects"
+                ? "identity.unsafe" : "identity.query")
+              : classifyConnectionFailure(error));
             await pool.end().catch(() => undefined);
             throw error;
           }
