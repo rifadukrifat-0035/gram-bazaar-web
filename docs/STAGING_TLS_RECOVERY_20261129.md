@@ -133,3 +133,8 @@ The bilingual product gallery put its accessible name on a generic
 as the target and verified that a named group resolved the finding.
 The gallery now exposes a named group in both languages, with desktop
 and mobile assertions in the existing gallery audit.
+
+The local owner-preview journey also reached the tracking form before its
+stored order credentials populated. The submit button now stays disabled
+until both credentials are present and remains disabled during a lookup.
+The browser test covers the empty, partial, ready and pending states.

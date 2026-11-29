@@ -170,6 +170,9 @@ for (const lang of ["en", "bn"])
 test("R7D pending lookup prevents duplicate submit and ignores a stale response after input changes", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("gram-last-order", JSON.stringify({ id: 123 }));
+  });
   await page.goto("/en/tracking");
   let release!: () => void;
   const barrier = new Promise<void>((r) => {
@@ -193,14 +196,17 @@ test("R7D pending lookup prevents duplicate submit and ignores a stale response 
       }),
     });
   });
-  await page.getByLabel("Order reference", { exact: true }).fill("GB-STALE");
-  await page
-    .getByLabel("Private tracking code", { exact: true })
-    .fill("synthetic-code");
   const button = page.getByRole("button", {
     name: "Find my order",
     exact: true,
   });
+  await expect(button).toBeDisabled();
+  await page.getByLabel("Order reference", { exact: true }).fill("GB-STALE");
+  await expect(button).toBeDisabled();
+  await page
+    .getByLabel("Private tracking code", { exact: true })
+    .fill("synthetic-code");
+  await expect(button).toBeEnabled();
   await button.click();
   await expect(button).toBeDisabled();
   await expect(

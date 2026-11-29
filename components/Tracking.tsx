@@ -37,7 +37,7 @@ export default function Tracking({ t, lang }: TrackingProps) {
       const last = JSON.parse(
         sessionStorage.getItem("gram-last-order") || "null",
       );
-      if (last) {
+      if (typeof last?.id === "string" && typeof last.token === "string") {
         setId(last.id);
         setToken(last.token);
       }
@@ -101,7 +101,10 @@ export default function Tracking({ t, lang }: TrackingProps) {
             }}
           />
         </label>
-        <button className="button" disabled={pending}>
+        <button
+          className="button"
+          disabled={pending || !id.trim() || !token.trim()}
+        >
           {t("অর্ডার দেখুন", "Find my order")}
         </button>
         {pending && (
