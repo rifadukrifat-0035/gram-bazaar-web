@@ -1,4 +1,7 @@
 import { readFileSync } from "node:fs";
+import { X509Certificate } from "node:crypto";
+import { runtimeDatabasePoolConfig } from "../lib/db-connection";
+import { supabaseRoot2021Fingerprint256 } from "../lib/supabase-root-ca";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -135,4 +138,40 @@ test("R6A production server phase refuses development, test or unknown NODE_ENV 
     if (previous === undefined) Reflect.deleteProperty(process.env, "NODE_ENV");
     else Reflect.set(process.env, "NODE_ENV", previous);
   }
+});
+
+
+test("pinned Supabase CA mode survives malformed Netlify PEM without TLS downgrade", () => {
+  const host = "aws-0-ap-northeast-1.pooler.supabase.com";
+  const env = {
+    ...valid(),
+    DATABASE_URL: valid().DATABASE_URL.replace("db.synthetic-domain.org", host),
+    DATABASE_CA_SOURCE: "bundled-supabase-root-2021",
+    DATABASE_CA_CERT: "malformed-from-netlify",
+  };
+  assert.doesNotThrow(() => validateStartupConfig(env));
+  const config = runtimeDatabasePoolConfig(env);
+  assert.equal(config.ssl && typeof config.ssl === "object" && config.ssl.rejectUnauthorized, true);
+  assert.equal(config.ssl && typeof config.ssl === "object" && config.ssl.servername, host);
+  const certificate = new X509Certificate((config.ssl as { ca: string }).ca);
+  assert.equal(certificate.ca, true);
+  assert.equal(certificate.fingerprint256, supabaseRoot2021Fingerprint256);
+  assert.throws(
+    () => validateStartupConfig({
+      ...env,
+      DATABASE_URL: valid().DATABASE_URL,
+    }),
+    (error) => error instanceof StartupConfigurationError &&
+      error.category === "database.ca",
+  );
+  assert.throws(
+    () => validateStartupConfig({ ...env, DATABASE_CA_SOURCE: "unknown" }),
+    (error) => error instanceof StartupConfigurationError &&
+      error.category === "database.ca",
+  );
+  assert.throws(
+    () => validateStartupConfig({ ...env, DATABASE_CA_SOURCE: undefined }),
+    (error) => error instanceof StartupConfigurationError &&
+      error.category === "database.ca",
+  );
 });
