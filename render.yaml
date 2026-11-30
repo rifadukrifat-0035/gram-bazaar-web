@@ -1,0 +1,32 @@
+# Gram Bazaar: staging-only Render Free web service.
+# Database remains on the existing Supabase staging project; no Render DB.
+# Never place credentials or actual origin values in this file.
+services:
+  - type: web
+    name: gram-bazaar-staging
+    runtime: node
+    plan: free
+    region: singapore
+    repo: https://github.com/rifadukrifat-0035/gram-bazaar-web
+    branch: feat/w03-w05-integrated-source-20261122
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start -- --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: DATABASE_RUNTIME_MODE
+        value: serverless-transaction-pooler
+      - key: DATABASE_POOL_MAX
+        value: "1"
+      - key: DATABASE_CA_SOURCE
+        value: bundled-supabase-root-2021
+      - key: SITE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
