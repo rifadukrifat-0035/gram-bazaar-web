@@ -3,7 +3,7 @@ import type { PoolConfig } from "pg";
 import {
   supabaseRoot2021Ca,
   supabaseRoot2021Fingerprint256,
-} from "./supabase-root-ca";
+} from "./supabase-root-ca.js";
 
 export type DatabaseRuntimeMode =
   | "serverless-transaction-pooler"
