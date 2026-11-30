@@ -1,5 +1,9 @@
 import { X509Certificate } from "node:crypto";
 import type { PoolConfig } from "pg";
+import {
+  supabaseRoot2021Ca,
+  supabaseRoot2021Fingerprint256,
+} from "./supabase-root-ca";
 
 export type DatabaseRuntimeMode =
   | "serverless-transaction-pooler"
@@ -20,7 +24,20 @@ function positiveInt(
   return parsed;
 }
 
-function certificateFromEnv(env: DatabaseEnv): string | undefined {
+function certificateFromEnv(env: DatabaseEnv, hostname: string): string | undefined {
+  // Explicit opt-in avoids Netlify's fragile multiline environment-value
+  // delivery for the known staging Supavisor endpoint. It does NOT bypass
+  // trust or hostname verification: use a fingerprint-checked public root.
+  if (env.DATABASE_CA_SOURCE === "bundled-supabase-root-2021") {
+    if (hostname !== "aws-0-ap-northeast-1.pooler.supabase.com")
+      throw new Error("DATABASE_CA_CERT bundled certificate is restricted to the verified pooler host");
+    const pinned = new X509Certificate(supabaseRoot2021Ca);
+    if (!pinned.ca || pinned.fingerprint256 !== supabaseRoot2021Fingerprint256)
+      throw new Error("DATABASE_CA_CERT bundled certificate integrity check failed");
+    return pinned.toString();
+  }
+  if (env.DATABASE_CA_SOURCE)
+    throw new Error("DATABASE_CA_CERT unknown certificate source");
   const value = env.DATABASE_CA_CERT?.replace(/\\n/g, "\n").trim();
   if (!value) return undefined;
   // OpenSSL can accept an SSL context even when its CA input adds no usable
@@ -88,7 +105,7 @@ export function runtimeDatabasePoolConfig(
   if (production && idleTimeoutMillis > 60000)
     throw new Error("Production idle timeout exceeds the approved bound");
 
-  const ca = certificateFromEnv(env);
+  const ca = certificateFromEnv(env, url.hostname);
   if (production && !ca)
     throw new Error("DATABASE_CA_CERT is required in production");
 
