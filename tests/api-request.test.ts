@@ -130,3 +130,21 @@ test("allows an explicitly configured Codespaces origin", () => {
     else process.env.ALLOWED_ORIGINS = previous;
   }
 });
+
+test("staging rejects same-origin order creation before attempting database work", async (t) => {
+  const original = process.env.STAGING_COMMERCE_DISABLED;
+  process.env.STAGING_COMMERCE_DISABLED = "true";
+  t.after(() => {
+    if (original === undefined) delete process.env.STAGING_COMMERCE_DISABLED;
+    else process.env.STAGING_COMMERCE_DISABLED = original;
+  });
+
+  const { dispatchApiRequest } = await import("../lib/api/handlers");
+  const req = request("http://localhost");
+  const parsed = await parseApiRequest(req, Promise.resolve({ path: ["orders"] }));
+  const response = await dispatchApiRequest(req, parsed);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Order placement is disabled on this staging site.",
+  });
+});

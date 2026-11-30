@@ -22,6 +22,8 @@ services:
         value: "1"
       - key: DATABASE_CA_SOURCE
         value: bundled-supabase-root-2021
+      - key: STAGING_COMMERCE_DISABLED
+        value: "true"
       - key: SITE_URL
         sync: false
       - key: ALLOWED_ORIGINS

@@ -464,6 +464,8 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
     return json({ ok:true });
   }
   if (route === "orders" && mut) {
+    if (process.env.STAGING_COMMERCE_DISABLED === "true")
+      return json({ error: "Order placement is disabled on this staging site." }, 503);
     await rateLimit("orders-global", 100, 60);
     const u = await userFor(req);
     return json(await createOrder(b, u?.id || null), 201);
@@ -661,6 +663,9 @@ async function dispatchScopedRequest(req: Request, parsed: ApiRequest) {
   }
   if (route.startsWith("admin/")) {
     const u = await requireRole(req, staff);
+    if (mut && process.env.STAGING_COMMERCE_DISABLED === "true" &&
+        (route === "admin/order" || route === "admin/dispatch/book" || route === "admin/dispatch/reconcile"))
+      return json({ error: "Order and dispatch changes are disabled on this staging site." }, 503);
     if (route === "admin/privacy/retention-preview" && !mut) {
       await requireRole(req, ["owner"]);
       return json(await retentionPreview());
