@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { X509Certificate } from "node:crypto";
 import { runtimeDatabasePoolConfig } from "../lib/db-connection";
-import { supabaseRoot2021Fingerprint256 } from "../lib/supabase-root-ca";
+import { supabaseRoot2021Fingerprint256 } from "../lib/supabase-root-ca.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
