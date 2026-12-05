@@ -5,7 +5,7 @@ import {
   createProductDraft,
   filterOrders,
   tabsForRole,
-} from "../components/admin-data";
+} from "../../frontend/components/admin-data";
 
 const order = {
   id: "GB-1",

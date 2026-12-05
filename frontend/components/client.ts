@@ -1,5 +1,5 @@
 import { errorLabel } from "@/lib/locale";
-export { money } from "@/lib/format";
+export { money } from "../../shared/format";
 export class ApiError extends Error {
   constructor(
     message: string,

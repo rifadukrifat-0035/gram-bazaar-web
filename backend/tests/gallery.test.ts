@@ -7,7 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { initialize, database, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
 import { gallerySchema, galleryError } from "../lib/gallery";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 const item = {
   url: "/liquid.svg",
   alt_bn: "তরল গুড়ের বাটি",
@@ -37,7 +37,7 @@ before(async () => {
   process.env.DATA_DIR = dir;
   delete process.env.DATABASE_URL;
   const db = await database();
-  await db.exec(await readFile("migrations/001_initial.sql", "utf8"));
+  await db.exec(await readFile("backend/migrations/001_initial.sql", "utf8"));
   await query("INSERT INTO categories VALUES('test','Test','পরীক্ষা')");
   await query(
     "INSERT INTO products(id,sku,en,bn,description_en,description_bn,category,price,stock,image) VALUES('legacy','LEGACY','Legacy','পুরোনো','Test','পরীক্ষা','test',100,2000,'/liquid.svg')",
@@ -87,10 +87,10 @@ test("additive gallery migration preserves legacy products and is repeatable", a
 test("all migrations work on a fresh disposable PGlite database", async () => {
   const db = new PGlite();
   try {
-    for (const file of (await readdir("migrations"))
+    for (const file of (await readdir("backend/migrations"))
       .filter((f) => f.endsWith(".sql"))
       .sort())
-      await db.exec(await readFile(path.join("migrations", file), "utf8"));
+      await db.exec(await readFile(path.join("backend/migrations", file), "utf8"));
     const r = await db.query(
       "SELECT column_default,is_nullable FROM information_schema.columns WHERE table_name='products' AND column_name='gallery'",
     );

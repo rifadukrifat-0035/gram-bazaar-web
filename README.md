@@ -1,10 +1,43 @@
 # Gram Bazaar — গ্রাম বাজার
 
-A runnable bilingual seasonal-commerce development edition for a Rajshahi business. **This is not yet a production-ready release.** Core commerce and administrative APIs are implemented and tested, with focused customer/admin browser workflows verified in the isolated E2E suite. See [docs/PROGRESS.md](docs/PROGRESS.md) for the explicit acceptance checklist.
+A bilingual seasonal-commerce application for a Rajshahi business. This is a
+development edition, not a production-ready release. The repository is a
+TypeScript/Next.js modular monolith: its frontend and backend code are separated
+by directory, but run and deploy as one application and share one root package
+manifest. The independent Cloudflare preview is not synchronized automatically.
+
+## Repository structure
+
+```text
+frontend/                 Next.js App Router, React UI, styles, assets and browser tests
+  app/                    localized pages and the HTTP API route adapter
+  components/             storefront, account, checkout and admin UI
+  public/                 static product artwork and fonts
+  tests/e2e/              Playwright browser acceptance tests
+backend/                  server-side domain, API use cases and persistence
+  lib/                    authentication, catalog, orders, reports and DB services
+  migrations/             ordered PostgreSQL-compatible SQL migrations
+  tests/                  Node domain/API/database tests
+shared/                   small runtime-safe utilities used by both sides
+scripts/                  root-level setup, development, test and verification tools
+docs/                     architecture, operations, deployment and project status
+hosting-preview/          separate Vinext/Cloudflare D1 application snapshot
+```
+
+`frontend/app/api/[...path]/route.ts` is the HTTP boundary and delegates to
+`backend/lib/api/`. Database access, authentication, authorization, business
+rules, and migrations stay in `backend/`; browser UI and API clients stay in
+`frontend/`. `shared/` contains only code that is intentionally safe and needed
+on both sides. There is no separate backend server or second network hop.
+
+`hosting-preview/` is an independently installable Vinext/Cloudflare D1
+snapshot with its own package manifest, lockfile, schema and authentication
+adapter. It predates some root-app features. Do not copy data or assume feature
+parity between it and the main application.
 
 ## Quick start
 
-Requires Node.js 22+ (developed and tested on Node 24.22.1), npm and approximately 1 GB free disk space. No paid service is needed for local development.
+Requires Node.js 22+ and npm. No paid service is needed for local development.
 
 ```sh
 npm ci
@@ -12,13 +45,19 @@ npm run setup
 npm run dev
 ```
 
-Open the URL printed by Next.js, normally `http://localhost:3000/bn`. English: `/en`; administration: `/admin`. `setup` applies the SQL schema and seeds six clearly marked demonstration products. It does not create an admin account unless credentials are explicitly provided.
+Open the URL printed by Next.js, normally `http://localhost:3000/bn`. English:
+`/en`; administration: `/admin`. Setup applies the migrations and seeds six
+marked demonstration products. It creates no owner unless credentials are
+explicitly supplied.
 
-**Stop the app before running setup against local PGlite.** PGlite is a single-process development database stored in `.data/`. Do not start two application processes against that directory. Use PostgreSQL for production and multi-process deployments.
+Local development uses PGlite stored in the root `.data/` directory. Stop the
+app before running setup against that directory; do not run two app processes
+against the same local database. Use PostgreSQL for production or
+multi-process deployments.
 
-## Create the owner securely
+### Configure the owner securely
 
-In a Bash terminal, from the project directory:
+In Bash, from the repository root:
 
 ```sh
 read -r -p 'Owner email: ' ADMIN_EMAIL
@@ -28,79 +67,70 @@ npm run setup
 unset ADMIN_EMAIL ADMIN_PASSWORD
 ```
 
-No password is included in the archive or seeded by default. Password input is hidden and not put in command history. Run this while the local app is stopped. Re-running with the same email explicitly updates that account's password and owner role. Production onboarding should use a maintained identity provider and MFA before launch.
+The password is not seeded or stored in source control. Setup-time credentials
+are read from the process environment; do not put them in command history.
+Production onboarding should use a maintained identity provider and MFA before
+launch.
 
-## Commands
+## Root commands
 
-| Command             | Purpose                                                                             |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `npm run setup`     | Apply idempotent initial migration, seed demo catalogue, optionally configure owner |
-| `npm run dev`       | Start normal Next.js local development server                                       |
-| `npm test`          | Run isolated database and domain/API tests                                          |
-| `npm run typecheck` | Check TypeScript                                                                    |
-| `npm run lint`      | Run Next.js ESLint rules                                                            |
-| `npm run build`     | Build the application                                                               |
-| `npm start`         | Run built server; requires PostgreSQL or explicit local DB override                 |
-| `npm run test:e2e`  | Build-backed Playwright scenarios against a newly seeded, disposable local PGlite instance on `127.0.0.1:4173` |
+| Command | Purpose |
+| --- | --- |
+| `npm run setup` | Apply migrations and seed the local demo catalog |
+| `npm run dev` | Start the Next.js development server using `frontend/` |
+| `npm test` | Run backend domain, API and database tests |
+| `npm run test:e2e` | Run isolated Playwright tests against a disposable PGlite database |
+| `npm run typecheck` | Type-check frontend and backend TypeScript |
+| `npm run lint` | Lint the repository |
+| `npm run build` | Build the frontend for production |
+| `npm start` | Start the built app; requires PostgreSQL or an explicit local override |
 
-For local production-build testing only, set `ALLOW_LOCAL_DB=true` in the process environment before `npm start`. Never use that override for a multi-instance production deployment. The managed-preview launcher recognizes its host/port flags and serves the compiled build without HMR; it requires `npm run build` first. Ordinary `npm run dev` remains a development server.
+Build before running `npm run test:e2e`. E2E always uses loopback port 4173,
+creates a uniquely named temporary database, rejects configured remote database
+URLs, and removes only its owned temporary directory when complete. Do not
+point browser tests at a hosted or public URL.
 
-### Safe browser tests
+For local production-build testing only, set `ALLOW_LOCAL_DB=true` before
+`npm start`. Never use this override for a multi-instance deployment.
 
-`npm run test:e2e` starts `scripts/e2e-server.mjs`, never reuses an existing
-server, and always targets `http://127.0.0.1:4173`. The wrapper creates a
-uniquely named directory under the operating system temporary directory,
-initializes it with the demo seed, and removes that exact directory when the
-server exits. In isolated mode, `lib/db.ts` rejects every database URL except
-the explicit test sentinel and requires the uniquely named temporary directory,
-then opens PGlite only. This prevents `.env.local` Supabase/PostgreSQL settings
-from being used by the E2E server. The wrapper fails before serving if setup
-or any isolation invariant fails. Do not override `E2E_BASE_URL` or run E2E
-against a hosted or public URL.
+## Technology and functionality
 
-## What works in the implementation
+- Next.js App Router, React, TypeScript, custom CSS and Lucide icons.
+- PostgreSQL-compatible SQL migrations; PGlite for local development and
+  `pg.Pool` using `DATABASE_URL` for PostgreSQL.
+- Bengali/English storefront, product catalog, cart, checkout and customer
+  account workflows.
+- Transactional COD orders and bulk-weight stock reservation, authentication
+  and role-protected admin workflows, reporting, media and audit history.
+- Courier, payment and notification adapters are explicitly disabled; the app
+  does not claim to book, charge or send anything through an unconfigured
+  provider.
 
-- Server-rendered Bengali/English storefront, editable hero text and announcement, category pages, searchable/filterable products, details, package selection, cart, wishlist and policy pages.
-- Guest COD order creation, shared bulk-weight stock reservation, duplicate-request protection and token-protected tracking.
-- Customer registration/login, secure session cookies, saved address records and account order history.
-- Staff authentication and role checks; product/category editing, PNG/JPEG/WebP photo upload, availability and stock editing, orders, manual courier reference, separate COD collection/settlement states, CSV export and print invoice view. Focused browser coverage exercises owner/staff navigation, order transitions, product/media workflows, CMS, analytics, CSV export and invoice-print actions; generated CSV contents/print output, COD settlement controls and courier-detail editing still need browser verification.
-- Consent-based first-party page/cart/checkout event recording and administrative summaries; genuine local data rather than fabricated sales.
-- PostgreSQL-compatible relational schema and local PGlite fallback; production connection selected through `DATABASE_URL`.
-- Explicitly disabled courier, email/SMS and online-payment adapter contracts. No external notifications or bookings are simulated.
+The existing custom authentication and rate-limiting implementation is not a
+production identity platform. See [docs/PROGRESS.md](docs/PROGRESS.md) for
+release gates and remaining work.
 
-## Important limits
+## Configuration and PostgreSQL
 
-The private hosted demo is available at https://gram-bazaar-rajshahi-demo.foxymole1.chatgpt.site and requires the owner's ChatGPT sign-in. Hosted API checks verified guest COD creation, idempotent retry, token-protected tracking and unauthenticated admin rejection. The isolated local evidence is 29 passing Node unit/API tests and 24 passing Playwright tests across desktop and mobile; this is focused browser acceptance, not complete product acceptance. The PostgreSQL driver path has not been integration-tested.
+Copy the safe placeholders in `.env.example` to a Git-ignored `.env.local` as
+needed. Never commit credentials. `DATABASE_URL` selects PostgreSQL; omit it
+for local PGlite development. `SITE_URL` controls canonical metadata and
+`ALLOWED_ORIGINS` optionally lists exact browser origins.
 
-Product images include AI-generated demonstration images and original SVG placeholders. Prices, stocks, hubs, policies and unconfirmed product names are demo content. Verify them before real sales. Courier, SMS/email and online payments remain disabled.
-
-## Repository layout and handoff
-
-This repository preserves two independently installable source trees:
-
-- Repository root: the latest Next.js application, with PGlite/PostgreSQL support, customer carts, review moderation and analytics additions.
-- `hosting-preview/`: a snapshot of the separately deployed Vinext/Cloudflare D1 preview. This snapshot predates some root application additions. It is not automatically synchronized with the root application.
-
-The hosted preview uses a different database and authentication adapter, including an owner-only ChatGPT dashboard entry. Its hosting project configuration is included, but secrets are not. GitHub commits do not automatically deploy either application. See `docs/HANDOFF.md` for the precise checkpoint and exclusions.
-
-## Local PostgreSQL option
-
-Use an existing PostgreSQL database, or the supplied Compose file after securely setting `POSTGRES_PASSWORD`. For Supabase Session Pooler, place the URL in the Git-ignored `.env.local` file, using `sslmode=require`, for example:
-
-```sh
-DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
-```
-
-With the placeholder URL already present in `.env.local`, run `npm run configure:supabase` to enter the password without putting it in shell history. The helper URL-encodes special characters and never prints the password.
-
-`npm run setup` loads `.env.local` automatically, applies all idempotent migrations, and seeds the marked demonstration catalogue. Migration `003_security.sql` enables deny-by-default RLS and removes `anon`/`authenticated` access; the Next.js backend continues using its direct database connection. Disable Supabase Data API in the project dashboard when the database is provisioned. The same variable is loaded automatically by Next.js when running the app. Never commit `.env.local` or put its password in shell history. The Compose port is bound only to localhost.
+The supplied Compose file provisions only a local PostgreSQL service. Set
+`POSTGRES_PASSWORD` securely before starting it; its port is bound to
+`127.0.0.1`. For production, provision PostgreSQL with backups and tested
+restores, configure `DATABASE_URL` through the host's secret manager, and
+follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `npm run setup` loads
+`.env.local` when present.
 
 ## Documentation
 
 - [Architecture and invariants](docs/ARCHITECTURE.md)
 - [Owner operations](docs/OPERATIONS.md)
 - [Deployment and recovery](docs/DEPLOYMENT.md)
-- [Implementation report and remaining work](docs/PROGRESS.md)
-- [Verified research references](docs/REFERENCES.md)
+- [Implementation status and release gates](docs/PROGRESS.md)
+- [Source handoff](docs/HANDOFF.md)
 
-বাংলা: আগে `npm ci`, তারপর `npm run setup`, তারপর `npm run dev` চালান। এই সংস্করণে নমুনা অর্ডার পরীক্ষা করুন। বাস্তব ব্যবসা চালুর আগে `docs/PROGRESS.md`-এর বাকি কাজ ও browser tests সম্পন্ন করতে হবে।
+বাংলা: `npm ci`, `npm run setup`, তারপর `npm run dev` চালান। বাস্তব ব্যবসা
+চালুর আগে [docs/PROGRESS.md](docs/PROGRESS.md)-এর বাকি কাজ সম্পন্ন করুন।

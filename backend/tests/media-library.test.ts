@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 
 const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";

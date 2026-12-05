@@ -23,7 +23,7 @@ test("E2E database guard rejects remote URLs before opening a connection", async
           "tsx",
           "--input-type=module",
           "-e",
-          'import {database} from "./lib/db.ts"; await database(); throw new Error("Isolation guard failed to reject unsafe configuration");',
+          'import {database} from "./backend/lib/db.ts"; await database(); throw new Error("Isolation guard failed to reject unsafe configuration");',
         ],
         {
           encoding: "utf8",
@@ -45,7 +45,7 @@ test("E2E database guard rejects remote URLs before opening a connection", async
         "tsx",
         "--input-type=module",
         "-e",
-        'import {query,close} from "./lib/db.ts"; const r=await query("SELECT 1 AS ready"); if(r.rows[0].ready!==1)throw new Error("Not ready"); await close();',
+        'import {query,close} from "./backend/lib/db.ts"; const r=await query("SELECT 1 AS ready"); if(r.rows[0].ready!==1)throw new Error("Not ready"); await close();',
       ],
       {
         encoding: "utf8",

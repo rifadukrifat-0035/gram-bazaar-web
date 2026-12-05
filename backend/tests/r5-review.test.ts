@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
 import { createOrder } from "../lib/orders";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 import { processOutboxBatch, ConfirmedNotSent } from "../lib/outbox";
 let dir: string;
 const rates = {

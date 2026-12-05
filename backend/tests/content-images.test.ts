@@ -6,7 +6,7 @@ import os from "node:os";
 import { invalidChangedContentImage } from "../lib/content-images";
 import { initialize, query, close } from "../lib/db";
 import { hash } from "../lib/auth";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 
 let dir: string;
 const initial = {

@@ -11,7 +11,7 @@ if (raw.includes("--strictPort")) {
   }
   const child = spawn(
     process.execPath,
-    ["node_modules/next/dist/bin/next", "dev", "--webpack", ...args],
+    ["node_modules/next/dist/bin/next", "dev", "frontend", "--webpack", ...args],
     { stdio: "inherit" },
   );
   for (const signal of ["SIGINT", "SIGTERM"])

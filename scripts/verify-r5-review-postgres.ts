@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import { initialize, query, database, close, transaction } from "../lib/db";
-import { createOrder, updateOrder } from "../lib/orders";
-import { writeCart } from "../lib/cart";
+import { initialize, query, database, close, transaction } from "../backend/lib/db";
+import { createOrder, updateOrder } from "../backend/lib/orders";
+import { writeCart } from "../backend/lib/cart";
 import {
   processOutboxBatch,
   ConfirmedNotSent,
   enqueueBusinessEvent,
-} from "../lib/outbox";
-import { hash } from "../lib/auth";
-import { POST } from "../app/api/[...path]/route";
+} from "../backend/lib/outbox";
+import { hash } from "../backend/lib/auth";
+import { POST } from "../frontend/app/api/[...path]/route";
 if (
   process.env.R5_REVIEW_DISPOSABLE !== "owned-network-none" ||
   process.env.DATABASE_URL !==

@@ -13,7 +13,13 @@ void ADMIN_EMAIL;
 void ADMIN_PASSWORD;
 const child = spawn(
   process.execPath,
-  ["node_modules/@playwright/test/cli.js", "test", ...process.argv.slice(2)],
+  [
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "--config",
+    "frontend/playwright.config.ts",
+    ...process.argv.slice(2),
+  ],
   {
     env: {
       ...inherited,

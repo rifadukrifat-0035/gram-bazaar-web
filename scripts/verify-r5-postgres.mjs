@@ -36,10 +36,10 @@ const psqlArgs = (db = "postgres") => [
 ];
 const sql = (text, db = "postgres") =>
   run(psqlArgs(db), { input: text, stdio: ["pipe", "pipe", "pipe"] });
-const files = readdirSync("migrations")
+const files = readdirSync("backend/migrations")
   .filter((f) => f.endsWith(".sql"))
   .sort();
-const migration = (f) => readFileSync("migrations/" + f, "utf8");
+const migration = (f) => readFileSync("backend/migrations/" + f, "utf8");
 let created = false;
 try {
   run([

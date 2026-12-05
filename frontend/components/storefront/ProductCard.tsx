@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart, Plus } from "lucide-react";
 import { isProductPurchaseEligible } from "../storefront-types";
-import { money } from "@/lib/format";
+import { money } from "../../../shared/format";
 import type { Href, Language, Product, Translator } from "../types/storefront";
 
 interface ProductCardProps {

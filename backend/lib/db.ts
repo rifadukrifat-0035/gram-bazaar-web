@@ -67,9 +67,9 @@ export async function transaction<T>(fn: (db: DB) => Promise<T>): Promise<T> {
 export async function initialize() {
   await (await database()).exec?.("SELECT 1");
   const db=await database();
-  const directory=path.join(process.cwd(),"migrations");
-  for(const filename of (await fs.readdir(directory)).filter(f=>f.endsWith(".sql")).sort()){
-    const sql=await fs.readFile(path.join(directory,filename),"utf8");
+  const directory = path.join(process.cwd(), "backend", "migrations");
+  for (const filename of (await fs.readdir(directory)).filter((f) => f.endsWith(".sql")).sort()) {
+    const sql = await fs.readFile(path.join(directory, filename), "utf8");
     if(db.exec)await db.exec(sql);else await db.query(sql);
   }
 }

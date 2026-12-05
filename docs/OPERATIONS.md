@@ -22,7 +22,7 @@ uses the fixed loopback target `http://127.0.0.1:4173` with
 `reuseExistingServer: false`. Its server wrapper creates a unique
 `gram-bazaar-e2e-*` directory under the OS temporary directory, runs the
 idempotent schema/demo seed there, and deletes only that directory on exit.
-`E2E_ISOLATED=true` makes `lib/db.ts` fail closed unless the test sentinel
+`E2E_ISOLATED=true` makes `backend/lib/db.ts` fail closed unless the test sentinel
 database URL and the unique temporary directory are both present; it then
 uses PGlite and never PostgreSQL. The wrapper does not print database URLs or
 credentials and does not use hosted preview or public endpoints.

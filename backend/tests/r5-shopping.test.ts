@@ -14,7 +14,7 @@ import {
 } from "../lib/cart";
 import { cartIssues, mergeCarts } from "../lib/cart-domain";
 import { createOrder } from "../lib/orders";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 let directory: string;
 before(async () => {
   directory = await mkdtemp(path.join(os.tmpdir(), "gram-r5-shopping-"));

@@ -24,12 +24,12 @@ let created = false;
 try {
   const mounts = [];
   for (const f of [
-    "lib",
-    "app/api",
-    "migrations",
+    "backend/lib",
+    "frontend/app/api",
+    "backend/migrations",
     "node_modules",
     "package.json",
-    "tsconfig.json",
+    "frontend/tsconfig.json",
     "scripts/verify-r5-review-postgres.ts",
   ])
     mounts.push(

@@ -4,34 +4,40 @@
 
 Next.js App Router + React + TypeScript. CSS uses a compact custom component system instead of Tailwind/shadcn; Lucide supplies icons. No proprietary UI or AI API dependency. The PostgreSQL-compatible SQL layer is deliberately small and parameterized instead of adding an ORM.
 
-- `app/[[...path]]/page.tsx`: validates localized routes; loads public catalogue on the server; emits localized metadata with indexing disabled.
-- `components/Storefront.tsx`: storefront shell, route selection and shared cart/wishlist state.
-- `components/storefront/StorefrontHeader.tsx`: header, navigation, language switch and bag controls.
-- `components/storefront/ProductCard.tsx`: product presentation, package selection and delegated cart/wishlist actions.
-- `components/types/storefront.ts`: canonical storefront presentation types; `components/storefront-types.ts` remains a compatibility re-export.
-- `lib/format.ts`: pure presentation formatting helpers; `components/client.ts` re-exports `money()` for compatibility.
-- `components/Product.tsx`, `components/Checkout.tsx`, `components/Tracking.tsx`, `components/Account.tsx`: focused storefront workflows.
-- `components/Admin.tsx`: authenticated business workspace orchestration, data loading and mutation state.
-- `components/admin/ContentSettingsForm.tsx`: full-record CMS draft and explicit saves; three guided image fields reuse ProductImageEditor/MediaLibrary with stable upload callbacks.
-- `lib/content-images.ts`: known CMS image fields and changed-reference validation shared by client and settings API.
-- `components/admin/MediaLibrary.tsx`: reusable owner/admin inline media picker with bounded pagination; selection never persists product data.
-- `components/admin/ProductImageEditor.tsx`: draft reference, upload, actual preview and optional media reuse; Admin owns product saves.
-- `lib/media-list.ts`: primary-key keyset metadata listing without blob transfer or schema changes; API handler enforces owner/admin access.
-- `components/admin/AdminLogin.tsx`: staff login presentation and login request boundary.
-- `components/admin/AdminSidebar.tsx`: role-scoped navigation and logout presentation.
-- `components/admin/OverviewSection.tsx`: dashboard overview presentation.
-- `components/admin-data.ts`: typed admin projections, role tabs, filtering and export helpers.
-- `app/api/[...path]/route.ts`: thin request-handler boundary for the catch-all API route.
-- `lib/api/request.ts`: request parsing, same-origin/body checks and safe error responses.
-- `lib/api/handlers.ts`: API use-case dispatch using the shared domain and database services.
-- `lib/catalog.ts`: public-field-only catalogue projection.
-- `lib/domain.ts`: Zod schemas, exact pricing, shipping and state transitions.
-- `lib/orders.ts`: transactional orders, stock reservation/release/dispatch, order history and audit.
-- `lib/auth.ts`: salted scrypt hashes, opaque session tokens, role checks and database-backed rate limits.
-- `lib/db.ts`: one database interface; PGlite locally, `pg.Pool` with `DATABASE_URL`.
-- `lib/integrations.ts`: courier/payment/notification interfaces and explicitly unavailable adapters.
-- `migrations/001_initial.sql`: initial tables and indexes.
+- `frontend/app/[[...path]]/page.tsx`: validates localized routes; loads public catalogue on the server; emits localized metadata with indexing disabled.
+- `frontend/components/Storefront.tsx`: storefront shell, route selection and shared cart/wishlist state.
+- `frontend/components/storefront/StorefrontHeader.tsx`: header, navigation, language switch and bag controls.
+- `frontend/components/storefront/ProductCard.tsx`: product presentation, package selection and delegated cart/wishlist actions.
+- `frontend/components/types/storefront.ts`: canonical storefront presentation types; `frontend/components/storefront-types.ts` remains a compatibility re-export.
+- `shared/format.ts`: pure formatting helper used by browser UI and backend notification-domain formatting.
+- `frontend/components/Product.tsx`, `frontend/components/Checkout.tsx`, `frontend/components/Tracking.tsx`, `frontend/components/Account.tsx`: focused storefront workflows.
+- `frontend/components/Admin.tsx`: authenticated business workspace orchestration, data loading and mutation state.
+- `frontend/components/admin/ContentSettingsForm.tsx`: full-record CMS draft and explicit saves; three guided image fields reuse ProductImageEditor/MediaLibrary with stable upload callbacks.
+- `backend/lib/content-images.ts`: known CMS image fields and changed-reference validation shared by client and settings API.
+- `frontend/components/admin/MediaLibrary.tsx`: reusable owner/admin inline media picker with bounded pagination; selection never persists product data.
+- `frontend/components/admin/ProductImageEditor.tsx`: draft reference, upload, actual preview and optional media reuse; Admin owns product saves.
+- `backend/lib/media-list.ts`: primary-key keyset metadata listing without blob transfer or schema changes; API handler enforces owner/admin access.
+- `frontend/components/admin/AdminLogin.tsx`: staff login presentation and login request boundary.
+- `frontend/components/admin/AdminSidebar.tsx`: role-scoped navigation and logout presentation.
+- `frontend/components/admin/OverviewSection.tsx`: dashboard overview presentation.
+- `frontend/components/admin-data.ts`: typed admin projections, role tabs, filtering and export helpers.
+- `frontend/app/api/[...path]/route.ts`: thin request-handler boundary for the catch-all API route.
+- `backend/lib/api/request.ts`: request parsing, same-origin/body checks and safe error responses.
+- `backend/lib/api/handlers.ts`: API use-case dispatch using the shared domain and database services.
+- `backend/lib/catalog.ts`: public-field-only catalogue projection.
+- `backend/lib/domain.ts`: Zod schemas, exact pricing, shipping and state transitions.
+- `backend/lib/orders.ts`: transactional orders, stock reservation/release/dispatch, order history and audit.
+- `backend/lib/auth.ts`: salted scrypt hashes, opaque session tokens, role checks and database-backed rate limits.
+- `backend/lib/db.ts`: one database interface; PGlite locally, `pg.Pool` with `DATABASE_URL`.
+- `backend/lib/integrations.ts`: courier/payment/notification interfaces and explicitly unavailable adapters.
+- `backend/migrations/001_initial.sql`: initial tables and indexes.
 - `scripts/setup.ts`: repeatable schema creation and demonstration data.
+
+The root `package.json` owns the shared dependency installation and lifecycle
+commands. The Next.js app and route adapter live in `frontend/`; backend
+services are imported directly by server routes and server components, not
+through a separate HTTP service. Root `.env.example` contains configuration
+names only; deployment secrets are supplied out of band.
 
 The UI extractions preserve the existing modular-monolith boundaries. `Storefront`
 and `Admin` remain client-side orchestration owners: cart, wishlist, catalogue,
@@ -81,8 +87,8 @@ Analytics counts events after opt-in. Sessions are per browser tab, not verified
 
 ## R3 gallery boundary
 
-`migrations/004_product_gallery.sql` adds an ordered JSONB gallery while retaining
-`products.image`. `lib/gallery.ts` owns bounded safe entries/duplicate validation.
+`backend/migrations/004_product_gallery.sql` adds an ordered JSONB gallery while retaining
+`products.image`. `backend/lib/gallery.ts` owns bounded safe entries/duplicate validation.
 `ProductGalleryEditor` owns draft presentation; Admin owns explicit saves and
 omits protected gallery data from inventory writes. The product handler validates
 permissions and persists effective galleries atomically. Public catalogue adds
@@ -100,9 +106,9 @@ by E2E_ISOLATED and never runs for ordinary setup.
 
 ## Chronological media cursor
 
-lib/media-cursor.ts validates a versioned timestamp+ID token. lib/media-list.ts
+`backend/lib/media-cursor.ts` validates a versioned timestamp+ID token. `backend/lib/media-list.ts`
 uses UTC microsecond text for the cursor and matching tuple order/seeks backed
-by migration 005's expression index; NULL legacy dates sort last. Client code
+by `backend/migrations/005_media_chronology.sql`'s expression index; NULL legacy dates sort last. Client code
 treats tokens as opaque and keeps page history. No blobs are listed. Optional
 scripts/verify-r3-postgres.mjs owns only a fresh network-disabled PostgreSQL
 container and validates migrations/SQL independently of production or pg.Pool.
@@ -110,12 +116,12 @@ container and validates migrations/SQL independently of production or pg.Pool.
 ## R4 presentation boundary
 
 The root application keeps its Next.js routes, custom CSS, commerce state and
-all R3 API/schema contracts. `app/editorial.css` is a presentation override layer
+all R3 API/schema contracts. `frontend/app/editorial.css` is a presentation override layer
 loaded after legacy globals; semantic token aliases remain compatible. Local
-font faces are declared in `app/fonts.css`. No UI framework, motion package,
+font faces are declared in `frontend/app/fonts.css`. No UI framework, motion package,
 media provider or runtime dependency was introduced.
 
-`components/presentation/` holds focused browser presentation primitives:
+`frontend/components/presentation/` holds focused browser presentation primitives:
 `EditorialMotion`, `EditorialImage`, `HarvestOrnament`, `AccessibleDrawer`.
 Storefront still owns cart/wishlist; Admin still owns product saves; R3 media,
 gallery and CMS editors retain their existing persistence and conflict handling.
@@ -132,20 +138,20 @@ are evidence, never runtime product assets. No production database was accessed.
 
 ## R5A cart and customer boundary
 
-`lib/cart-domain.ts` owns bounded cart normalization, deterministic maximum merge
-and reconciliation messages. `lib/cart.ts` owns authenticated revisioned storage
+`backend/lib/cart-domain.ts` owns bounded cart normalization, deterministic maximum merge
+and reconciliation messages. `backend/lib/cart.ts` owns authenticated revisioned storage
 and owned-order reorder drafts. Cart replacement locks the account then compares
 its expected revision; read/write identity is session-derived. Migration 006 is
-additive. `components/shopping/useShoppingCart.ts` owns scoped guest/account drafts,
+additive. `frontend/components/shopping/useShoppingCart.ts` owns scoped guest/account drafts,
 request generations, bounded saves and explicit conflict reload. Storefront
 retains shared cart ownership through this hook; API price/stock authority is
 unchanged. Checkout updates saved-cart revisions inside its order transaction.
 
 ## R5D/E operations boundaries
 
-Business mutations enqueue internal events and disabled external rows transactionally via `lib/outbox.ts`; external delivery is never called from checkout. Typed test adapters exercise claim/lease/retry behavior without real sends. Unknown outcomes require human/provider reconciliation before any separately reviewed future activation. Admin routes never inject an adapter.
+Business mutations enqueue internal events and disabled external rows transactionally via `backend/lib/outbox.ts`; external delivery is never called from checkout. Typed test adapters exercise claim/lease/retry behavior without real sends. Unknown outcomes require human/provider reconciliation before any separately reviewed future activation. Admin routes never inject an adapter.
 
-`lib/reporting.ts` owns scoped chronological order keysets, exact-contact customer lookup, repeatable-read financial SQL aggregates, bounded PII-minimized exports and SQL consent metrics. `orders.cost_items` is private immutable reporting data and is deliberately absent from public order items, tracking and customer account projections. Legacy orders retain their aggregate cost and report unavailable per-product breakdown explicitly. Admin loads summaries first and one detail record on demand. Browser navigation stores prior cursors rather than using SQL offsets.
+`backend/lib/reporting.ts` owns scoped chronological order keysets, exact-contact customer lookup, repeatable-read financial SQL aggregates, bounded PII-minimized exports and SQL consent metrics. `orders.cost_items` is private immutable reporting data and is deliberately absent from public order items, tracking and customer account projections. Legacy orders retain their aggregate cost and report unavailable per-product breakdown explicitly. Admin loads summaries first and one detail record on demand. Browser navigation stores prior cursors rather than using SQL offsets.
 
 R5F reporting correction: a refund payment state is independent of delivered order status. Gross/delivered/date/product sales and cost predicates exclude payment-marked refunds as well as excluded order states. Recorded shipping expenses still include explicitly recorded costs incurred on returned/refunded parcels. Financial reports are current-state cohorts by order creation date, not a historical cash-flow ledger.
 

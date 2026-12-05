@@ -8,10 +8,10 @@ import { initialize, query, close } from "../lib/db";
 import { lineTotal, shippingFee, phone, canTransition } from "../lib/domain";
 import { createOrder, updateOrder } from "../lib/orders";
 import { passwordHash, passwordMatches, hash } from "../lib/auth";
-import { GET, POST } from "../app/api/[...path]/route";
-import { isProductPurchaseEligible } from "../components/storefront-types";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
+import { isProductPurchaseEligible } from "../../frontend/components/storefront-types";
 import { getCatalog } from "../lib/catalog";
-import Page from "../app/[[...path]]/page";
+import Page from "../../frontend/app/[[...path]]/page";
 let dir: string;
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "gram-test-"));

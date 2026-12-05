@@ -15,7 +15,7 @@ import {
   customerRecord,
   trafficAggregates,
 } from "../lib/reporting";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 let dir: string;
 before(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), "gram-r5-reporting-"));

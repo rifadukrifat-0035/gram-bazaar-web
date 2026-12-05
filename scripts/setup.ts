@@ -1,6 +1,6 @@
-import {seedDemo} from "../lib/seed";
-import { initialize, query, close } from "../lib/db";
-import { passwordHash } from "../lib/auth";
+import {seedDemo} from "../backend/lib/seed";
+import { initialize, query, close } from "../backend/lib/db";
+import { passwordHash } from "../backend/lib/auth";
 import { randomUUID } from "node:crypto";
 async function main() {
   await initialize();

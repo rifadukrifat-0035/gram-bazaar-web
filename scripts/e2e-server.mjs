@@ -55,7 +55,7 @@ if (setup.error || setup.status !== 0) {
 
 const server = spawn(
   process.execPath,
-  ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port],
+  ["node_modules/next/dist/bin/next", "start", "frontend", "--hostname", "127.0.0.1", "--port", port],
   { env, stdio: "inherit" },
 );
 let stopping = false;

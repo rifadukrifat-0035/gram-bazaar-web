@@ -9,7 +9,7 @@ import { hash } from "../lib/auth";
 import { createOrder, updateOrder } from "../lib/orders";
 import { deliveryQuote, shippingSettingsSchema } from "../lib/shipping-rules";
 import { courierAdapter, courierCapabilities } from "../lib/couriers";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 let dir: string;
 const rates = {
   home: { enabled: true, base: 10000, outsideBase: 15000, extra: 2000 },

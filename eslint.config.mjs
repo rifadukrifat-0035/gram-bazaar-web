@@ -4,6 +4,11 @@ export default defineConfig([
   ...next,
   globalIgnores([".next/**", ".data/**", "hosting-preview/**"]),
   {
+    settings: {
+      next: {
+        rootDir: "frontend/",
+      },
+    },
     rules: {
       "@next/next/no-img-element": "off",
       "react-hooks/set-state-in-effect": "off",

@@ -9,7 +9,7 @@ import { createOrder, updateOrder } from "../lib/orders";
 import { adjustInventory, inventoryOverview } from "../lib/inventory";
 import { purchaseRules, quantityAllowed } from "../lib/purchase-rules";
 import { hash } from "../lib/auth";
-import { GET, POST } from "../app/api/[...path]/route";
+import { GET, POST } from "../../frontend/app/api/[...path]/route";
 let directory: string;
 before(async () => {
   directory = await mkdtemp(path.join(os.tmpdir(), "gram-r5-stock-"));

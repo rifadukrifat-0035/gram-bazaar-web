@@ -19,15 +19,18 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/components/*": ["./frontend/components/*"],
+      "@/lib/*": ["./backend/lib/*"]
     }
   },
   "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
+    "frontend/next-env.d.ts",
+    "frontend/**/*.ts",
+    "frontend/**/*.tsx",
+    "backend/**/*.ts",
+    "backend/**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "hosting-preview"]
+  "exclude": ["node_modules", "hosting-preview", "frontend/.next"]
 }

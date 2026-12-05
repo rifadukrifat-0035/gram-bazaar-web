@@ -1,4 +1,4 @@
-import { money } from "./format";
+import { money } from "../../shared/format";
 export const notificationKinds = [
   "received",
   "confirmed",

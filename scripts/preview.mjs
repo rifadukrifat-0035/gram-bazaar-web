@@ -8,7 +8,7 @@ for (let i = 0; i < raw.length; i++) {
 }
 const child = spawn(
   process.execPath,
-  ["node_modules/next/dist/bin/next", "start", ...args],
+  ["node_modules/next/dist/bin/next", "start", "frontend", ...args],
   { stdio: "inherit", env: { ...process.env, ALLOW_LOCAL_DB: "true" } },
 );
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => child.kill(s));
